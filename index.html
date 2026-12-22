@@ -812,10 +812,12 @@ function renderFlow(){
   const mv=`<div class="row" style="margin-top:12px;gap:8px"><label class="fl" style="flex-direction:row;align-items:center;gap:8px;font-size:13px">Move to <select id="moveStage" style="width:auto;min-height:36px;padding:4px 8px">${STAGES.map(s=>`<option value="${s[0]}"${s[0]===j.stage?' selected':''}>${s[1]}</option>`).join('')}</select></label>
    <span style="flex:1"></span><button class="g" data-dup="${j.id}" style="min-height:36px;padding:6px 12px;font-size:14px">Copy job</button><button class="g" data-del="${j.id}" style="min-height:36px;padding:6px 12px;font-size:14px">Delete job</button></div>`;
   switch(j.stage){
-    case'lead':
-      h=custDone(j)?`<h2>Next: order the measurement report</h2><p>One tap copies the address and opens FirstMate. When the report comes back, upload it here.</p>
-       <div class="row"><button class="o" id="orderFM">Order FirstMate report</button><button class="g" id="selfMeasure">I'll measure it myself</button></div>`
-       :`<h2>New lead</h2><p>Enter the homeowner's name, phone, and address below to get started.</p>`;break;
+    case'lead':{
+      const up=isTpl(j)?'':`<button class="${custDone(j)?'g':'o'}" id="fmUploadBtn">Already have the report? Upload FirstMate PDF</button><input type="file" id="fmFile" accept="application/pdf" hidden>`;
+      h=custDone(j)?`<h2>Next: get the measurements</h2><p>Order a FirstMate report (one tap copies the address and opens FirstMate), or upload the report if you already have it.</p>
+       <div class="row"><button class="o" id="orderFM">Order FirstMate report</button>${up}<button class="g" id="selfMeasure">I'll measure it myself</button></div><div id="fmRead"></div>`
+       :`<h2>New lead</h2><p>Enter the homeowner's name, phone, and address below. If you already have the FirstMate report, upload it and the address and measurements fill in for you.</p>
+       <div class="row">${up}</div><div id="fmRead"></div>`;break;}
     case'measuring':
       h=`<h2>Waiting on measurements</h2><p>${j.measOrdered?'FirstMate report ordered '+new Date(j.measOrdered).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. ':''}Upload the report PDF and the numbers fill in. The estimate, contract, work order, and material order build themselves.</p>
        ${isTpl(j)?'':`<div class="row"><button class="o" id="fmUploadBtn">Upload FirstMate PDF</button><input type="file" id="fmFile" accept="application/pdf" hidden></div>`}
@@ -948,6 +950,8 @@ function parseMeasure(text){
   set('ridge','ridges?(?!\\s*vent)');set('hip','hips?');set('valley','valleys?');set('rake','rakes?');
   set('eave','eaves?|starter');set('step','step\\s+flashing');
   const wall=grab('(?:wall|headwall)\\s+flashing');if(wall!=null&&!out.step)out.step=wall;
+  const ad=text.match(/(\d{2,6}\s+[A-Za-z0-9 .'#-]{2,40}?\b(?:St|Street|Ave|Avenue|Rd|Road|Ln|Lane|Dr|Drive|Ct|Court|Blvd|Way|Cir|Circle|Pl|Place|Hwy|Highway|Pkwy|Ter|Terrace|Trl|Trail)\.?)\s*,?\s*([A-Za-z .'-]{2,30}),\s*([A-Z]{2})\s*(\d{5})?/);
+  if(ad)out._addr={street:ad[1].trim(),city:`${ad[2].trim()}, ${ad[3]}`,zip:ad[4]||''};
   const pen=T.match(/(?:pipes?|penetrations?)\s*[:\-–]?\s*(\d{1,2})\b/i);if(pen)out.pipes=num(pen[1]);
   return out;
 }
@@ -956,7 +960,10 @@ async function handleFM(file){
   const j=cur(),box=$('#fmRead');if(box)box.innerHTML='<div class="readout">Reading the report…</div>';
   let got={};
   try{got=parseMeasure(await pdfText(file))}catch(e){if(box)box.innerHTML='<div class="readout">I couldn\'t read that PDF. Type the numbers in below.</div>'}
+  const adr=got._addr;delete got._addr;
   Object.entries(got).forEach(([k,v])=>{j[k]=String(v)});
+  if(adr){if(!String(j.addr||'').trim())j.addr=adr.street;if(!String(j.zip||'').trim()&&adr.zip)j.zip=adr.zip;if(adr.city&&(!String(j.cityLine||'').trim()||j.cityLine===db.settings.cityState))j.cityLine=adr.city}
+  if(!j.measOrdered)j.measOrdered=Date.now();
   if(got.ridge&&!j.ridgeVentLF)j.ridgeVentLF=String(got.ridge);
   if(got.pipes&&!j.boot1)j.boot1=String(got.pipes);
   log(j,'Read measurements from '+file.name);
