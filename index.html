@@ -114,6 +114,8 @@ table.l th{font-size:13px;color:var(--mut);font-weight:600}
     <button class="g" id="backup">Download backup</button>
     <label class="row" style="gap:6px"><button class="g" id="restoreBtn" type="button">Restore backup</button><input type="file" id="restore" accept=".json,application/json" hidden></label>
   </div>
+  <div class="billdrop" id="billPipe" data-billpipe="1" role="button" tabindex="0" style="margin-bottom:14px" hidden aria-label="Add bills"><b>Drop supplier and crew invoices here</b> <span class="fine">and I'll match each one to its job by the PO or address on the bill, then fill in the real costs.</span></div><input type="file" id="billFileP" accept="application/pdf,image/*" multiple hidden>
+  <div class="card" id="billQ" style="margin-bottom:14px" hidden></div>
   <div class="card" id="impArea" style="margin-bottom:14px" hidden></div>
   <div class="card" id="todoCard" style="margin-bottom:14px" hidden></div>
   <div class="board" id="board"></div>
@@ -163,7 +165,8 @@ legend{font-weight:700;padding:0 6px;font-size:17px}
   ul.todo li.p0{border-left-color:var(--red)}ul.todo li.p1{border-left-color:var(--o)}
   button.lnk{background:none;color:var(--ink);padding:0;min-height:0;font-weight:400;text-align:left;text-decoration:underline;text-decoration-color:#bbb}
   .scope{border-top:1px solid #e5e5e0;margin-top:16px;padding-top:12px}
-  #impArea tr.off td{color:#999}.scope h3{margin:0 0 2px;font-size:17px}
+  #impArea tr.off td{color:#999}
+  .billdrop{border:2px dashed #c9c9c2;border-radius:12px;padding:16px;text-align:center;background:#fafaf8;cursor:pointer}.billdrop.over{border-color:var(--o);background:#fff4ec}.scope h3{margin:0 0 2px;font-size:17px}
   .scope details{border:1px solid #e5e5e0;border-radius:8px;margin:6px 0;padding:6px 10px}.scope summary{cursor:pointer;padding:4px 0}
   .scope label.sc{display:inline-flex;align-items:center;gap:6px}.scope input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
   .scope table.si{width:100%;border-collapse:collapse;font-size:13.5px}.scope table.si td{padding:5px 4px;border-top:1px solid #f0f0ec;vertical-align:top}
@@ -1085,7 +1088,7 @@ function renderDocs(){
 /* ---------- pipeline & automation ---------- */
 const STAGES=[['lead','Lead'],['measuring','Measuring'],['proposal','Proposal'],['sent','Contract sent'],['sold','Sold'],['production','In production'],['complete','Complete'],['invoiced','Invoiced'],['paid','Paid'],['lost','Lost']];
 const SI=Object.fromEntries(STAGES.map((s,i)=>[s[0],i]));
-const FILEKINDS=[['doc','Document (made automatically)'],['contract','Signed contract'],['ph_before','Photos: before'],['ph_slopes','Photos: slopes and damage'],['ph_decking','Photos: bad decking'],['ph_flash','Photos: new flashing and vents'],['photo','Photos: after (finished)'],['ph_clean','Photos: cleanup'],['co','Signed change order'],['wo','Signed work order'],['insurance','Insurance final scope / depreciation'],['measure','Measurement report'],['other','Other']];
+const FILEKINDS=[['doc','Document (made automatically)'],['contract','Signed contract'],['ph_before','Photos: before'],['ph_slopes','Photos: slopes and damage'],['ph_decking','Photos: bad decking'],['ph_flash','Photos: new flashing and vents'],['photo','Photos: after (finished)'],['ph_clean','Photos: cleanup'],['co','Signed change order'],['bill','Bill / supplier invoice'],['wo','Signed work order'],['insurance','Insurance final scope / depreciation'],['measure','Measurement report'],['other','Other']];
 const hasFile=(j,k)=>(j.files||[]).some(f=>f.kind===k);
 const stamp=()=>({by:user?.email||'',at:new Date().toISOString()});
 function log(j,t){(j.log=j.log||[]).push({t,...stamp()})}
@@ -1668,6 +1671,7 @@ function extraCards(j){
   const st=SI[j.stage]??0,c=calc(j),s=db.settings,cr=role()==='crew',out=[];
   const cnt=k=>(j.files||[]).filter(f=>f.kind===k).length;
   if(st>=SI.measuring)out.push(`<div class="xc"><h3>Photos</h3><table class="l ph">${PHOTOS.map(([k,l,req])=>{const m=cnt(k);return `<tr><td><span class="${m?'ok':req?'need':''}">${m?'✓':req?'○':'·'}</span> ${l}${req?'':' <span class="fine">optional</span>'}</td><td class="n">${m?m+' photo'+(m>1?'s':''):''}</td><td style="text-align:right"><button class="g sm" data-up="${k}">Add</button></td></tr>`}).join('')}</table></div>`);
+  if(canMoney()&&st>=SI.sold)out.push(billCard(j,c));
   if(!cr&&st>=SI.sold&&st<=SI.invoiced){
     const cos=j.cos||[];
     out.push(`<div class="xc"><h3>Change orders</h3>${cos.length?'':'<p class="fine">Extra work found on the job (more decking, an added vent). The customer signs it, and signed change orders are added to the invoice.</p>'}
@@ -1889,6 +1893,88 @@ function doImport(){
   IMP=null;renderImport();renderJobs();setSync(`Imported ${k} job${k===1?'':'s'} from JobNimbus`);
 }
 
+
+/* ===================== Bills: drag-and-drop supplier, crew, dumpster and permit invoices ===================== */
+const BILLCAT=[['mat','Materials'],['crew','Crew / labor'],['other','Other (dumpster, permit, extras)']];
+const VENDORS=[['ABC Supply',/abc supply|abcsupply/i,'mat'],['SRS / Roof Hub',/srs distribution|roof hub|roofhub|suncoast|heritage/i,'mat'],['QXO / Beacon',/\bqxo\b|beacon|becn/i,'mat'],
+ ['Home Depot',/home depot/i,'mat'],["Lowe's",/lowe'?s/i,'mat'],['Menards',/menards/i,'mat'],['Allied',/allied building/i,'mat'],['Gulfside',/gulfside/i,'mat'],
+ ['Dumpster',/dumpster|roll.?off|waste|disposal|landfill|hauling/i,'other'],['Permit',/permit|city of|county of|building dep/i,'other']];
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+let tess=null;
+async function ocrImage(file){if(!tess){await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');tess=window.Tesseract}const r=await tess.recognize(file,'eng');return r.data.text||''}
+function parseBill(text,fname){
+  const T=String(text||'').replace(/[ \t]+/g,' '),num=x=>parseFloat(String(x).replace(/[,$\s]/g,''))||0;
+  const last=re=>{const g=new RegExp(re.source,'gi');let m,l=null;while((m=g.exec(T)))l=m;return l?num(l[1]):0};
+  const amt$='\\$?\\s*\\(?(-?[\\d,]+\\.\\d{2})';
+  const keys=[['Invoice total',new RegExp('(?:invoice|grand|order)\\s*total\\s*:?\\s*'+amt$)],['Amount due',new RegExp('(?:amount|balance|total)\\s*due\\s*:?\\s*'+amt$)],['Total',new RegExp('(?<![-\\w])total\\s*:?\\s*'+amt$)]];
+  let amount=0,how='';for(const[h,re]of keys){const v=last(re);if(v){amount=v;how=h;break}}
+  if(!amount){const all=[...T.matchAll(/\$\s*([\d,]+\.\d{2})/g)].map(m=>num(m[1]));if(all.length){amount=Math.max(...all);how='Largest amount on the page'}}
+  const tax=last(new RegExp('(?<![\\w])(?:sales\\s*)?tax\\s*:?\\s*'+amt$)),sub=last(new RegExp('sub-?\\s*total\\s*:?\\s*'+amt$));
+  const dm=T.match(/(?:invoice|order|bill)\s*date\s*:?\s*(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})/i)||T.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+  const nm=T.match(/(?:invoice|order|bill)\s*(?:#|no\.?|number)\s*:?\s*([A-Z0-9][A-Z0-9-]{2,})/i);
+  const pm=T.match(/\bP\.?\s?O\.?\s*(?:#|number|no\.?|:)\s*:?\s*([^\n]{3,40}?)(?=\s+(?:Type|Ship|Order|Date|Job|Terms)\b|\n|$)/i);
+  const v=VENDORS.find(x=>x[1].test(T))||VENDORS.find(x=>x[1].test(fname||''));
+  const credit=/credit memo|return(ed)? goods|credit invoice/i.test(T);
+  const toIso=s=>{if(!s)return'';const p=s.split(/[\/-]/).map(Number);if(p.length<3)return'';const y=p[2]<100?2000+p[2]:p[2];return `${y}-${pad(p[0])}-${pad(p[1])}`};
+  return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),vendor:v?v[0]:(T.split('\n').map(x=>x.trim()).find(x=>x.length>2&&!/invoice|page|account/i.test(x))||'').slice(0,40),
+    cat:v?v[2]:'mat',amount:credit?-Math.abs(amount):amount,tax,sub,date:toIso(dm&&dm[1]),no:nm?nm[1]:'',po:pm?pm[1].trim():'',how,credit,found:!!amount};
+}
+const streetKey=s=>{const w=String(s||'').toLowerCase().replace(/[^\w\s]/g,' ').split(/\s+/).filter(Boolean);const nI=w.findIndex(x=>/^\d+$/.test(x));if(nI<0)return'';const rest=w.slice(nI+1).filter(x=>!/^(n|s|e|w|ne|nw|se|sw|north|south|east|west)$/.test(x));return rest.length?w[nI]+' '+rest[0]:''};
+function matchJob(b){
+  const k=streetKey(b.po);if(!k)return null;
+  const js=db.jobs.filter(j=>j.stage!=='lost'&&(streetKey(j.addr)===k||streetKey(j.delAddr)===k));
+  return js.length===1?js[0]:js.find(j=>['sold','production','complete'].includes(j.stage))||null;
+}
+async function readBill(file){
+  let text='';
+  if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name))text=(await pdfPages(file,10)).join('\n');
+  else if(/^image\//.test(file.type)){setSync('Reading the photo… this takes a few seconds');text=await ocrImage(file)}
+  return parseBill(text,file.name);
+}
+function applyBills(j){
+  const B=j.bills||[];BILLCAT.forEach(([k])=>{const f={mat:'actMat',crew:'actCrew',other:'actOther'}[k];const these=B.filter(b=>b.cat===k);if(these.length)j[f]=String(Math.round(these.reduce((a,b)=>a+n(b.amount),0)*100)/100)});
+}
+async function addBill(j,file,parsed){
+  const b=parsed||await readBill(file).catch(()=>({id:Date.now().toString(36),vendor:'',cat:'mat',amount:0,found:false}));
+  b.name=file.name;await uploadFiles(j,'bill',[file]);b.path=(j.files||[]).filter(f=>f.kind==='bill').at(-1)?.path||'';
+  (j.bills=j.bills||[]).push(b);applyBills(j);
+  log(j,`Bill added: ${b.vendor||file.name} ${money(b.amount)}${b.found?'':' (total not found, check it)'}`);changed(j);
+  if(view==='job'&&cur()===j)renderForm();
+  return b;
+}
+async function billFilesForJob(j,files){
+  for(const f of files){setSync('Reading '+f.name+'…');await addBill(j,f)}
+  setSync(`${files.length} bill${files.length>1?'s':''} added. Check the amounts.`);
+}
+let BILLQ=[];
+async function billFilesFromPipeline(files){
+  let matched=0;
+  for(const f of files){setSync('Reading '+f.name+'…');const b=await readBill(f).catch(()=>({vendor:'',cat:'mat',amount:0,found:false,po:''}));const j=matchJob(b);
+    if(j){await addBill(j,f,b);matched++}else BILLQ.push({file:f,b})}
+  renderBillQ();renderJobs();
+  setSync(`${matched} bill${matched===1?'':'s'} matched to jobs${BILLQ.length?`, ${BILLQ.length} need a job picked`:''}.`);
+}
+function renderBillQ(){
+  const el=$('#billQ');if(!el)return;el.hidden=!BILLQ.length;if(!BILLQ.length){el.innerHTML='';return}
+  const opts=db.jobs.filter(j=>j.stage!=='lost').sort((a,b)=>(SI[b.stage]||0)-(SI[a.stage]||0)).map(j=>`<option value="${j.id}">${esc(j.name1||'')} · ${esc(j.addr||'')}</option>`).join('');
+  el.innerHTML=`<h2>Pick a job for these bills</h2><p class="fd">I couldn't match these by the PO or address on the bill.</p>${BILLQ.map((q,i)=>`<div class="row" style="border-bottom:1px solid #eee;padding:8px 0"><span style="flex:1;min-width:200px"><b>${esc(q.b.vendor||q.file.name)}</b> · ${q.b.found?money(q.b.amount):'total not found'}${q.b.po?' · PO '+esc(q.b.po):''}<br><span class="fine">${esc(q.file.name)}</span></span><select id="bq${i}" style="max-width:300px" aria-label="Job for this bill"><option value="">Choose a job…</option>${opts}</select><button class="g sm" data-bqgo="${i}">Add to job</button><button class="g sm" data-bqx="${i}" aria-label="Skip this bill">✕</button></div>`).join('')}`;
+}
+function billCard(j,c){
+  const B=j.bills||[],tot=k=>B.filter(b=>b.cat===k).reduce((a,b)=>a+n(b.amount),0);
+  const estMat=n(c.costs.find(x=>x[0]==='Materials')?.[1])+n(c.costs.find(x=>/^Sales tax/.test(x[0]))?.[1]);
+  return `<div class="xc"><h3>Real costs: bills</h3>
+   <div class="billdrop" data-billjob="1" role="button" tabindex="0" aria-label="Add bills"><b>Drag supplier, crew, dumpster and permit invoices here</b><br><span class="fine">or tap to pick PDFs or photos. I read the total, tax, date and PO and fill in the actual costs.</span></div>
+   <input type="file" id="billFile" accept="application/pdf,image/*" multiple hidden>
+   ${B.length?`<div class="scroll"><table class="l" style="font-size:13.5px;margin-top:10px"><thead><tr><th>From</th><th>Type</th><th class="n">Amount</th><th>Date</th><th></th></tr></thead><tbody>${B.map((b,i)=>`<tr${b.found===false&&!n(b.amount)?' style="background:#fdecea"':''}>
+     <td><input data-bl="${i}" data-f="vendor" value="${esc(b.vendor||'')}" aria-label="From" style="min-width:120px"><div class="fine">${esc(b.name||'')}${b.no?' · #'+esc(b.no):''}${b.po?' · PO '+esc(b.po):''}${b.how?' · '+esc(b.how):''}</div></td>
+     <td><select data-bl="${i}" data-f="cat" aria-label="Type">${BILLCAT.map(([k,l])=>`<option value="${k}"${b.cat===k?' selected':''}>${l}</option>`).join('')}</select></td>
+     <td class="n"><input data-bl="${i}" data-f="amount" type="number" step="any" inputmode="decimal" value="${esc(b.amount)}" aria-label="Amount" style="max-width:120px;text-align:right"></td>
+     <td>${b.date?fmtD(b.date):''}</td><td><button class="g sm" data-blx="${i}" aria-label="Remove bill">✕</button></td></tr>`).join('')}</tbody></table></div>
+   <table class="l" style="margin-top:8px">${BILLCAT.map(([k,l])=>tot(k)?`<tr><td>${l}</td><td class="n">${money(tot(k))}</td></tr>`:'').join('')}
+   ${tot('mat')&&estMat?`<tr><td>Materials estimate (with tax)</td><td class="n">${money(estMat)}</td></tr><tr><td><b>Materials ${tot('mat')>estMat?'over':'under'} estimate</b></td><td class="n"><b style="color:${tot('mat')>estMat?'var(--red)':'var(--grn)'}">${money(Math.abs(tot('mat')-estMat))}</b></td></tr>`:''}</table>
+   <p class="fine">These fill in Closeout: actual costs. A red row means I couldn't find the total; type it in.</p>`:''}</div>`;
+}
+
 /* ---------- views ---------- */
 let view='loading';
 function show(v){
@@ -1897,7 +1983,7 @@ function show(v){
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#nav').hidden=['loading','setup','login'].includes(v);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney()}
+  if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney();const bp=$('#billPipe');if(bp)bp.hidden=!canMoney()}
   if(v==='cal'){renderCal();loadWx().then(()=>{if(view==='cal')renderCal()})}
   if(v==='reports'){renderReports();loadWx().then(()=>{if(view==='reports')renderReports()})}
   if(v==='job'){const cr=role()==='crew';$('#jobForm').hidden=cr;$('#summary').hidden=cr}
@@ -1929,6 +2015,9 @@ document.addEventListener('click',e=>{
   if(b.dataset.prx!==undefined){const P=[...(db.settings.prices||[])];P.splice(+b.dataset.prx,1);db.settings.prices=P;saveSettings();return renderPrices()}
   if(b.id==='prFromJob'){const j=cur(),c=calc(j),P=[...(db.settings.prices||[])];orderLines(j,c).forEach(l=>{const nm=String(l.item||'').replace(/^[^:]{2,60}\):\s*/,'').split(/, | \(/)[0].trim();if(nm&&!P.some(p=>String(p.name||'').trim().toLowerCase()&&nm.toLowerCase().includes(String(p.name).trim().toLowerCase())))P.push({name:nm,unit:l.unit||'',abc:'',srs:'',qxo:''})});db.settings.prices=P;saveSettings();return renderPrices()}
   if(b.id==='sendOrder'){sendOrder(b);return}
+  if(b.dataset.blx!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Remove?';return}const j=cur(),x=j.bills.splice(+b.dataset.blx,1)[0];const k={mat:'actMat',crew:'actCrew',other:'actOther'}[x.cat];if(!j.bills.some(y=>y.cat===x.cat))j[k]='';applyBills(j);log(j,'Bill removed: '+(x.vendor||x.name||''));changed(j);renderForm();return}
+  if(b.dataset.bqgo!==undefined){const i=+b.dataset.bqgo,id=$('#bq'+i).value;if(!id){$('#bq'+i).focus();return}const q=BILLQ[i],j=db.jobs.find(x=>x.id===id);BILLQ.splice(i,1);renderBillQ();addBill(j,q.file,q.b).then(()=>{renderJobs();setSync('Bill added to '+(j.name1||'the job'))});return}
+  if(b.dataset.bqx!==undefined){BILLQ.splice(+b.dataset.bqx,1);return renderBillQ()}
   if(b.id==='icsJob'){const j=cur();downloadIcs(`${jobNo(j)}.ics`,jobEvents(j));return}
   if(b.id==='icsAll'){const t=todayISO(),ev=visibleJobs().filter(j=>j.stage!=='lost').flatMap(jobEvents).filter(e=>e.date>=t);if(!ev.length){setSync('No upcoming start or delivery dates yet');return}downloadIcs('Empower schedule.ics',ev);setSync(`${ev.length} dates added. Download again after the schedule changes.`);return}
   if(b.id==='impBtn')return $('#impFile').click();
@@ -2014,6 +2103,9 @@ document.addEventListener('change',e=>{
   if(el.id==='fileIn'&&j&&el.files.length){const fs=[...el.files],k=$('#fileKind').value,pdf=fs.find(f=>/pdf$/i.test(f.type||f.name));
     if(k==='insurance'&&pdf&&!j.scope){handleScope(pdf);const rest=fs.filter(f=>f!==pdf);if(rest.length)uploadFiles(j,k,rest)}else uploadFiles(j,k,fs);el.value='';return}
   if(el.id==='fmFile'&&j&&el.files[0]){handleFM(el.files[0]);el.value='';return}
+  if(el.id==='billFile'&&j&&el.files.length){const fs=[...el.files];el.value='';billFilesForJob(j,fs);return}
+  if(el.id==='billFileP'&&el.files.length){const fs=[...el.files];el.value='';billFilesFromPipeline(fs);return}
+  if(el.dataset.bl!==undefined&&j){const B=j.bills[+el.dataset.bl],f=el.dataset.f;const old=B.cat;B[f]=f==='amount'?n(el.value):el.value;if(f==='cat'&&!j.bills.some(y=>y.cat===old)){j[{mat:'actMat',crew:'actCrew',other:'actOther'}[old]]=''}applyBills(j);j.updated=Date.now();save(j);renderForm();renderSummary();if(f!=='vendor')renderFlow();return}
   if(el.id==='impFile'&&el.files[0]){const f=el.files[0];el.value='';f.text().then(t=>{IMP=impRead(t);if(!IMP){setSync("That file has no rows I can read. Export a CSV from JobNimbus.",1);return}renderImport();$('#impArea').scrollIntoView({behavior:'smooth'})});return}
   if(el.dataset.imp!==undefined&&IMP){IMP.items[+el.dataset.imp].on=el.checked;return renderImport()}
   if(el.id==='txSel'&&j){txPick=+el.value;$('#txBody').value=TEXTS[txPick][1](j);return}
@@ -2073,6 +2165,14 @@ $('#jobForm').addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.ta
 $('#jobForm').addEventListener('submit',e=>e.preventDefault());
 $('#setForm').addEventListener('input',e=>{const el=e.target;if(!el.id||!el.id.startsWith('s_'))return;const k=el.id.slice(2);db.settings[k]=el.type==='checkbox'?el.checked:el.value;saveSettings()});
 $('#setForm').addEventListener('submit',e=>e.preventDefault());
+const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+document.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();const z=e.target.closest?.('.billdrop');document.querySelectorAll('.billdrop.over').forEach(x=>{if(x!==z)x.classList.remove('over')});if(z)z.classList.add('over');e.dataTransfer.dropEffect=z?'copy':'none'});
+document.addEventListener('dragleave',e=>{const z=e.target.closest?.('.billdrop');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over')});
+document.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();const z=e.target.closest?.('.billdrop');document.querySelectorAll('.billdrop.over').forEach(x=>x.classList.remove('over'));if(!z)return;
+  const fs=[...e.dataTransfer.files].filter(f=>/pdf|image/i.test(f.type)||/\.(pdf|jpe?g|png|heic)$/i.test(f.name));if(!fs.length){setSync('Drop PDFs or photos of the bills',1);return}
+  if(z.dataset.billpipe)billFilesFromPipeline(fs);else{const j=cur();if(j)billFilesForJob(j,fs)}});
+document.addEventListener('click',e=>{const z=e.target.closest('.billdrop');if(!z)return;(z.dataset.billpipe?$('#billFileP'):$('#billFile'))?.click()});
+document.addEventListener('keydown',e=>{const z=e.target.closest?.('.billdrop');if(z&&(e.key==='Enter'||e.key===' ')){e.preventDefault();z.click()}});
 ['change'].forEach(ev=>$('#teamArea').addEventListener(ev,e=>{const el=e.target;if(el.dataset.tq===undefined)return;const T=db.settings.team=[...(db.settings.team||[])],i=+el.dataset.tq,old=JSON.stringify(T);T[i]={...T[i],[el.dataset.f]:el.value};
   if(!isOwner()){db.settings.team=JSON.parse(old);renderTeam();$('#teamErr').textContent='Keep yourself listed as an owner, with the email you sign in with, or you would lose access to Settings.';return}
   $('#teamErr').textContent='';saveSettings()}));
