@@ -44,6 +44,7 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
     <button data-v="cal">Calendar</button>
     <button data-v="reports">Reports</button>
     <button data-v="settings">Settings</button>
+    <button id="helpBtn" type="button" title="Open the training guide">Help</button>
     <span id="sync" class="sync"></span>
     <button id="signOut" class="g" style="background:#2a2a2a;color:#ddd">Sign out</button>
   </nav>
@@ -289,7 +290,7 @@ const S_DEF={bizName:'Empower Roofing & Restoration LLC',owner:'Marcus Jackson',
 eco:445,std:475,eli:500,steepAdd:10,gutterPrice:9,gutterOnlyPrice:15,soffitPrice:20,deckPrice:100,
 crewRate:85,crewSteep:5,rpanelLabor:200,gutterCost:8,deckCost:10,
 taxRate:8.1,overhead:0,deposit:35,target:35,validDays:30,warrantyYears:4,priceOnWaste:true,crewOnWaste:true,
-ecoUnderlay:'Owens Corning ProArmor synthetic underlayment',premUnderlay:'RhinoRoof U20 premium synthetic underlayment',abcBranch:'ABC Supply 170, Springfield, MO',bizShort:'Empower Roofing & Restoration',bizCity:'Springfield, MO 65810',kcName:'Empower Restorations, LLC',kcShort:'Empower Restorations',kcStreet:'21905 NW 164th St',kcCity:'Platte City, MO 64079',kcZips:'640,641,644,645,660,661,662',abcAccount:'2045453-2',ocPPPrice:0,ocPPCost:0,team:[],prices:[],reviewLink:'',wxLat:37.209,wxLon:-93.292,kcLat:39.368,kcLon:-94.779};
+ecoUnderlay:'Owens Corning ProArmor synthetic underlayment',premUnderlay:'RhinoRoof U20 premium synthetic underlayment',abcBranch:'ABC Supply 170, Springfield, MO',bizShort:'Empower Roofing & Restoration',bizCity:'Springfield, MO 65810',kcName:'Empower Restorations, LLC',kcShort:'Empower Restorations',kcStreet:'21905 NW 164th St',kcCity:'Platte City, MO 64079',kcZips:'640,641,644,645,660,661,662',abcAccount:'2045453-2',ocPPPrice:0,ocPPCost:0,team:[],prices:[],reviewLink:'',helpLink:'https://claude.ai/artifact/YYLjhYKun4ySa4rBfu1VmV',wxLat:37.209,wxLon:-93.292,kcLat:39.368,kcLon:-94.779};
 
 /* Trade templates. Roofing is built in; these drive every other trade and can be edited in Settings.
    Formulas use the measurement keys, plus ceil(), floor(), round(), max(), min(). */
@@ -1491,7 +1492,7 @@ const SETF=[
  ['Terms',[['deposit','Retail deposit %','num'],['target','Target margin %','num'],['validDays','Estimate valid (days)','num'],['warrantyYears','Workmanship warranty (years)','num']]],
  ['Companies on contracts',[['bizShort','Springfield company short name','text','Used in the contract wording'],['addr','Springfield street address','text'],['bizCity','Springfield city, state, ZIP','text'],['kcName','KC company legal name','text'],['kcShort','KC company short name','text'],['kcStreet','KC street address','text'],['kcCity','KC city, state, ZIP','text'],['kcZips','ZIP codes that use the KC company','text','Starts of ZIP codes, separated by commas']]],
  ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
- ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num']]],
+ ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['helpLink','Training guide link (Help button)','text','Share the guide with your team so the link opens for them'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num']]],
  ['DocuSign',[['dsEnabled','Send contracts through DocuSign as soon as I approve','chk','Turn on after the DocuSign server function is set up']]],
  ['Materials',[['ecoUnderlay','Economy underlayment','text'],['premUnderlay','Standard / Elite underlayment','text']]]];
 function renderSettings(){
@@ -1849,6 +1850,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.olx!==undefined){const j=cur(),c=calc(j);j.orderLines=orderLines(j,c).map(x=>({...x}));j.orderLines.splice(+b.dataset.olx,1);save();return renderDocs()}
   if(b.id==='backup'){const blob=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Empower-jobs-backup-${todayISO()}.json`;document.body.appendChild(a);a.click();a.remove();return}
   if(b.id==='restoreBtn')return $('#restore').click();
+  if(b.id==='helpBtn'){window.open(db.settings.helpLink||S_DEF.helpLink,'_blank','noopener');return}
   if(b.id==='signOut'){(async()=>{try{await flush();await sb.auth.signOut()}catch(e){}user=null;db.jobs=[];cacheLocal();show('login')})();return}
   if(b.id==='cfgSave'){const url=$('#cfgUrl').value.trim().replace(/\/+$/,''),key=$('#cfgKey').value.trim();if(!/^https:\/\/.+/.test(url)||!key){$('#cfgMsg').textContent='Paste both values.';return}conf={url,key};try{localStorage.setItem(KEY+'.conn',JSON.stringify(conf))}catch(e){}boot();return}
   if(b.id==='copySql'){navigator.clipboard?.writeText(SQL).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select the text and copy it'});return}
