@@ -1288,7 +1288,7 @@ async function handleFM(file){
 /* ---------- Insurance scope reader (Xactimate scopes: State Farm, Travelers, Allstate, Farmers, Liberty, AmFam, etc.) ---------- */
 const CARRIERS=['State Farm','Allstate','Farmers','Liberty Mutual','American Family','Shelter','USAA','Travelers','Nationwide','Progressive','Auto-Owners','Erie','Safeco','Farm Bureau','Encompass','Homesite','Cincinnati','Chubb','MetLife','Foremost','Hanover','Grange','Westfield','COUNTRY Financial','Kemper','Hippo','Lemonade','Openly','Branch','Germania','Alfa','Pekin','Universal Property','Citizens','Assurant','Bristol West'];
 const ROOF_KW=/shingle|roofing|\broof|felt|underlay|drip edge|starter|ridge|hip \/|hip\/|valley|ice ?& ?water|flashing|pipe jack|boot|roof vent|turtle|turbine|exhaust cap|power attic|sheathing|decking|osb|plywood|steep|high roof|tear off|dumpster|haul debris|counterflash|step flash|chimney|skylight|membrane|tpo|epdm|bitumen/i;
-const ROOF_STRONG=/shingle|roofing (?:felt|underlay)|underlayment|drip edge|starter|ridge cap|hip \/ ridge|ice ?& ?water|roof vent|pipe jack|tear off|metal roofing|roll roofing|modified bitumen|membrane|tpo|epdm/i;
+const ROOF_STRONG=/shingle|roofing (?:felt|underlay)|underlayment|drip edge|starter|ridge cap|hip \/ ridge|ice ?& ?water|roof vent|pipe jack|tear ?(?:off|out)|metal roofing|roll roofing|modified bitumen|membrane|tpo|epdm/i;
 function parseScope(pages){
   const T=pages.filter(p=>!/Summary Guide|based on a sample estimate|John Doe/i.test(p)).join('\n').replace(/[ \t]+/g,' ');
   const num=x=>parseFloat(String(x).replace(/[,$]/g,''))||0;
@@ -1296,15 +1296,18 @@ function parseScope(pages){
   const money=re=>{const m=T.match(re);return m?num(m[1]):0};
   const head=T.slice(0,8000);
   const out={carrier:CARRIERS.find(c=>new RegExp(c.replace(/[-]/g,'.?'),'i').test(head))||'',
-    claim:field(/Claim (?:Number|No\.?|#)\s*:?\s*([A-Z0-9-]+)/i),policy:field(/Policy (?:Number|No\.?|#)\s*:?\s*([A-Z0-9-]+)/i),
-    lossType:field(/Type of Loss\s*:\s*([^\n]+?)(?:\s{2,}|\n|$)/i),dol:field(/Date of Loss\s*:\s*([\d\/-]+)/i),
+    claim:field(/Claim (?:Number|No\.?|#)\s*:?\s*([A-Z0-9-]*\d[A-Z0-9-]*)/i)||field(/Claim\s*#\s*([A-Z0-9-]*\d[A-Z0-9-]{3,})/i)||(T.match(/Re:\s*\n(?:[^\n]*\n){2,3}?[\d\/]{8,10}\s*\n[\d-]{8,}\s*\n([A-Z]{1,3}\d{6,})/)||[])[1]||'',
+    policy:field(/Policy (?:Number|No\.?|#)\s*:?\s*([A-Z0-9-]*\d[A-Z0-9-]*)/i)||(T.match(/Re:\s*\n(?:[^\n]*\n){2,3}?[\d\/]{8,10}\s*\n([\d-]{8,})\s*\n/)||[])[1]||'',
+    lossType:field(/Type of Loss\s*:\s*([^\n]+?)(?:\s{2,}|\n|$)/i),dol:field(/Date of Loss\s*:\s*(\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4})/i)||(T.match(/Re:\s*\n(?:[^\n]*\n){2,3}?(\d{1,2}\/\d{1,2}\/\d{4})\s*\n[\d-]{8,}/)||[])[1]||'',
     ded:money(/Deductible\s*:?\s*\(?\$?([\d,]+\.\d{2})/i)||money(/Deductible\s*\$([\d,]+\.\d{2})/i),
-    totals:{lineTotal:money(/Line Item Total\s*\$?([\d,]+\.\d{2})/i),tax:money(/Material Sales Tax\s*\$?([\d,]+\.\d{2})/i),op:money(/Overhead (?:&|and) Profit\s*\$?([\d,]+\.\d{2})/i),
-      rcv:money(/Replacement Cost Value\s*\$?([\d,]+\.\d{2})/i),
-      dep:money(/Less (?:Recoverable )?Depreciation(?: \(Including Taxes\))?\s*\(?\$?([\d,]+\.\d{2})/i)||money(/Total (?:Line Item |Recoverable )?Depreciation(?: \(Including Taxes\))?\s*\$?([\d,]+\.\d{2})/i),
-      acv:money(/(?<!Net )Actual Cash Value\s*\$?([\d,]+\.\d{2})/i),net:money(/Net (?:Actual Cash Value Payment|Claim)\s*\$?([\d,]+\.\d{2})/i)},
-    meas:{sq:money(/([\d,]+\.\d+)\s*Number of Squares/i),ridge:money(/([\d,]+\.\d+)\s*Total Ridge Length/i),hip:money(/([\d,]+\.\d+)\s*Total Hip Length/i),
-      valley:money(/([\d,]+\.\d+)\s*Total Valley Length/i),eave:money(/([\d,]+\.\d+)\s*Total Eaves? Length/i),rake:money(/([\d,]+\.\d+)\s*Total Rake Length/i)},
+    totals:{lineTotal:money(/Line Item Total\s*:?\s*\$?([\d,]+\.\d{2})/i)||money(/(?<![\w-])Subtotal:\s*\$?([\d,]+\.\d{2})/i),
+      tax:money(/Material Sales Tax\s*:?\s*\$?([\d,]+\.\d{2})/i)||money(/Sales Tax[^:\n$]*:\s*\$?([\d,]+\.\d{2})/i),op:money(/Overhead (?:&|and) Profit\s*:?\s*\$?([\d,]+\.\d{2})/i),
+      rcv:money(/Replacement Cost Value\s*:?\s*\$?([\d,]+\.\d{2})/i),
+      dep:money(/Less (?:Recoverable )?Depreciation(?: \(Including Taxes\))?\s*:?\s*\$?\s*\(?\s*\$?\s*([\d,]+\.\d{2})/i)||money(/Total (?:Line Item |Recoverable )?Depreciation(?: \(Including Taxes\))?\s*:?\s*\$?\s*\(?\s*\$?\s*([\d,]+\.\d{2})/i),
+      acv:money(/(?<!Net )Actual Cash Value\s*:?\s*\$?([\d,]+\.\d{2})/i)||money(/Net Actual Cash Value on Coverage[^:\n]*?(?<!Deductible):\s*\$?([\d,]+\.\d{2})/i),
+      net:money(/Net (?:Actual Cash Value Payment|Claim)\s*:?\s*\$?([\d,]+\.\d{2})/i)||money(/after Deductible:\s*\$?([\d,]+\.\d{2})/i)},
+    meas:{sq:money(/([\d,]+\.\d+)\s*Number of Squares/i)||money(/Squares:\s*([\d,]+\.?\d*)\s*SQ/i),ridge:money(/([\d,]+\.\d+)\s*Total Ridge Length/i),hip:money(/([\d,]+\.\d+)\s*Total Hip Length/i),
+      valley:money(/([\d,]+\.\d+)\s*Total Valley Length/i),eave:money(/([\d,]+\.\d+)\s*Total Eaves? Length/i)||money(/Eaves:\s*([\d,]+\.?\d*)\s*LF/i),rake:money(/([\d,]+\.\d+)\s*Total Rake Length/i)},
     items:[],secTot:{}};
   const lines=T.split('\n').map(l=>l.trim()).filter(Boolean);
   const itemStart=/^\*?\s*(\d{1,4})\.\s+(.+)$/,numLine=/^([\d,]+\.\d+)\s+([A-Z]{2,3})\s+(.+)$/;let secItems=[];
@@ -1325,9 +1328,31 @@ function parseScope(pages){
     it.code=/building codes?|ordinance|code upgrade|paid when incurred/i.test((lines[k+1]||'')+' '+(lines[k+2]||''));
     out.items.push(it);secItems.push(it);i=k;
   }
+  if(!out.items.length)parseScopeAlt(lines,out,num);
+  /* Some carriers (Shelter) leave sales tax off the line items and add it at the end: spread it so the roof RCV/ACV match the claim. */
+  const sRC=out.items.reduce((a,i)=>a+i.rcv,0),sDep=out.items.reduce((a,i)=>a+i.dep,0),tt=out.totals;
+  if(tt.tax&&tt.rcv&&sRC&&Math.abs(sRC+tt.tax-tt.rcv)<2){const f=tt.rcv/sRC,fd=tt.dep&&sDep?tt.dep/sDep:f;out.items.forEach(i=>{i.rcv=Math.round(i.rcv*f*100)/100;i.dep=Math.round(i.dep*fd*100)/100;i.acv=Math.round((i.rcv-i.dep)*100)/100});out.taxSpread=true}
   out.items.forEach(it=>{it.gutter=/gutter|downspout/i.test(it.desc);
     it.roof=!it.gutter&&(/roof/i.test(it.sec)||ROOF_STRONG.test(it.desc)||!/interior|bedroom|living|kitchen|bath|garage|hall|closet|room|elevation|fence|siding|window|contents|labor min/i.test(it.sec)&&ROOF_KW.test(it.desc))});
   return out;
+}
+/* Shelter-style estimates: "N  Replace - desc" / "qty  $price  UNIT ..." / "... $RC  $Dep  $ACV", sections end "X - Subtotal (n items)". */
+function parseScopeAlt(lines,out,num){
+  const start=/^(\d{1,3})\s+(\S.*)$/,qty=/^([\d,]+(?:\.\d+)?)\s+\$([\d,]+\.\d{2})\s+([A-Z]{1,3})\b(.*)$/,secEnd=/^(.+?)\s+-\s+Subtotal\s*\(\d+ items?\)/i;
+  let pend=[];
+  for(let i=0;i<lines.length;i++){
+    const L=lines[i],se=L.match(secEnd);
+    if(se){const name=se[1].trim();if(pend.length)pend.forEach(it=>it.sec=name);pend=[];continue}
+    const st=L.match(start);if(!st||qty.test(L))continue;
+    let k=i+1,desc=st[2];while(k<lines.length&&k<i+8&&!qty.test(lines[k])&&!start.test(lines[k])){desc+=' '+lines[k];k++}
+    const q=k<lines.length?lines[k].match(qty):null;if(!q)continue;
+    let tail=q[4],m=k+1;while(m<lines.length&&m<=k+2&&(tail.match(/\$\(?[\d,]+\.\d{2}/g)||[]).length<3){tail+=' '+lines[m];m++}
+    const amts=(tail.match(/\$\s*\(?[\d,]+\.\d{2}\)?/g)||[]).map(x=>num(x.replace(/[()]/g,'')));if(amts.length<3)continue;
+    const [rc,dep,acv]=amts.slice(-3);
+    const it={n:+st[1],desc:desc.replace(/\s+/g,' ').replace(/\s+-\s+$/,'').trim(),qty:num(q[1]),unit:q[3],price:num(q[2]),tax:0,op:0,rcv:rc,dep,acv,sec:'',nr:/non-?recoverable/i.test(tail)};
+    it.code=/building codes?|ordinance|code upgrade|paid when incurred/i.test(lines.slice(m,m+2).join(' '));
+    out.items.push(it);pend.push(it);i=m-1;
+  }
 }
 function scopeDefaultInc(j,it){
   if(it.code)return false;
@@ -1388,7 +1413,7 @@ function suppFlags(j){
   }
   const pj=q(/pipe jack|flashing - pipe|pipe flash|roof jack/i,'EA'),boots=n(j.boot1)+n(j.boot2);
   if(boots&&pj<boots)add(`Pipe jacks: scope pays ${pj}. You counted ${boots}.`,'Pipe jack flashing',pj,boots,'EA');
-  if(n(j.layers)&&!has(/tear off|remove|r&r/i))add('Tear-off is not on the scope.','Tear off existing roofing',0,c.msq||null,'SQ');
+  if(n(j.layers)&&!has(/tear ?(?:off|out)|remove|r&r/i))add('Tear-off is not on the scope.','Tear off existing roofing',0,c.msq||null,'SQ');
   if(!S.totals.op&&!S.items.some(i=>i.op))add('No overhead and profit (O&P) on the scope. If three or more trades are involved, ask the adjuster about O&P.','Overhead and profit',null,null,'');
   const code=S.items.filter(i=>i.code);if(code.length)F.push({m:`${code.length} code-upgrade item${code.length>1?'s are':' is'} on the scope (paid when incurred). Keep the paperwork to collect it after the work is done.`,info:true});
   return F;
@@ -1407,6 +1432,7 @@ function scopeBlock(j){
    <div class="fine">${esc(S.file||'')}${S.dol?' · Date of loss '+esc(S.dol):''}${S.lossType?' · '+esc(S.lossType):''}</div>
    <table class="l" style="font-size:14px;margin:8px 0"><tr><td>Deductible</td><td class="n">${money(S.ded)}</td><td>Whole scope RCV</td><td class="n">${money(S.totals.rcv)}</td></tr>
    <tr><td>Depreciation</td><td class="n">${money(S.totals.dep)}</td><td>Whole scope ACV</td><td class="n">${money(S.totals.acv||S.totals.rcv-S.totals.dep)}</td></tr></table>
+   ${S.taxSpread?'<p class="fine">This carrier adds sales tax at the end, so each item below includes its share of the tax.</p>':''}
    <div class="mg ok" style="margin:8px 0"><b>Using ${inc.length} item${inc.length===1?'':'s'}:</b> RCV ${money(sum(inc,'rcv'))} · ACV ${money(sum(inc,'acv'))} · Depreciation ${money(sum(inc,'dep'))}. These fill in the RCV, ACV and deductible on the job. Check or uncheck items to change what Empower is doing.</div>
    ${flags.length?`<div class="readout"><b>Possible supplements</b> (checked against your measurements):<ul style="margin:6px 0 0 18px;padding:0">${flags.map(f=>`<li>${esc(f.m)}</li>`).join('')}</ul>${flags.some(f=>!f.info)?'<div class="row" style="margin-top:8px"><button class="g" data-go="docs" data-doc="supp">Make the supplement letter</button></div>':''}</div>`:''}
    <div style="margin-top:10px">${body}</div>
