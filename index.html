@@ -143,6 +143,11 @@ legend{font-weight:700;padding:0 6px;font-size:17px}
   .chk{list-style:none;padding:0;margin:8px 0}.chk li{padding:4px 0}.chk li::before{content:"○ ";color:var(--red);font-weight:700}.chk li.y::before{content:"✓ ";color:var(--grn)}
   .files a{color:var(--o2);font-weight:600}
   .readout{background:#f6f6f3;border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
+  .scope{border-top:1px solid #e5e5e0;margin-top:16px;padding-top:12px}.scope h3{margin:0 0 2px;font-size:17px}
+  .scope details{border:1px solid #e5e5e0;border-radius:8px;margin:6px 0;padding:6px 10px}.scope summary{cursor:pointer;padding:4px 0}
+  .scope label.sc{display:inline-flex;align-items:center;gap:6px}.scope input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+  .scope table.si{width:100%;border-collapse:collapse;font-size:13.5px}.scope table.si td{padding:5px 4px;border-top:1px solid #f0f0ec;vertical-align:top}
+  .scope table.si td.n{text-align:right;white-space:nowrap}.scope tr.off td{color:#999}
   </style>
   <div class="stages" id="stageBar"></div>
   <div class="card flow" id="flow"></div>
@@ -279,7 +284,8 @@ function ev(expr,vars){
 }
 const tplVars=(j,t)=>Object.fromEntries((t?.meas||[]).map(m=>[m.k,n(j['m_'+m.k])]));
 
-const SYS={economy:'Economy: OC Oakridge',standard:'Standard: OC Duration',elite:'Elite: OC Duration FLEX (Class 4)',rpanel:'R-panel metal',standing:'Standing seam metal',none:'No roof (gutters / other only)'};
+const SYS={economy:'Economy: OC Oakridge',standard:'Standard: OC Duration',elite:'Elite: OC Duration FLEX (Class 4)',rpanel:'R-panel metal',standing:'Standing seam metal',tpo:'Flat roof: TPO 60 mil',epdm:'Flat roof: EPDM 60 mil',modbit:'Flat roof: Modified bitumen (2-ply)',none:'No roof (gutters / other only)'};
+const FLAT={tpo:'TPO',epdm:'EPDM',modbit:'Modified bitumen'},METAL={rpanel:'R-panel',standing:'Standing seam'};
 const SHING={economy:'Owens Corning Oakridge',standard:'Owens Corning TruDefinition Duration',elite:'Owens Corning Duration FLEX (Class 4 impact rated)'};
 
 const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
@@ -293,7 +299,7 @@ const fmtD=iso=>{if(!iso)return '';const d=new Date(iso+'T12:00:00');return isNa
 const addDays=(iso,k)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+k);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 
 const iwE=j=>j.system==='elite'||j.iw==='valleys+eaves';
-const isIns=j=>j.type==='insurance', roofOn=j=>j.system!=='none', isMetal=j=>j.system==='rpanel'||j.system==='standing', isShingle=j=>['economy','standard','elite'].includes(j.system);
+const isIns=j=>j.type==='insurance', roofOn=j=>j.system!=='none', isMetal=j=>j.system==='rpanel'||j.system==='standing', isFlat=j=>!!FLAT[j.system], hasA2=j=>!!(FLAT[j.a2type]||METAL[j.a2type]), isShingle=j=>['economy','standard','elite'].includes(j.system);
 
 /* ---------- storage: Supabase server, with a local copy for speed ---------- */
 let db={settings:{...S_DEF},jobs:[],cur:null};
@@ -362,7 +368,7 @@ const SECS=[CUST,
 {t:'Measurements',d:'Filled in automatically when you upload the FirstMate report. You can also type them in.',w:roofOn,f:[
  {k:'sq',l:'Total squares (measured)',t:'num',r:roofOn},
  {k:'waste',l:'Waste %',t:'num',r:roofOn,h:'Report suggestion, or 10% gable / 15% hip'},
- {k:'pitch',l:'Pitch (rise per 12)',t:'num',r:roofOn,h:'7 means 7/12'},
+ {k:'pitch',l:'Pitch (rise per 12)',t:'num',r:j=>roofOn(j)&&!isFlat(j),h:'7 means 7/12. Flat roofs can leave this blank.'},
  {k:'ridge',l:'Ridges (LF)',t:'num'},{k:'hip',l:'Hips (LF)',t:'num'},{k:'valley',l:'Valleys (LF)',t:'num'},
  {k:'eave',l:'Eaves (LF)',t:'num'},{k:'rake',l:'Rakes (LF)',t:'num'},{k:'step',l:'Step / wall flashing (LF)',t:'num'},
  {k:'stories',l:'Stories',t:'num'},{k:'pipes',l:'Pipe penetrations',t:'num'},{k:'boxvents',l:'Existing box vents',t:'num'}]},
@@ -380,20 +386,48 @@ const SECS=[CUST,
 {t:'Roof system',f:[
  {k:'system',l:'System',t:'sel',o:Object.entries(SYS),r:true},
  {k:'color',l:'Color',t:'text',w:roofOn,r:true},
- {k:'metalPrice',l:'Metal roof price (straight price)',t:'num',w:j=>isMetal(j)&&!isIns(j),r:true},
+ {k:'metalPrice',l:'Roof price (straight price)',t:'num',w:j=>(isMetal(j)||isFlat(j))&&!isIns(j),r:true},
  {k:'metalLabor',l:'Standing seam labor per SQ',t:'num',w:j=>j.system==='standing',r:true},
+ {k:'mGauge',l:'Metal gauge',t:'sel',o:[['29','29 gauge'],['26','26 gauge'],['24','24 gauge']],w:isMetal},
+ {k:'mCov',l:'Panel coverage width (inches)',t:'num',w:isMetal,h:'R-panel is usually 36. Standing seam is usually 16 or 18.'},
+ {k:'mCut',l:'Panel cut list (optional)',t:'area',w:isMetal,h:'One line per length, like 24 @ 14\'6". Leave blank and the order shows total LF for the supplier to cut.'},
+ {k:'flatLabor',l:'Flat roof labor per SQ',t:'num',w:isFlat,r:true},
+ {k:'flatPerim',l:'Roof edge / perimeter (LF)',t:'num',w:isFlat,r:isFlat,h:'Edges that get drip edge or edge metal'},
+ {k:'flatWall',l:'Wall / curb flashing (LF)',t:'num',w:isFlat,h:'Where the roof meets a wall or parapet'},
+ {k:'flatDrains',l:'Roof drains / scuppers (count)',t:'num',w:isFlat},
+ {k:'flatInsul',l:'Insulation / cover board',t:'sel',o:[['none','None (re-cover over existing)'],['cover','1/2" HD cover board'],['iso1','1" ISO board'],['iso2','2" ISO board']],w:isFlat},
  {k:'layers',l:'Layers to tear off',t:'sel',o:[['0','0 (new deck)'],['1','1'],['2','2'],['3','3']],w:roofOn},
- {k:'vent',l:'Ventilation',t:'sel',o:[['ridge','Ridge vent'],['box','Box vents'],['keep','Keep existing']],w:roofOn},
- {k:'ridgeVentLF',l:'Ridge vent (LF)',t:'num',w:j=>roofOn(j)&&j.vent==='ridge',r:true},
- {k:'iw',l:'Ice and water shield',t:'sel',o:[['valleys','Valleys only'],['valleys+eaves','Valleys + eaves']],w:roofOn},
+ {k:'vent',l:'Ventilation',t:'sel',o:[['ridge','Ridge vent'],['box','Box vents'],['keep','Keep existing']],w:j=>roofOn(j)&&!isFlat(j)},
+ {k:'ridgeVentLF',l:'Ridge vent (LF)',t:'num',w:j=>roofOn(j)&&!isFlat(j)&&j.vent==='ridge',r:true},
+ {k:'iw',l:'Ice and water shield',t:'sel',o:[['valleys','Valleys only'],['valleys+eaves','Valleys + eaves']],w:j=>roofOn(j)&&!isFlat(j)},
  {k:'boot1',l:'Pipe boots 1.5"-3" (count)',t:'num',w:roofOn},
  {k:'boot2',l:'Pipe boots 4" (count)',t:'num',w:roofOn},
  {k:'skylights',l:'Skylight flashing kits (count)',t:'num',w:roofOn},
  {k:'exhaust',l:'Exhaust caps to replace (count)',t:'num',w:roofOn,h:'Leave blank to re-use'},
- {k:'dripColor',l:'Drip edge color',t:'text',w:j=>roofOn(j)&&!isMetal(j)},
+ {k:'dripColor',l:'Drip edge / edge metal color',t:'text',w:j=>roofOn(j)&&!isMetal(j)},
  {k:'deckExp',l:'Decking boards expected',t:'num',w:roofOn,h:'Leave blank if TBD at tear-off'},
  {k:'deckInc',l:'Include expected decking in the price',t:'chk',w:j=>roofOn(j)&&n(j.deckExp)>0},
  {k:'showTiers',l:'Show Economy / Standard / Elite options on the estimate',t:'chk',w:j=>isShingle(j)&&!isIns(j)}]},
+{t:'Second roof area (flat or metal)',d:'For houses with more than one kind of roof, like a shingle house with a flat porch or a metal lean-to. It gets its own measurements and its own lines on the material order.',w:j=>!isTpl(j),f:[
+ {k:'a2type',l:'Type',t:'sel',o:[['none','None'],['tpo','Flat: TPO 60 mil'],['epdm','Flat: EPDM 60 mil'],['modbit','Flat: Modified bitumen (2-ply)'],['rpanel','Metal: R-panel'],['standing','Metal: Standing seam']]},
+ {k:'a2name',l:'Where (e.g. back porch)',t:'text',w:hasA2},
+ {k:'a2sq',l:'Squares (measured)',t:'num',w:hasA2,r:hasA2},
+ {k:'a2waste',l:'Waste %',t:'num',w:hasA2,h:'Blank uses 10%'},
+ {k:'a2color',l:'Color',t:'text',w:hasA2},
+ {k:'a2layers',l:'Layers to tear off',t:'sel',o:[['0','0'],['1','1'],['2','2']],w:hasA2},
+ {k:'a2perim',l:'Edge / perimeter (LF)',t:'num',w:j=>!!FLAT[j.a2type],r:j=>!!FLAT[j.a2type]},
+ {k:'a2eave',l:'Eaves (LF)',t:'num',w:j=>!!METAL[j.a2type],r:j=>!!METAL[j.a2type]},
+ {k:'a2rake',l:'Rakes / gables (LF)',t:'num',w:j=>!!METAL[j.a2type]},
+ {k:'a2ridge',l:'Ridge / peak (LF)',t:'num',w:j=>!!METAL[j.a2type]},
+ {k:'a2wall',l:'Wall flashing (LF)',t:'num',w:hasA2,h:'Where this roof meets the house'},
+ {k:'a2drains',l:'Drains / scuppers (count)',t:'num',w:j=>!!FLAT[j.a2type]},
+ {k:'a2insul',l:'Insulation / cover board',t:'sel',o:[['none','None'],['cover','1/2" HD cover board'],['iso1','1" ISO board'],['iso2','2" ISO board']],w:j=>!!FLAT[j.a2type]},
+ {k:'a2pipes',l:'Pipe penetrations (count)',t:'num',w:hasA2},
+ {k:'a2gauge',l:'Metal gauge',t:'sel',o:[['29','29 gauge'],['26','26 gauge'],['24','24 gauge']],w:j=>!!METAL[j.a2type]},
+ {k:'a2cut',l:'Panel cut list (optional)',t:'area',w:j=>!!METAL[j.a2type],h:'One line per length, like 12 @ 10\'6"'},
+ {k:'a2price',l:'Price for this area (straight price)',t:'num',w:j=>hasA2(j)&&!isIns(j),r:true},
+ {k:'a2labor',l:'Labor per SQ for this area',t:'num',w:hasA2,r:hasA2},
+ {k:'a2mat',l:'Material cost for this area',t:'num',w:hasA2,h:'Leave blank if it is in the supplier quote'}]},
 {t:'Add-ons',d:'On insurance jobs, only fill these in for upgrades the insurance is not paying for.',f:[
  {k:'ocPP',l:'Owens Corning Preferred Protection warranty',t:'chk',w:isShingle},
  {k:'gutLF',l:'Seamless gutters (LF)',t:'num'},
@@ -486,38 +520,136 @@ function calcTpl(j){
   return{tpl:t,lines,none:true,metal:false,ins,total,upgrades:ins?oth:0,oth,priceRows,zero,mat,tax,taxRate,costs,cost,profit,margin,tgt,need,ohPct,oh,net,netM,dep,bal:total-dep,
     ded:n(j.ded),acv:n(j.acv),rcv:n(j.rcv),supp:n(j.supp),firstCheck:n(j.acv)-n(j.ded),atDone:total-n(j.acv),crew:lab,msq:0,osq:0};
 }
+/* ---------- metal and flat roof takeoffs ---------- */
+function area2(j){
+  if(!hasA2(j))return null;
+  const t=j.a2type,msq=n(j.a2sq),w=String(j.a2waste??'').trim()===''?0.10:n(j.a2waste)/100;
+  return{type:t,flat:!!FLAT[t],metal:!!METAL[t],label:`${(j.a2name||'').trim()||'Second roof area'} (${FLAT[t]||METAL[t]+' metal'})`,
+    msq,osq:Math.ceil(msq*(1+w)*3)/3,eave:n(j.a2eave),rake:n(j.a2rake),ridge:n(j.a2ridge),hip:0,valley:0,wall:n(j.a2wall),perim:n(j.a2perim),
+    drains:n(j.a2drains),pipes:n(j.a2pipes),insul:j.a2insul||'none',color:j.a2color||j.color||'',gauge:j.a2gauge||'29',cov:METAL[t]?(t==='rpanel'?36:16):0,cut:j.a2cut||'',layers:n(j.a2layers)};
+}
+function mainArea(j,c){
+  return{type:j.system,flat:isFlat(j),metal:isMetal(j),label:'Main roof',msq:c.msq,osq:c.osq,eave:n(j.eave),rake:n(j.rake),ridge:n(j.ridge),hip:n(j.hip),valley:n(j.valley),
+    wall:isFlat(j)?n(j.flatWall):n(j.step),perim:n(j.flatPerim)||n(j.eave)+n(j.rake),drains:n(j.flatDrains),pipes:n(j.boot1)+n(j.boot2),insul:j.flatInsul||'none',
+    color:j.color||'',gauge:j.mGauge||'29',cov:n(j.mCov)||(j.system==='rpanel'?36:16),cut:j.mCut||'',layers:n(j.layers)};
+}
+/* "24 @ 14'6"" or "24 x 14.5" -> [{qty:24,len:"14' 6\"",ft:14.5}] */
+function parseCut(t){
+  return String(t||'').split(/\n|;/).map(l=>{const m=l.match(/(\d+)\s*(?:pcs?|panels?)?\s*(?:@|x|×|at)\s*(\d+(?:\.\d+)?)\s*(?:'|ft|feet)?\s*(?:-?\s*(\d{1,2}(?:\.\d+)?)\s*(?:"|in|inch(?:es)?)?)?/i);
+    if(!m)return null;const ft=n(m[2])+n(m[3])/12,whole=Math.floor(ft),inch=Math.round((ft-whole)*12);
+    return{qty:+m[1],ft,len:`${whole}'${inch?' '+inch+'"':''}`}}).filter(Boolean);
+}
+const pcs=(lf,len=10)=>lf>0?Math.ceil(lf/(len-0.5)):0;
+function metalOrder(A,add,prefix=''){
+  const P=prefix?prefix+': ':'',rp=A.type==='rpanel',name=rp?'R-panel':'Standing seam',col=A.color?', '+A.color:'',sqft=A.osq*100,cov=(A.cov||(rp?36:16))/12;
+  const cut=parseCut(A.cut);
+  if(cut.length)cut.forEach(x=>add(`${P}${name} panels ${A.gauge} ga${col}, cut to ${x.len}`,x.qty,'panels'));
+  else add(`${P}${name} panels ${A.gauge} ga${col}, total length (supplier to confirm the cut list from the measurement report)`,Math.ceil(sqft/cov),'LF of panel');
+  add(`${P}Ridge cap${col}`,pcs(A.ridge),'10 ft pcs');
+  add(`${P}Hip cap${col}`,pcs(A.hip),'10 ft pcs');
+  add(`${P}Eave / drip trim${col}`,pcs(A.eave),'10 ft pcs');
+  add(`${P}Gable / rake trim${col}`,pcs(A.rake),'10 ft pcs');
+  add(`${P}Valley flashing${col}`,pcs(A.valley),'10 ft pcs');
+  add(`${P}Sidewall / endwall flashing${col}`,pcs(A.wall),'10 ft pcs');
+  if(rp){add(`${P}Inside closure strips (eave), 3 ft`,Math.ceil(A.eave/3),'each');add(`${P}Outside closure strips (ridge/hip), 3 ft`,Math.ceil((A.ridge+A.hip)*2/3),'each');
+    add(`${P}Woodgrip panel screws 1-1/2", color matched, 250/bag`,Math.ceil(A.osq*80/250),'bags');add(`${P}Stitch / trim screws 7/8", 250/bag`,Math.max(1,Math.ceil(A.osq/10)),'bags')}
+  else{const plf=sqft/cov;add(`${P}Panel clips`,Math.ceil(plf/1.5),'each');add(`${P}Pancake head screws 1", 250/box`,Math.ceil(plf/1.5/250)+1,'boxes');
+    add(`${P}Z-closure / vented ridge closure, 10 ft`,Math.ceil((A.ridge+A.hip)*2/10),'pcs');add(`${P}Pop rivets, color matched, 250/box`,1,'box')}
+  add(`${P}Butyl tape 1" x 45 ft`,Math.max(1,Math.ceil((A.eave+(A.ridge+A.hip+A.valley)*2+A.wall)/45)),'rolls');
+  add(`${P}${rp?'Synthetic underlayment':'High-temp synthetic underlayment'}`,Math.ceil(A.osq/10)+1,'rolls (10 SQ)');
+  add(`${P}Metal roof pipe flashing (rubber, retrofit)`,A.pipes,'each');
+  add(`${P}Touch-up paint${col}`,1,'can');
+}
+function flatOrder(A,add,prefix=''){
+  const P=prefix?prefix+': ':'',t=A.type,col=A.color?', '+A.color:'',field=A.osq*100,extra=A.wall*2+A.perim;
+  if(t==='tpo'){
+    add(`${P}TPO 60 mil membrane 10' x 100'${col||', white'}`,Math.ceil((field+extra)*1.05/1000),'rolls');
+    add(`${P}TPO seam fasteners + 2" seam plates`,Math.ceil(((field+extra)/1000*120)/1000*1000/500),'boxes of 500');
+    add(`${P}TPO bonding adhesive (walls and edges), 5 gal`,extra>0?Math.max(1,Math.ceil(extra/250)):0,'pails');
+    add(`${P}TPO pipe boots (prefab)`,A.pipes,'each');
+    add(`${P}TPO inside / outside corners`,Math.max(4,Math.ceil(A.wall/15)),'each');
+    add(`${P}Cut-edge sealant`,Math.max(1,Math.ceil(A.osq/10)),'bottles');
+    add(`${P}TPO-coated drip edge / edge metal${col}`,pcs(A.perim),'10 ft pcs');
+  }else if(t==='epdm'){
+    add(`${P}EPDM 60 mil membrane 10' x 100' (use 20' wide rolls for big fields)`,Math.ceil((field+extra)*1.05/1000),'rolls');
+    add(`${P}EPDM bonding adhesive, 5 gal`,Math.max(1,Math.ceil((field+extra)/300)),'pails');
+    const tape=Math.ceil(field/10*1.1);
+    add(`${P}EPDM 3" seam tape, 100 ft`,Math.max(1,Math.ceil(tape/100)),'rolls');
+    add(`${P}Seam primer, 1 gal`,Math.max(1,Math.ceil(tape/200)),'gal');
+    add(`${P}Uncured EPDM flashing 9" x 50 ft (corners, details)`,1,'roll');
+    add(`${P}EPDM pipe boots`,A.pipes,'each');
+    add(`${P}Lap sealant`,Math.max(2,Math.ceil((A.perim+A.wall)/20)),'tubes');
+    add(`${P}Drip edge / edge metal${col}`,pcs(A.perim),'10 ft pcs');
+  }else{
+    const sqx=A.osq+extra/100;
+    add(`${P}SBS modified base sheet (about 2 SQ/roll)`,Math.ceil(sqx*1.05/2),'rolls');
+    add(`${P}SBS modified granulated cap sheet${col} (about 1 SQ/roll)`,Math.ceil(sqx*1.05),'rolls');
+    add(`${P}Asphalt primer, 5 gal`,Math.max(1,Math.ceil(extra/400)),'pails');
+    add(`${P}Base sheet cap nails, 2,000/box`,Math.max(1,Math.ceil(A.osq/15)),'boxes');
+    add(`${P}Modified bitumen mastic / flashing cement`,Math.max(2,Math.ceil((A.perim+A.wall)/25)),'tubes');
+    add(`${P}Pipe flashings (lead or mod bit boots)`,A.pipes,'each');
+    add(`${P}Drip edge / edge metal${col}`,pcs(A.perim),'10 ft pcs');
+  }
+  if(A.wall)add(`${P}Termination bar, 10 ft`,pcs(A.wall),'pcs');
+  if(A.drains)add(`${P}Retrofit roof drains / scupper kits`,A.drains,'each');
+  const ins={cover:'1/2" HD cover board 4x8',iso1:'1" polyiso board 4x8',iso2:'2" polyiso board 4x8'}[A.insul];
+  if(ins){const sh=Math.ceil(field*1.05/32);add(`${P}${ins}`,sh,'sheets');add(`${P}Insulation screws + 3" plates (8 per board)`,Math.ceil(sh*8/500),'boxes of 500')}
+}
+function areaScope(A){
+  const a=[],lay=A.layers,nm=A.flat?FLAT[A.type]:METAL[A.type];
+  a.push(lay?`Tear off ${lay} layer${lay>1?'s':''} of existing roofing and haul away all debris`:'Prepare the existing roof for the new system');
+  if(A.flat){
+    const ins={cover:'1/2" high-density cover board',iso1:'1" polyiso insulation board',iso2:'2" polyiso insulation board'}[A.insul];
+    if(ins)a.push(`Install ${ins}, mechanically fastened`);
+    a.push(A.type==='modbit'?'Install a 2-ply modified bitumen system (base sheet and granulated cap sheet)':`Install a 60 mil ${nm} membrane${A.color?', color: '+esc(A.color):''}, seams sealed per manufacturer specs`);
+    if(A.perim)a.push(`Install new edge metal at ${A.perim} LF of roof edge`);
+    if(A.wall)a.push(`Flash ${A.wall} LF of walls and curbs with termination bar and sealant`);
+    if(A.pipes||A.drains)a.push(`Flash ${[A.pipes?A.pipes+' pipe'+(A.pipes>1?'s':''):'',A.drains?A.drains+' drain'+(A.drains>1?'s':''):''].filter(Boolean).join(' and ')}`);
+  }else{
+    a.push('Install synthetic underlayment over the full deck');
+    a.push(`Install new ${nm} metal panels, ${A.gauge} gauge${A.color?', color: '+esc(A.color):''}`);
+    a.push('Install matching trim, closures, and ridge cap');
+    if(A.pipes)a.push(`Flash ${A.pipes} pipe${A.pipes>1?'s':''} with metal roof pipe boots`);
+  }
+  return a;
+}
 function calc(j){
   if(isTpl(j))return calcTpl(j);
   const s=db.settings,sys=j.system,none=sys==='none',metal=isMetal(j),ins=isIns(j);
   const msq=none?0:n(j.sq),w=n(j.waste)/100,osq=none?0:cl(msq*(1+w)*3)/3,steep=n(j.pitch)>8;
   const rateOf=t=>({economy:n(s.eco),standard:n(s.std),elite:n(s.eli)}[t]||0)+(steep?n(s.steepAdd):0);
   const psq=s.priceOnWaste?osq:msq;
-  const roofRetail=none?0:metal?n(j.metalPrice):psq*rateOf(sys);
+  const roofRetail=none?0:(isMetal(j)||isFlat(j))?n(j.metalPrice):psq*rateOf(sys);
   const deckN=n(j.deckExp),deck=j.deckInc?deckN*n(s.deckPrice):0;
   const gut=n(j.gutLF)*(none?n(s.gutterOnlyPrice):n(s.gutterPrice));
   const sof=n(j.soffitLF)*n(s.soffitPrice),oth=(j.otherDesc||'').trim()?n(j.otherPrice):0;
   const ocpp=j.ocPP&&isShingle(j)?psq*n(s.ocPPPrice):0,ocppC=j.ocPP&&isShingle(j)?psq*n(s.ocPPCost):0;
   const upgrades=deck+gut+sof+oth+ocpp;
-  const roofPrice=ins?n(j.rcv)+n(j.supp):roofRetail;
+  const a2p=hasA2(j)&&!ins?n(j.a2price):0;
+  const roofPrice=ins?n(j.rcv)+n(j.supp):roofRetail+a2p;
   const total=roofPrice+upgrades;
   const tiers=['economy','standard','elite'].map(t=>({t,total:psq*rateOf(t)+upgrades}));
   const csq=s.crewOnWaste?osq:msq;
-  const crew=none?0:metal?csq*(sys==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):csq*(n(s.crewRate)+(steep?n(s.crewSteep):0));
+  const flat=isFlat(j);
+  const crew=none?0:metal?csq*(sys==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):flat?csq*n(j.flatLabor):csq*(n(s.crewRate)+(steep?n(s.crewSteep):0));
+  const a2=area2(j);
   const mat=none?0:j.matMode==='quote'?n(j.matQuote):n(j.matPerSQ)*osq;
   const gutC=n(j.gutLF)*n(s.gutterCost),sofC=n(j.soffitLF)*n(j.soffitCost),deckC=j.deckInc?deckN*n(s.deckCost):0,othC=(j.otherDesc||'').trim()?n(j.otherCost):0;
   const disp=n(j.disposal),perm=n(j.permit);
   const taxRate=String(j.taxRate??'').trim()!==''?n(j.taxRate):n(s.taxRate);
-  const taxBase=(j.matMode==='quote'&&j.quoteTaxed?0:mat)+deckC;
+  const a2m=hasA2(j)?n(j.a2mat):0,a2c=hasA2(j)?(a2?a2.osq:0)*n(j.a2labor):0;
+  const taxBase=(j.matMode==='quote'&&j.quoteTaxed?0:mat)+deckC+a2m;
   const tax=taxBase*taxRate/100;
-  const costs=[['Materials',mat],[`Sales tax on materials (${taxRate}%)`,tax],['Crew labor',crew],['Gutters (installed)',gutC],['Soffit',sofC],['Decking',deckC],['Other item',othC],['OC Preferred Protection',ocppC],['Disposal',disp],['Permit',perm]].filter(x=>x[1]);
+  const costs=[['Materials',mat],[a2?`Materials, ${a2.label}`:'',a2m],[`Sales tax on materials (${taxRate}%)`,tax],['Crew labor',crew],[a2?`Crew labor, ${a2.label}`:'',a2c],['Gutters (installed)',gutC],['Soffit',sofC],['Decking',deckC],['Other item',othC],['OC Preferred Protection',ocppC],['Disposal',disp],['Permit',perm]].filter(x=>x[1]);
   const cost=costs.reduce((a,b)=>a+b[1],0),profit=total-cost,margin=total?profit/total:0,tgt=n(s.target)/100,need=tgt<1?cost/(1-tgt):0;
   const ohPct=n(s.overhead)/100,oh=total*ohPct,net=profit-oh,netM=total?net/total:0;
   const dep=total*n(s.deposit)/100;
   const priceRows=[];
-  if(!none)priceRows.push([ins?'Insurance RCV + supplements':SYS[sys],roofPrice]);
+  if(ins)priceRows.push(['Insurance RCV + supplements',roofPrice]);
+  else{if(!none)priceRows.push([SYS[sys],roofRetail]);if(a2p)priceRows.push([a2.label,a2p])}
   if(deck)priceRows.push([`Decking (${deckN} boards)`,deck]);if(gut)priceRows.push([`Gutters (${n(j.gutLF)} LF)`,gut]);
   if(sof)priceRows.push([`Soffit (${n(j.soffitLF)} LF)`,sof]);if(ocpp)priceRows.push(['OC Preferred Protection warranty',ocpp]);if(oth)priceRows.push([j.otherDesc,oth]);
-  return{priceRows,zero:[],none,metal,ins,msq,osq,steep,psq,roofRetail,roofPrice,deck,gut,sof,oth,upgrades,total,tiers,crew,mat,tax,taxRate,costs,cost,profit,margin,tgt,need,ohPct,oh,net,netM,dep,bal:total-dep,
+  return{priceRows,zero:[],none,metal,flat,a2,ins,msq,osq,steep,psq,roofRetail,roofPrice,deck,gut,sof,oth,upgrades,total,tiers,crew,mat,tax,taxRate,costs,cost,profit,margin,tgt,need,ohPct,oh,net,netM,dep,bal:total-dep,
     ded:n(j.ded),acv:n(j.acv),rcv:n(j.rcv),supp:n(j.supp),firstCheck:n(j.acv)-n(j.ded),atDone:total-n(j.acv)};
 }
 
@@ -568,7 +700,8 @@ function scope(j,c){
   const s=db.settings,a=[];
   if(!c.none){
     const lay=n(j.layers);
-    if(c.metal){
+    if(c.flat){a.push(...areaScope(mainArea(j,c)));a.push(`Inspect decking and replace damaged decking as found (billed at ${money(s.deckPrice)} per board)`)}
+    else if(c.metal){
       a.push(lay?`Remove ${lay} layer${lay>1?'s':''} of existing roofing down to the deck and haul away all debris`:'Prepare the roof deck for the new metal roof');
       a.push(`Inspect decking and replace damaged decking as found (billed at ${money(s.deckPrice)} per board)`);
       a.push(`Install ${s.premUnderlay} over the full roof deck`);
@@ -585,13 +718,14 @@ function scope(j,c){
       a.push(`Install ${SHING[j.system]} shingles, color: ${esc(j.color)}`);
       a.push('Install matching hip and ridge cap shingles');
     }
-    if(j.vent==='ridge')a.push(`Install ${n(j.ridgeVentLF)} LF of ridge vent${n(j.boxvents)?' and remove and patch old box vents':''}`);
+    if(c.flat){}else if(j.vent==='ridge')a.push(`Install ${n(j.ridgeVentLF)} LF of ridge vent${n(j.boxvents)?' and remove and patch old box vents':''}`);
     else if(j.vent==='box')a.push('Replace box vents');
-    else a.push('Reinstall existing ventilation');
+    else if(!c.flat)a.push('Reinstall existing ventilation');
     const b=n(j.boot1)+n(j.boot2);
-    a.push(`${b?`Replace ${b} pipe boot${b>1?'s':''} and reseal all penetrations`:'Reseal all roof penetrations'}${n(j.step)?'; install new step flashing at walls':''}`);
+    if(!c.flat)a.push(`${b?`Replace ${b} pipe boot${b>1?'s':''} and reseal all penetrations`:'Reseal all roof penetrations'}${n(j.step)?'; install new step flashing at walls':''}`);
     a.push('Magnetic nail sweep and full cleanup of the property');
   }
+  if(c.a2)a.push(`<b>${esc(c.a2.label)}:</b> `+areaScope(c.a2).map((x,i)=>i?x.charAt(0).toLowerCase()+x.slice(1):x).join('; '));
   if(n(j.gutLF))a.push(`Install ${n(j.gutLF)} LF of ${j.gutSize||5}-inch seamless gutters with downspouts`);
   if(n(j.soffitLF))a.push(`Install ${n(j.soffitLF)} LF of aluminum soffit`);
   if((j.otherDesc||'').trim())a.push(esc(j.otherDesc));
@@ -601,12 +735,15 @@ function scope(j,c){
 function orderAuto(j,c){
   const s=db.settings,L=[],add=(item,qty,unit)=>{if(qty>0)L.push({item,qty:String(qty),unit})};
   if(c.tpl){c.lines.filter(l=>l.mat).forEach(l=>add(l.l+(j.color?`, ${j.color}`:''),l.qty,l.u));return L}
-  if(c.none)return L;
+  if(c.none){if(c.a2)(c.a2.flat?flatOrder:metalOrder)(c.a2,add,c.a2.label);return L}
   const o=c.osq,er=n(j.eave)+n(j.rake);
-  if(c.metal){
-    add(`${j.system==='rpanel'?'R-panel':'Standing seam'} metal panels, ${j.color||''} (lengths from takeoff)`,1,'lot');
-    add(`Metal trim, closures, and ridge cap, ${j.color||''}`,1,'lot');
-    add(s.premUnderlay,cl(o/10)+1,'rolls');
+  if(c.metal||c.flat){
+    const A=mainArea(j,c);
+    if(c.metal){metalOrder(A,add);add('RhinoRoof Granulated self-adhered ice & water, 2 SQ roll',cl((n(j.valley)+(iwE(j)?n(j.eave):0))/66),'rolls')}
+    else flatOrder(A,add);
+    add('Roof sealant',Math.max(2,cl(o/10)),'tubes');add('OSB decking 7/16"',n(j.deckExp),'sheets');
+    if(c.a2)(c.a2.flat?flatOrder:metalOrder)(c.a2,add,c.a2.label);
+    return L;
   }else{
     add(`${{economy:'Owens Corning Oakridge',standard:'Owens Corning TruDefinition Duration',elite:'Owens Corning TruDefinition Duration FLEX'}[j.system]} Algae Resistant, ${j.color||''} (3 bundles/SQ)`,Math.round(o*3),'bundles');
     add('Owens Corning Starter Strip Plus, 105 LF/bundle',cl(er/105),'bundles');
@@ -624,6 +761,7 @@ function orderAuto(j,c){
   add('Roof sealant',Math.max(2,cl(o/10)),'tubes');
   add('Spray paint to match',1,'can');
   add('OSB decking 7/16"',n(j.deckExp),'sheets');
+  if(c.a2)(c.a2.flat?flatOrder:metalOrder)(c.a2,add,c.a2.label);
   return L;
 }
 const orderLines=(j,c)=>j.orderLines||orderAuto(j,c);
@@ -657,6 +795,9 @@ const RI={
 function roofItems(j,c){
   const L=[],add=(k,extra='',note='Included')=>{const[t,d]=RI[k];L.push({t,d:d+extra,note})};
   const sh=isShingle(j);
+  if(c.flat){const A=mainArea(j,c);areaScope(A).forEach((x,i)=>L.push({t:i===0?'Tear-off and prep':i===1&&A.insul!=='none'?'Insulation':`${FLAT[j.system]} roof system`,d:x,note:'Included'}));add('clean');add('permit');add('warr');
+    add('deck','',j.deckInc&&n(j.deckExp)?`${n(j.deckExp)} boards included`:`${money(db.settings.deckPrice)} per board, only if needed`);
+    if(c.a2)L.push({t:c.a2.label,d:areaScope(c.a2).join('. ')+'.',note:'Included'});return L}
   if(n(j.layers))add('tear');
   if(c.metal)L.push({t:j.system==='rpanel'?'R-Panel Metal Roof':'Standing Seam Metal Roof',d:`New ${j.system==='rpanel'?'R-panel':'standing seam'} metal panels in ${j.color||'your chosen color'}, with matching trim, closures, and ridge cap.`,note:'Included'});
   if(sh){add('drip');add('starter')}
@@ -666,6 +807,7 @@ function roofItems(j,c){
   if(sh)add(j.system==='elite'?'ridgeFlex':'ridge');
   add('clean');add('permit');add('warr');
   add('deck','',j.deckInc&&n(j.deckExp)?`${n(j.deckExp)} boards included`:`${money(db.settings.deckPrice)} per board, only if needed`);
+  if(c.a2)L.push({t:c.a2.label,d:areaScope(c.a2).join('. ')+'.',note:'Included'});
   return L;
 }
 function upgradeItems(j,c){
@@ -693,12 +835,12 @@ function docEstimate(j,c){
    :j.fin==='yes'?`This project is being financed through ${esc(j.lender)}. Payment of the financed amount follows your lender agreement.`
    :`${s.deposit}% deposit (${money(c.dep)}) when you sign, and the balance (${money(c.bal)}) when the work is complete.`;
   return `<div class="paper">${hdr('ESTIMATE',j,`<br>Valid until ${fmtD(addDays(j.created,n(s.validDays)))}`)}${parties(j)}
-  ${c.none||c.tpl?'':`<h4>Your roofing system</h4><p>${c.metal?`${j.system==='rpanel'?'R-panel':'Standing seam'} metal roof in ${esc(j.color)}.`:`${SHING[j.system]} shingles in ${esc(j.color)}, installed by an Owens Corning Preferred Contractor.`}</p>`}
-  ${c.tpl||c.none?`<h4>Scope of work</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>`:`<h4>${c.metal?'Your metal roof system':'Your roof system: everything included'}</h4>${itemTable(roofItems(j,c))}${upgradeItems(j,c).length?`<h4>Upgrades you chose</h4>${itemTable(upgradeItems(j,c))}`:''}`}
+  ${c.none||c.tpl?'':`<h4>Your roofing system</h4><p>${c.metal?`${j.system==='rpanel'?'R-panel':'Standing seam'} metal roof in ${esc(j.color)}.`:c.flat?`${SYS[j.system].replace('Flat roof: ','')} flat roof system${j.color?' in '+esc(j.color):''}.`:`${SHING[j.system]} shingles in ${esc(j.color)}, installed by an Owens Corning Preferred Contractor.`}${c.a2?` Plus ${esc(c.a2.label)}.`:''}</p>`}
+  ${c.tpl||c.none?`<h4>Scope of work</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>`:`<h4>${c.metal?'Your metal roof system':c.flat?'Your flat roof system':'Your roof system: everything included'}</h4>${itemTable(roofItems(j,c))}${upgradeItems(j,c).length?`<h4>Upgrades you chose</h4>${itemTable(upgradeItems(j,c))}`:''}`}
   ${price}
   <p class="fine">Colors are confirmed with you before materials are ordered. Decking replacement, if needed, is billed per board as listed and shown to you with photos.</p>
   <h4>Payment</h4><p>${pay}</p>
-  <h4>Warranty</h4><p>Every Empower roof comes with our ${s.warrantyYears}-year workmanship warranty${c.none||c.metal?'':', plus the Owens Corning manufacturer warranty on your shingles'}. If something we installed isn't right, we come back and fix it.</p>
+  <h4>Warranty</h4><p>Every Empower roof comes with our ${s.warrantyYears}-year workmanship warranty${c.none||c.metal?'':c.flat?', plus the membrane manufacturer\'s warranty':', plus the Owens Corning manufacturer warranty on your shingles'}. If something we installed isn't right, we come back and fix it.</p>
   <p class="fine">Questions? Call or text ${esc(s.owner.split(' ')[0])} at ${esc(s.phone)}. This estimate is valid for ${s.validDays} days. Damaged decking found after tear-off is billed at ${money(s.deckPrice)} per board${j.deckInc&&n(j.deckExp)?' beyond the boards already included':''}.</p></div>`;
 }
 
@@ -712,9 +854,9 @@ function docOrder(j,c){
 }
 
 function docWO(j,c){
-  const s=db.settings,spec=c.tpl?[['Trade',c.tpl.name],['Product',j.product],['Color / style',j.color],...c.tpl.meas.map(m=>[m.l,j['m_'+m.k]?`${j['m_'+m.k]} ${m.u||''}`:''])].filter(x=>String(x[1]??'').trim()):[['System',SYS[j.system]],['Color',j.color],['Measured / order squares',c.none?'':`${c.msq.toFixed(2)} / ${c.osq.toFixed(2)} SQ`],['Pitch',c.none?'':n(j.pitch)+'/12'+(c.steep?' (steep)':'')],['Stories',j.stories],['Layers to tear off',c.none?'':j.layers],['Ventilation',c.none?'':({ridge:`Ridge vent, ${n(j.ridgeVentLF)} LF`,box:'Box vents',keep:'Keep existing'})[j.vent]],['Ice and water',c.none?'':(iwE(j)?'Valleys + eaves':'Valleys only')],['Drip edge color',j.dripColor],['Pipe boots',c.none?'':`${n(j.boot1)} small, ${n(j.boot2)} 4"`],['Step flashing',n(j.step)?n(j.step)+' LF':''],['Gutters',n(j.gutLF)?`${n(j.gutLF)} LF, ${j.gutSize}"`:''],['Soffit',n(j.soffitLF)?n(j.soffitLF)+' LF':'']].filter(x=>x[1]!==undefined&&String(x[1]).trim()!=='');
+  const s=db.settings,spec=c.tpl?[['Trade',c.tpl.name],['Product',j.product],['Color / style',j.color],...c.tpl.meas.map(m=>[m.l,j['m_'+m.k]?`${j['m_'+m.k]} ${m.u||''}`:''])].filter(x=>String(x[1]??'').trim()):[['System',SYS[j.system]],['Color',j.color],['Measured / order squares',c.none?'':`${c.msq.toFixed(2)} / ${c.osq.toFixed(2)} SQ`],['Pitch',c.none?'':c.flat?'Low slope / flat':n(j.pitch)+'/12'+(c.steep?' (steep)':'')],['Stories',j.stories],['Layers to tear off',c.none?'':j.layers],['Ventilation',c.none||c.flat?'':({ridge:`Ridge vent, ${n(j.ridgeVentLF)} LF`,box:'Box vents',keep:'Keep existing'})[j.vent]],['Flat roof details',c.flat?`${n(j.flatPerim)} LF edge, ${n(j.flatWall)} LF wall flashing, ${n(j.flatDrains)} drains, ${({none:'no insulation',cover:'1/2" cover board',iso1:'1" ISO',iso2:'2" ISO'})[j.flatInsul||'none']}`:''],['Metal',c.metal?`${j.mGauge||29} ga, ${n(j.mCov)||(j.system==='rpanel'?36:16)}" coverage${j.mCut?', cut list on order':''}`:''],['Ice and water',c.none||c.flat?'':(iwE(j)?'Valleys + eaves':'Valleys only')],['Drip edge color',j.dripColor],['Pipe boots',c.none?'':`${n(j.boot1)} small, ${n(j.boot2)} 4"`],['Step flashing',n(j.step)?n(j.step)+' LF':''],['Gutters',n(j.gutLF)?`${n(j.gutLF)} LF, ${j.gutSize}"`:''],['Soffit',n(j.soffitLF)?n(j.soffitLF)+' LF':''],['Second roof area',c.a2?`${c.a2.label}: ${c.a2.msq} SQ measured, ${c.a2.osq.toFixed(2)} to order`:'']].filter(x=>x[1]!==undefined&&String(x[1]).trim()!=='');
   const chk=c.tpl?['Before photos of the work area','Protect landscaping and anything near the work area','Install per manufacturer specs','Clean up and haul away all debris','After photos and final walkaround with the customer']:['Before photos of every slope and the property','Protect landscaping, AC units, and anything near the drip line','Tear off to the deck; photograph any bad decking. Boards replaced: ______','Underlayment and ice and water installed per manufacturer specs','All flashings, boots, and vents replaced or resealed','Magnet sweep yard, driveway, and flower beds','After photos and final walkaround with the customer'];
-  const pay=c.metal?(j.system==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):n(s.crewRate)+(c.steep?n(s.crewSteep):0);
+  const pay=c.metal?(j.system==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):c.flat?n(j.flatLabor):n(s.crewRate)+(c.steep?n(s.crewSteep):0);
   return `<div class="paper">${hdr('WORK ORDER',j)}
   <div class="two"><div><b>Customer:</b> ${esc(j.name1)}<br><b>Address:</b> ${esc([j.addr,j.cityLine,j.zip].filter(Boolean).join(', '))}<br><b>Phone:</b> ${esc(j.phone)}</div>
   <div><b>Start date:</b> ${j.startDate?fmtD(j.startDate):'TBD'}<br><b>Crew:</b> ${esc(j.crew||'TBD')}<br><b>Materials:</b> ${esc(j.supplier||'')}${j.delDate?', '+fmtD(j.delDate):''}</div></div>
@@ -722,7 +864,7 @@ function docWO(j,c){
   <h4>Scope</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>
   ${j.crewNotes?`<h4>Notes</h4><p style="font-weight:600">${esc(j.crewNotes)}</p>`:''}
   <h4>Materials on site</h4><table>${orderLines(j,c).map(l=>`<tr><td>${esc(l.item)}</td><td class="n">${esc(l.qty)} ${esc(l.unit)}</td></tr>`).join('')}</table>
-  ${j.crewPayOnWO&&!c.none?`<h4>Crew pay</h4><table><tr><td>${(s.crewOnWaste?c.osq:c.msq).toFixed(2)} SQ at ${money(pay)}/SQ</td><td class="n"><b>${money(c.crew)}</b></td></tr><tr><td colspan="2" class="fine">Decking and extra work only as approved by Empower.</td></tr></table>`:''}
+  ${j.crewPayOnWO&&!c.none?`<h4>Crew pay</h4><table><tr><td>${(s.crewOnWaste?c.osq:c.msq).toFixed(2)} SQ at ${money(pay)}/SQ</td><td class="n"><b>${money(c.crew)}</b></td></tr>${c.a2?`<tr><td>${esc(c.a2.label)}: ${c.a2.osq.toFixed(2)} SQ at ${money(n(j.a2labor))}/SQ</td><td class="n"><b>${money(c.a2.osq*n(j.a2labor))}</b></td></tr>`:''}<tr><td colspan="2" class="fine">Decking and extra work only as approved by Empower.</td></tr></table>`:''}
   <h4>Checklist</h4>${chk.map(x=>`<div style="margin:5px 0"><span class="cb"></span>${x}</div>`).join('')}
   <div class="sig"><div>Crew lead signature / date</div><div>Empower approval / date</div></div></div>`;
 }
@@ -741,25 +883,26 @@ function docContract(j,c,ds=false){
   const fx=t=>ds?t:`<mark class="fix" title="Filled in by the app. The original is cut off here. Check this wording.">${t}</mark>`;
   const v=x=>x===undefined||x===null||String(x).trim()===''?'<span class="blank">&nbsp;</span>':esc(x);
   const cityZip=[j.cityLine,j.zip].filter(Boolean).join(' ');
-  const shingle=isShingle(j)?{economy:'Oakridge',standard:'TruDefinition Duration',elite:'TruDefinition Duration FLEX'}[j.system]:c.metal?(j.system==='rpanel'?'R-panel metal':'Standing seam metal'):c.tpl?(j.product||c.tpl.name):'';
+  const shingle=isShingle(j)?{economy:'Oakridge',standard:'TruDefinition Duration',elite:'TruDefinition Duration FLEX'}[j.system]:c.metal?(j.system==='rpanel'?'R-panel metal':'Standing seam metal'):c.flat?SYS[j.system].replace('Flat roof: ',''):c.tpl?(j.product||c.tpl.name):'';
   const brand=isShingle(j)?'Owens Corning':(j.product||'');
-  const ul=c.tpl||c.none?'':(j.system==='economy'?s.ecoUnderlay:s.premUnderlay);
-  const ridgeType=isShingle(j)?(j.system==='elite'?'Owens Corning ProEdge FLEX':'Owens Corning ProEdge'):c.metal?'Metal ridge cap':'';
+  const ul=c.tpl||c.none?'':c.flat?({none:'None (re-cover)',cover:'1/2" HD cover board',iso1:'1" polyiso board',iso2:'2" polyiso board'})[j.flatInsul||'none']:(j.system==='economy'?s.ecoUnderlay:s.premUnderlay);
+  const ridgeType=isShingle(j)?(j.system==='elite'?'Owens Corning ProEdge FLEX':'Owens Corning ProEdge'):c.metal?'Metal ridge cap':c.flat?'N/A (flat roof)':'';
   const kv=(rows)=>`<table class="kv">${rows.filter(r=>r).map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td>${r[2]!==undefined?`<th>${r[2]}</th><td>${r[3]}</td>`:'<th></th><td></td>'}</tr>`).join('')}</table>`;
   const ownerBox=`<div class="boxes"><div class="box"><h6>Owner (Insured)</h6><b>${v(j.name1)}</b><br>${v(j.addr)}<br>${v(cityZip)}<br>${v(j.phone)}${j.email?'<br>'+esc(j.email):''}</div>
     <div class="box"><h6>Contractor</h6><b>${esc(E.name)}</b><br>${esc(E.street)}<br>${esc(E.city)}<br>${esc(s.phone)}<br>Job ${esc(jobNo(j))} · ${fmtD(j.created)}</div></div>
     ${ins?`<div class="insline"><span><i>Insurance</i> ${v(j.carrier)}</span><span><i>Policy #</i> ${v(j.policy)}</span><span><i>Claim #</i> ${v(j.claim)}</span></div>`:''}`;
   const nz=(x,t)=>n(x)?`${n(x)} ${t}`:'None';
-  const vent=j.vent==='ridge'?`Ridge vent, ${n(j.ridgeVentLF)} LF`:j.vent==='box'?`Turtle vents, ${n(j.boxvents)}`:'Keep existing';
+  const vent=c.flat?'N/A (flat roof)':j.vent==='ridge'?`Ridge vent, ${n(j.ridgeVentLF)} LF`:j.vent==='box'?`Turtle vents, ${n(j.boxvents)}`:'Keep existing';
   const roofRows=c.tpl||c.none?'':kv([
     ['Recover roof with',`${c.osq.toFixed(2)} squares`,'Tear off',`${v(j.layers)} layer${n(j.layers)===1?'':'s'}`],
-    ['Brand',v(brand),'Pitch',`${n(j.pitch)}/12`],
+    ['Brand',v(brand),'Pitch',c.flat?'Low slope':`${n(j.pitch)}/12`],
     ['Shingle',v(shingle),'Color',v(j.color)],
-    ['Underlayment',esc(ul),'Two story',n(j.stories)>=2?'Yes':'No'],
+    [c.flat?'Insulation':'Underlayment',esc(ul),'Two story',n(j.stories)>=2?'Yes':'No'],
     ['Hip &amp; ridge',v(ridgeType),"Manufacturer's warranty",isShingle(j)?(j.ocPP?'OC Preferred Protection':'OC limited lifetime'):'Manufacturer standard'],
-    ['Valleys',`Ice &amp; water barrier${iwE(j)?' (plus eaves)':''}`,'Ventilation',vent],
-    ['Drip edge',`${v(j.dripColor)}, 1.25", ${n(j.eave)+n(j.rake)} LF`,'Exhaust caps',n(j.exhaust)?`Replace ${n(j.exhaust)}`:'Re-use'],
-    ['Pipe flashing (3-in-1)',nz(n(j.boot1)+n(j.boot2),'')||'None','Skylight flashing kits',nz(j.skylights,'')]
+    ['Valleys',c.flat?'N/A (flat roof)':`Ice &amp; water barrier${iwE(j)?' (plus eaves)':''}`,'Ventilation',vent],
+    [c.flat?'Edge metal':'Drip edge',c.flat?`${v(j.dripColor)}, ${n(j.flatPerim)} LF`:`${v(j.dripColor)}, 1.25", ${n(j.eave)+n(j.rake)} LF`,'Exhaust caps',n(j.exhaust)?`Replace ${n(j.exhaust)}`:'Re-use'],
+    ['Pipe flashing (3-in-1)',nz(n(j.boot1)+n(j.boot2),'')||'None','Skylight flashing kits',nz(j.skylights,'')],
+    c.a2?['Second roof area',esc(c.a2.label),'Area',`${c.a2.osq.toFixed(2)} squares`]:null
   ]);
   const tplRows=c.tpl?kv([['Trade',esc(c.tpl.name),'Product',v(j.product)],['Color / style',v(j.color),'','']])+`<h6 style="margin-top:14px">Work</h6><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
   const other=[...(c.tpl?[]:scope(j,c).filter(x=>/gutter|soffit/i.test(x))),...(j.ocPP&&isShingle(j)?['Owens Corning Preferred Protection warranty']:[]),...((j.otherDesc||'').trim()&&!c.tpl?[esc(j.otherDesc)]:[])];
@@ -932,7 +1075,9 @@ function renderFlow(){
        <button class="o" data-go="docs" data-doc="invoice">Open invoice</button></div>`;break;}
     case'lost':h=`<h2>Lost</h2><p>This job is closed. Move it back to any stage to reopen it.</p>`;break;
   }
+  if(isIns(j)&&j.stage!=='lost')h+=scopeBlock(j);
   el.innerHTML=h+mv;
+  el.querySelectorAll('[data-mixed]').forEach(x=>x.indeterminate=true);
   renderFiles();
 }
 function renderFiles(){
@@ -1008,11 +1153,7 @@ async function loadPdfLib(){
   await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return pdfLib;
 }
-async function pdfText(file){
-  const lib=await loadPdfLib(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;let t='';
-  for(let p=1;p<=Math.min(doc.numPages,12);p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();t+=tc.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n'}
-  return t;
-}
+async function pdfText(file,max=20){return (await pdfPages(file,max)).join('\n')}
 function parseMeasure(text){
   const T=text.replace(/[ \t]+/g,' '),out={};
   const num=s=>parseFloat(String(s).replace(/,/g,''));
@@ -1051,10 +1192,139 @@ async function handleFM(file){
   if(box2)box2.innerHTML=`<div class="readout"><b>Read from the report:</b> ${Object.entries(got).map(([k,v])=>`${MLAB[k]} ${v}`).join(' · ')||'nothing'}${miss.length?`<br><b>Couldn't find:</b> ${miss.map(k=>MLAB[k]).join(', ')}. Type those in below.`:''}<br>Double-check these against the report.</div>`;
 }
 
+/* ---------- Insurance scope reader (Xactimate scopes: State Farm, Travelers, Allstate, Farmers, Liberty, AmFam, etc.) ---------- */
+const CARRIERS=['State Farm','Allstate','Farmers','Liberty Mutual','American Family','Shelter','USAA','Travelers','Nationwide','Progressive','Auto-Owners','Erie','Safeco','Farm Bureau','Encompass','Homesite','Cincinnati','Chubb','MetLife','Foremost','Hanover','Grange','Westfield','COUNTRY Financial','Kemper','Hippo','Lemonade','Openly','Branch','Germania','Alfa','Pekin','Universal Property','Citizens','Assurant','Bristol West'];
+const ROOF_KW=/shingle|roofing|\broof|felt|underlay|drip edge|starter|ridge|hip \/|hip\/|valley|ice ?& ?water|flashing|pipe jack|boot|roof vent|turtle|turbine|exhaust cap|power attic|sheathing|decking|osb|plywood|steep|high roof|tear off|dumpster|haul debris|counterflash|step flash|chimney|skylight|membrane|tpo|epdm|bitumen/i;
+const ROOF_STRONG=/shingle|roofing (?:felt|underlay)|underlayment|drip edge|starter|ridge cap|hip \/ ridge|ice ?& ?water|roof vent|pipe jack|tear off|metal roofing|roll roofing|modified bitumen|membrane|tpo|epdm/i;
+function parseScope(pages){
+  const T=pages.filter(p=>!/Summary Guide|based on a sample estimate|John Doe/i.test(p)).join('\n').replace(/[ \t]+/g,' ');
+  const num=x=>parseFloat(String(x).replace(/[,$]/g,''))||0;
+  const field=re=>{const m=T.match(re);return m?m[1].trim():''};
+  const money=re=>{const m=T.match(re);return m?num(m[1]):0};
+  const head=T.slice(0,8000);
+  const out={carrier:CARRIERS.find(c=>new RegExp(c.replace(/[-]/g,'.?'),'i').test(head))||'',
+    claim:field(/Claim (?:Number|No\.?|#)\s*:?\s*([A-Z0-9-]+)/i),policy:field(/Policy (?:Number|No\.?|#)\s*:?\s*([A-Z0-9-]+)/i),
+    lossType:field(/Type of Loss\s*:\s*([^\n]+?)(?:\s{2,}|\n|$)/i),dol:field(/Date of Loss\s*:\s*([\d\/-]+)/i),
+    ded:money(/Deductible\s*:?\s*\(?\$?([\d,]+\.\d{2})/i)||money(/Deductible\s*\$([\d,]+\.\d{2})/i),
+    totals:{lineTotal:money(/Line Item Total\s*\$?([\d,]+\.\d{2})/i),tax:money(/Material Sales Tax\s*\$?([\d,]+\.\d{2})/i),op:money(/Overhead (?:&|and) Profit\s*\$?([\d,]+\.\d{2})/i),
+      rcv:money(/Replacement Cost Value\s*\$?([\d,]+\.\d{2})/i),
+      dep:money(/Less (?:Recoverable )?Depreciation(?: \(Including Taxes\))?\s*\(?\$?([\d,]+\.\d{2})/i)||money(/Total (?:Line Item |Recoverable )?Depreciation(?: \(Including Taxes\))?\s*\$?([\d,]+\.\d{2})/i),
+      acv:money(/(?<!Net )Actual Cash Value\s*\$?([\d,]+\.\d{2})/i),net:money(/Net (?:Actual Cash Value Payment|Claim)\s*\$?([\d,]+\.\d{2})/i)},
+    meas:{sq:money(/([\d,]+\.\d+)\s*Number of Squares/i),ridge:money(/([\d,]+\.\d+)\s*Total Ridge Length/i),hip:money(/([\d,]+\.\d+)\s*Total Hip Length/i),
+      valley:money(/([\d,]+\.\d+)\s*Total Valley Length/i),eave:money(/([\d,]+\.\d+)\s*Total Eaves? Length/i),rake:money(/([\d,]+\.\d+)\s*Total Rake Length/i)},
+    items:[],secTot:{}};
+  const lines=T.split('\n').map(l=>l.trim()).filter(Boolean);
+  const itemStart=/^\*?\s*(\d{1,4})\.\s+(.+)$/,numLine=/^([\d,]+\.\d+)\s+([A-Z]{2,3})\s+(.+)$/;let secItems=[];
+  for(let i=0;i<lines.length;i++){
+    const L=lines[i],tot=L.match(/^Totals?:\s*([^\d\n]+?)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})/)||L.match(/^Totals?:\s*(.+)$/);
+    if(tot){const name=tot[1].trim();if(tot[3]&&!(name in out.secTot))out.secTot[name]=num(tot[3]);secItems.forEach(it=>{if(!it.sec)it.sec=name});secItems=[];continue}
+    const st=L.match(itemStart);
+    if(!st||numLine.test(L))continue;
+    let desc=st[2],k=i+1;
+    while(k<lines.length&&!numLine.test(lines[k])&&!itemStart.test(lines[k])&&k<i+3){desc+=' '+lines[k];k++}
+    const nl=k<lines.length?lines[k].match(numLine):null;if(!nl)continue;
+    let rest=nl[3].replace(/\b\d+\/(?:\d+|NA)\s*(?:yrs\.?)?/gi,' ').replace(/\bNA\b/g,' ').replace(/\d+(?:\.\d+)?\s*%/g,' ');
+    const nrd=(rest.match(/<([\d,]+\.\d{2})>/)||[])[1];rest=rest.replace(/<[\d,]+\.\d{2}>/g,' ');
+    const dep=(rest.match(/\(([\d,]+\.\d{2})\)/)||[])[1]||nrd;rest=rest.replace(/\([\d,]+\.\d{2}\)/g,' ');
+    const nums=(rest.match(/[\d,]+\.\d{2}/g)||[]).map(num);if(nums.length<3)continue;
+    const it={n:+st[1],desc:desc.replace(/\s+/g,' ').replace(/\s*\*$/,'').trim(),qty:num(nl[1]),unit:nl[2],price:nums[0],tax:nums[1],op:nums.length>=5?nums[2]:0,rcv:nums[nums.length-2],dep:dep?num(dep):0,acv:nums[nums.length-1],sec:'',nr:!!nrd};
+    if(Math.abs(it.rcv-it.dep-it.acv)>1&&nums.length>=4){it.rcv=nums[nums.length-1];it.acv=it.rcv-it.dep}
+    it.code=/building codes?|ordinance|code upgrade|paid when incurred/i.test((lines[k+1]||'')+' '+(lines[k+2]||''));
+    out.items.push(it);secItems.push(it);i=k;
+  }
+  out.items.forEach(it=>{it.gutter=/gutter|downspout/i.test(it.desc);
+    it.roof=!it.gutter&&(/roof/i.test(it.sec)||ROOF_STRONG.test(it.desc)||!/interior|bedroom|living|kitchen|bath|garage|hall|closet|room|elevation|fence|siding|window|contents|labor min/i.test(it.sec)&&ROOF_KW.test(it.desc))});
+  return out;
+}
+function scopeDefaultInc(j,it){
+  if(it.code)return false;
+  if(!isTpl(j))return it.roof;
+  if(j.trade==='gutters')return it.gutter;
+  const t=tplOf(j);return !!t&&new RegExp(t.name.replace(/s$/i,''),'i').test(it.desc);
+}
+function applyScope(j){
+  const S=j.scope;if(!S)return;const inc=S.items.filter(i=>i.inc),r2=x=>(Math.round(x*100)/100).toFixed(2);
+  j.rcv=r2(inc.reduce((a,i)=>a+i.rcv,0));j.acv=r2(inc.reduce((a,i)=>a+i.acv,0));
+  if(S.ded)j.ded=String(S.ded);
+  if(S.carrier&&!String(j.carrier||'').trim())j.carrier=S.carrier;
+  if(S.claim&&!String(j.claim||'').trim())j.claim=S.claim;
+  if(S.policy&&!String(j.policy||'').trim())j.policy=S.policy;
+  j.type='insurance';
+}
+async function pdfPages(file,max=12){
+  const lib=await loadPdfLib(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let p=1;p<=Math.min(doc.numPages,max);p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();out.push(tc.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join(''))}
+  return out;
+}
+async function handleScope(file){
+  const j=cur();if(!j)return;
+  scopeMsg='Reading the scope…';renderFlow();
+  let S;
+  try{S=parseScope(await pdfPages(file,60))}catch(e){scopeMsg="I couldn't read that PDF. If it's a scanned picture instead of a real PDF, type the numbers in below.";renderFlow();return}
+  if(!S.items.length){scopeMsg="I couldn't find any line items in that PDF. It may be a summary page only, a scan, or a format I don't know yet. It's saved to Files; type the RCV, ACV and deductible in below.";await uploadFiles(j,'insurance',[file]);renderFlow();return}
+  S.file=file.name;S.read=new Date().toISOString();
+  S.items.forEach(it=>it.inc=scopeDefaultInc(j,it));
+  j.scope=S;applyScope(j);
+  const m=S.meas;if(!isTpl(j)&&!n(j.sq)&&m.sq){[['sq','sq'],['ridge','ridge'],['hip','hip'],['valley','valley'],['eave','eave'],['rake','rake']].forEach(([a,b])=>{if(m[b]&&!n(j[a]))j[a]=String(m[b])})}
+  log(j,`Read insurance scope ${file.name}: ${S.items.length} line items`);
+  scopeMsg='';
+  await uploadFiles(j,'insurance',[file]);
+  renderForm();renderSummary();renderFlow();
+}
+let scopeMsg='',scopeClearArm=0;
+function confirmRemoveScope(){if(Date.now()-scopeClearArm<5000)return true;scopeClearArm=Date.now();const b=$('#scopeClear');if(b)b.textContent='Tap again to remove';return false}
+function suppFlags(j){
+  const S=j.scope;if(!S||isTpl(j))return[];
+  const c=calc(j),inc=S.items.filter(i=>i.inc),F=[];
+  const has=re=>inc.some(i=>re.test(i.desc));
+  const q=(re,unit,not)=>inc.filter(i=>re.test(i.desc)&&(!unit||i.unit===unit)&&!(not&&not.test(i.desc))).reduce((a,i)=>a+i.qty,0);
+  const fx=x=>Math.round(x*100)/100;
+  if(isShingle(j)){
+    const sq=q(/shingle|comp\.? shng|laminated|3 tab|shng/i,'SQ',/tear|remove|ridge|hip|starter|felt/i);
+    if(sq&&c.osq&&sq<c.osq-0.33)F.push(`Shingles: the scope pays ${fx(sq)} SQ. Your order needs ${c.osq.toFixed(2)} SQ with waste. Short ${fx(c.osq-sq)} SQ.`);
+    const st=q(/starter/i,'LF');if(!st)F.push('Starter strip is not on the scope.');else if(n(j.eave)&&st<n(j.eave)*0.95)F.push(`Starter: scope pays ${fx(st)} LF. Eaves measure ${n(j.eave)} LF.`);
+    const rc=q(/ridge cap|hip \/ ridge|hip\/ridge/i,'LF'),need=n(j.ridge)+n(j.hip);if(!rc)F.push('Hip and ridge cap is not on the scope.');else if(need&&rc<need*0.95)F.push(`Hip and ridge cap: scope pays ${fx(rc)} LF. Ridges and hips measure ${need} LF.`);
+  }
+  if(!isFlat(j)&&c.msq){
+    const de=q(/drip edge/i,'LF'),er=n(j.eave)+n(j.rake);if(!de)F.push('Drip edge is not on the scope.');else if(er&&de<er*0.95)F.push(`Drip edge: scope pays ${fx(de)} LF. Eaves and rakes measure ${er} LF.`);
+    if(n(j.valley)&&!has(/ice ?(?:&|and) ?water|ice.{0,10}barrier/i))F.push(`Ice and water shield is not on the scope (${n(j.valley)} LF of valleys).`);
+    if(n(j.pitch)>=7&&!has(/steep/i))F.push(`Steep charge is not on the scope. The roof is ${n(j.pitch)}/12, and steep charges usually start at 7/12.`);
+    if(n(j.stories)>=2&&!has(/high roof|2 stor|two stor|stories/i))F.push('High roof (2+ stories) charge is not on the scope.');
+    if(j.vent==='ridge'&&!has(/ridge vent|continuous ridge/i))F.push('Ridge vent is not on the scope.');
+    if(n(j.step)&&!has(/step flash/i))F.push(`Step flashing is not on the scope (${n(j.step)} LF measured).`);
+  }
+  const pj=q(/pipe jack|flashing - pipe|pipe flash|roof jack/i,'EA'),boots=n(j.boot1)+n(j.boot2);
+  if(boots&&pj<boots)F.push(`Pipe jacks: scope pays ${pj}. You counted ${boots}.`);
+  if(n(j.layers)&&!has(/tear off|remove|r&r/i))F.push('Tear-off is not on the scope.');
+  if(!S.totals.op&&!S.items.some(i=>i.op))F.push('No overhead and profit (O&P) on the scope. If three or more trades are involved, ask the adjuster about O&P.');
+  const code=S.items.filter(i=>i.code);if(code.length)F.push(`${code.length} code-upgrade item${code.length>1?'s are':' is'} on the scope (paid when incurred). Keep the paperwork to collect it after the work is done.`);
+  return F;
+}
+function scopeBlock(j){
+  const S=j.scope,up=`<button class="${S?'g':'o'}" id="scopeBtn">${S?'Upload a new scope':'Upload insurance scope (PDF)'}</button><input type="file" id="scopeFile" accept="application/pdf" hidden>`;
+  if(!S)return `<div class="scope"><h3>Insurance scope</h3><p class="fine">Upload the adjuster's scope and I'll pull the carrier, claim #, deductible, and every line item, then fill in the roof RCV and ACV.</p><div class="row">${up}</div>${scopeMsg?`<div class="readout">${esc(scopeMsg)}</div>`:''}</div>`;
+  const inc=S.items.filter(i=>i.inc),sum=(a,k)=>a.reduce((x,i)=>x+i[k],0);
+  const secs=[...new Set(S.items.map(i=>i.sec||'Other'))];
+  const flags=suppFlags(j);
+  const body=secs.map(sec=>{const its=S.items.map((it,ix)=>[it,ix]).filter(([it])=>(it.sec||'Other')===sec),all=its.every(([it])=>it.inc),some=its.some(([it])=>it.inc);
+    const got=sum(its.map(x=>x[0]),'rcv'),rep=S.secTot[sec];
+    return `<details${some?' open':''}><summary><label class="sc"><input type="checkbox" data-ss="${esc(sec)}"${all?' checked':''}${!all&&some?' data-mixed="1"':''}> <b>${esc(sec)}</b></label> <span class="fine">${its.length} items · ${money(got)}${rep!=null&&Math.abs(rep-got)>1?` · <span style="color:var(--red)">scope's section total is ${money(rep)}</span>`:''}</span></summary>
+     <table class="si">${its.map(([it,ix])=>`<tr class="${it.inc?'':'off'}"><td><input type="checkbox" data-si="${ix}"${it.inc?' checked':''} aria-label="Include ${esc(it.desc)}"></td><td>${esc(it.desc)}${it.code?' <span class="pill dr">Code upgrade</span>':''}${it.nr?' <span class="pill">Non-recoverable dep.</span>':''}</td><td class="n">${it.qty} ${esc(it.unit)}</td><td class="n">${money(it.rcv)}</td></tr>`).join('')}</table></details>`}).join('');
+  return `<div class="scope"><h3>Insurance scope${S.carrier?': '+esc(S.carrier):''}${S.claim?' · Claim '+esc(S.claim):''}</h3>
+   <div class="fine">${esc(S.file||'')}${S.dol?' · Date of loss '+esc(S.dol):''}${S.lossType?' · '+esc(S.lossType):''}</div>
+   <table class="l" style="font-size:14px;margin:8px 0"><tr><td>Deductible</td><td class="n">${money(S.ded)}</td><td>Whole scope RCV</td><td class="n">${money(S.totals.rcv)}</td></tr>
+   <tr><td>Depreciation</td><td class="n">${money(S.totals.dep)}</td><td>Whole scope ACV</td><td class="n">${money(S.totals.acv||S.totals.rcv-S.totals.dep)}</td></tr></table>
+   <div class="mg ok" style="margin:8px 0"><b>Using ${inc.length} item${inc.length===1?'':'s'}:</b> RCV ${money(sum(inc,'rcv'))} · ACV ${money(sum(inc,'acv'))} · Depreciation ${money(sum(inc,'dep'))}. These fill in the RCV, ACV and deductible on the job. Check or uncheck items to change what Empower is doing.</div>
+   ${flags.length?`<div class="readout"><b>Possible supplements</b> (checked against your measurements):<ul style="margin:6px 0 0 18px;padding:0">${flags.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>`:''}
+   <div style="margin-top:10px">${body}</div>
+   <div class="row" style="margin-top:10px">${up}<button class="g" id="scopeClear">Remove scope</button></div>${scopeMsg?`<div class="readout">${esc(scopeMsg)}</div>`:''}</div>`;
+}
+
 function docInvoice(j,c){
   const s=db.settings,inv=j.invoice||{no:jobNo(j)+'-INV',date:todayISO(),total:c.total},paid=paidTotal(j),bal=Math.max(0,n(inv.total)-paid);
   return `<div class="paper">${hdr('INVOICE',j,`<br>${esc(inv.no)}`)}${parties(j,'Bill to')}
   <h4>Work completed</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>
+  ${c.ins&&j.scope&&j.scope.items.some(i=>i.inc)?`<h4>Insurance-approved items</h4><table><tr><th>Item</th><th class="n">Qty</th><th class="n">RCV</th></tr>${j.scope.items.filter(i=>i.inc).map(i=>`<tr><td>${esc(i.desc)}</td><td class="n">${i.qty} ${esc(i.unit)}</td><td class="n">${money(i.rcv)}</td></tr>`).join('')}</table>`:''}
   ${c.ins?`<table><tr><td>Insurance-approved scope (RCV)${c.supp?' and supplements':''}</td><td class="n">${money(c.rcv+c.supp)}</td></tr>${c.upgrades?`<tr><td>Upgrades</td><td class="n">${money(c.upgrades)}</td></tr>`:''}<tr><td>Claim</td><td class="n">${esc(j.carrier)} #${esc(j.claim)}</td></tr></table>`:''}
   <table style="margin-top:10px"><tr><th>Date</th><th>Payment</th><th class="n">Amount</th></tr><tr><td>${fmtD(inv.date)}</td><td><b>Contract total</b></td><td class="n"><b>${money(inv.total)}</b></td></tr>
   ${(j.payments||[]).map(p=>`<tr><td>${fmtD(p.date)}</td><td>${esc(p.method)} received</td><td class="n">−${money(p.amt)}</td></tr>`).join('')}</table>
@@ -1180,6 +1450,8 @@ document.addEventListener('click',e=>{
   if(b.id==='orderFM'){const a=[j.addr,j.cityLine,j.zip].filter(Boolean).join(', ');navigator.clipboard?.writeText(a).catch(()=>{});window.open('https://1m8.ai','_blank','noopener');j.measOrdered=Date.now();log(j,'FirstMate report ordered');changed(j);return}
   if(b.id==='selfMeasure'){j.measOrdered=Date.now();log(j,'Measuring on site');changed(j);return}
   if(b.id==='fmUploadBtn')return $('#fmFile').click();
+  if(b.id==='scopeBtn')return $('#scopeFile').click();
+  if(b.id==='scopeClear'){const j=cur();if(j&&confirmRemoveScope()){delete j.scope;log(j,'Removed insurance scope');changed(j);renderFlow()}return}
   if(b.dataset.up){$('#fileKind').value=b.dataset.up;return $('#fileIn').click()}
   if(b.id==='fileBtn')return $('#fileIn').click();
   if(b.id==='matOrdered'){j.matOrdered=!j.matOrdered;log(j,j.matOrdered?'Materials ordered':'Materials order unmarked');changed(j);return}
@@ -1235,8 +1507,16 @@ document.addEventListener('change',e=>{
     else setStage(j,to,'moved by hand');
     changed(j);return;
   }
-  if(el.id==='fileIn'&&j&&el.files.length){uploadFiles(j,$('#fileKind').value,[...el.files]);el.value='';return}
+  if(el.id==='fileIn'&&j&&el.files.length){const fs=[...el.files],k=$('#fileKind').value,pdf=fs.find(f=>/pdf$/i.test(f.type||f.name));
+    if(k==='insurance'&&pdf&&!j.scope){handleScope(pdf);const rest=fs.filter(f=>f!==pdf);if(rest.length)uploadFiles(j,k,rest)}else uploadFiles(j,k,fs);el.value='';return}
   if(el.id==='fmFile'&&j&&el.files[0]){handleFM(el.files[0]);el.value='';return}
+  if(el.id==='scopeFile'&&j&&el.files[0]){handleScope(el.files[0]);el.value='';return}
+  if(j&&j.scope&&(el.dataset.si!==undefined||el.dataset.ss!==undefined)){
+    if(el.dataset.si!==undefined)j.scope.items[+el.dataset.si].inc=el.checked;
+    else j.scope.items.forEach(it=>{if((it.sec||'Other')===el.dataset.ss)it.inc=el.checked});
+    applyScope(j);j.updated=Date.now();save(j);renderForm();renderSummary();
+    const op=[...document.querySelectorAll('.scope details')].map(d=>d.open);renderFlow();document.querySelectorAll('.scope details').forEach((d,i)=>{if(op[i]!==undefined)d.open=op[i]});
+    if(j.approved)autoDocs(j);return}
 });
 /* Share a saved file through the phone/iPad share sheet (Mail, Messages, AirDrop...), from your own accounts. */
 const fileCache=new Map();
@@ -1281,7 +1561,7 @@ $('#tplArea').addEventListener('input',e=>{
   else if(el.dataset.tl!==undefined)tplEdit.lines[+el.dataset.tl][el.dataset.f]=el.type==='number'?n(v):v;
 });
 $('#jobSearch').addEventListener('input',()=>renderJobs());
-$('#jobForm').addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox'){updVis();renderSummary()}});
+$('#jobForm').addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox'){updVis();renderSummary();if(e.target.id==='f_type')renderFlow()}});
 $('#jobForm').addEventListener('submit',e=>e.preventDefault());
 $('#setForm').addEventListener('input',e=>{const el=e.target;if(!el.id||!el.id.startsWith('s_'))return;const k=el.id.slice(2);db.settings[k]=el.type==='checkbox'?el.checked:el.value;saveSettings()});
 $('#setForm').addEventListener('submit',e=>e.preventDefault());
@@ -1355,6 +1635,8 @@ setInterval(()=>{const j=cur();if(view==='job'&&j&&j.stage==='sent'&&j.docusign&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='jobs')loadAll().then(ok=>{if(ok)renderJobs()})});
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
+/* test hook (only with ?test in the address) */
+if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
 </script>
 </body>
