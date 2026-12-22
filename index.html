@@ -385,6 +385,7 @@ async function loadAll(){
     if(s.data&&s.data.data)db.settings={...S_DEF,...s.data.data};
     db.cur=db.jobs.some(x=>x.id===keep)?keep:null;
     if(!db.jobs.length&&!s.data){const x=sampleJob();db.jobs.push(x);save(x);saveSettings()}
+    seedPrices();
     await mergeSignatures();
     cacheLocal();if(!dirty.size)setSync('All changes saved');return true;
   }catch(e){setSync("Can't reach the server",1);return false}
@@ -1592,10 +1593,10 @@ function listCost(j,c,sup){
 }
 function renderPrices(){
   const P=db.settings.prices||[],j=cur();
-  $('#priceArea').innerHTML=`<h2>Supplier price list</h2><p class="fd">Your cost per unit at each supplier. On a job, set "Material cost from" to "Price list" and the material cost adds up line by line from the material order. Items match by name, so "Owens Corning Oakridge" prices every Oakridge line in any color.</p>
+  $('#priceArea').innerHTML=`<h2>Supplier price list</h2><p class="fd">Your cost per unit at each supplier. On a job, set "Material cost from" to "Price list" and the material cost adds up line by line from the material order. Items match by name, so "Owens Corning Oakridge" prices every Oakridge line in any color. <b>Prices update themselves</b> when you drop an ABC, SRS or QXO bill on a job; the date under each price shows which bill it came from.</p>
   <div class="scroll"><table class="l"><thead><tr><th>Item name (or the start of it)</th><th style="width:110px">Unit</th><th style="width:100px">ABC</th><th style="width:100px">SRS</th><th style="width:100px">QXO</th><th style="width:50px"></th></tr></thead><tbody>${P.map((p,i)=>`<tr>
    <td><input data-pr="${i}" data-f="name" value="${esc(p.name||'')}" aria-label="Item"></td><td><input data-pr="${i}" data-f="unit" value="${esc(p.unit||'')}" aria-label="Unit"></td>
-   ${['abc','srs','qxo'].map(k=>`<td><input data-pr="${i}" data-f="${k}" type="number" step="any" inputmode="decimal" value="${esc(p[k]??'')}" aria-label="${k.toUpperCase()} price"></td>`).join('')}
+   ${['abc','srs','qxo'].map(k=>`<td><input data-pr="${i}" data-f="${k}" type="number" step="any" inputmode="decimal" value="${esc(p[k]??'')}" aria-label="${k.toUpperCase()} price">${p[k+'At']?`<div class="fine" title="${esc(p[k+'From']||'')}">${fmtD(p[k+'At'])}</div>`:''}</td>`).join('')}
    <td><button class="g sm" data-prx="${i}" aria-label="Remove">✕</button></td></tr>`).join('')}</tbody></table></div>
   <div class="row" style="margin-top:10px"><button class="g" id="prNew">+ Add item</button>${j&&!isTpl(j)&&!calc(j).none?`<button class="g" id="prFromJob">Add every item from ${esc(j.name1||'the open job')}'s order</button>`:''}</div>`;
 }
@@ -1920,6 +1921,58 @@ function doImport(){
 }
 
 
+
+/* ===================== Learn supplier prices from bills ===================== */
+/* Supplier invoice wording -> the start of the matching line on Empower's material order (the price list name). */
+const PRICEMAP=[
+ [/trudef\w*\s+duration\s+flex|duration\s*flex/i,'Owens Corning TruDefinition Duration FLEX','bundles'],
+ [/trudef\w*\s+duration|\bduration\b/i,'Owens Corning TruDefinition Duration','bundles'],
+ [/oakridge/i,'Owens Corning Oakridge','bundles'],
+ [/starter\s*strip\s*plus/i,'Owens Corning Starter Strip Plus','bundles'],
+ [/pro\s?edge.*flex/i,'Owens Corning ProEdge FLEX Hip & Ridge','bundles'],
+ [/pro\s?edge/i,'Owens Corning ProEdge Hip & Ridge','bundles'],
+ [/pro\s?armor/i,'Owens Corning ProArmor synthetic underlayment','rolls'],
+ [/rhino\s*roof.*u\s?20|\bu20\b/i,'RhinoRoof U20 premium synthetic underlayment','rolls'],
+ [/ice\s*(?:&|and)?\s*water|waterguard|weather\s*lock|stormguard|weatherwatch|winterguard|granulated.*self/i,'RhinoRoof Granulated self-adhered ice & water','rolls'],
+ [/drip\s*edge/i,'ACM galvanized drip edge','10 ft pieces'],
+ [/vent\s*sure|ridge\s*vent/i,'OC VentSure ridge vent','pieces'],
+ [/4\s?n\s?1|4-in-1|pipe\s*flash/i,'IPS 4-in-1 aluminum pipe flashing','each'],
+ [/step\s*flash/i,'ACM aluminum pre-bent step flashing','bundles'],
+ [/coil\s*nail/i,'ABC coil nails','boxes'],
+ [/plastic\s*cap|cap\s*nail/i,'ABC plastic cap nails','boxes'],
+ [/sealant|sealnt|caulk|tri-?polymer/i,'Roof sealant','tubes'],
+ [/spray\s*paint|touch.?up\s*paint/i,'Spray paint','can']];
+const SUPOFV={'ABC Supply':'ABC Supply','SRS / Roof Hub':'SRS (Roof Hub)','QXO / Beacon':'QXO'};
+function billLines(T){
+  const L=[];const t=String(T||'').replace(/(\w) (fi|fl|ff|ffi) (\w)/g,'$1$2$3');
+  /* pdf.js order (ABC): description / SKU / qty / unit / $extended / $each ea. */
+  const re=/([^\n$]{4,80}?)\s*\n\s*([A-Z0-9#-]{4,})\s*\n\s*([\d,]+(?:\.\d+)?)\s*\n\s*([A-Z]{2,3})\s*\n\s*\$([\d,]+\.\d{2})\s*\n\s*\$([\d,]+\.\d{2})\s*(?:ea|\/)/g;
+  let m;while((m=re.exec(t)))L.push({desc:m[1].trim(),sku:m[2],qty:+m[3].replace(/,/g,''),unit:m[4],ext:+m[5].replace(/,/g,''),price:+m[6].replace(/,/g,'')});
+  if(L.length)return L;
+  /* one-line layouts: "description  qty  UNIT  $each  $extended" */
+  t.split('\n').forEach(line=>{const x=line.match(/^\s*(.{4,80}?)\s+([\d,]+(?:\.\d+)?)\s+([A-Z]{2,3})\s+\$?([\d,]+\.\d{2,4})\s+\$?([\d,]+\.\d{2})\s*$/);
+    if(x){const q=+x[2].replace(/,/g,''),p=+x[4].replace(/,/g,''),e=+x[5].replace(/,/g,'');if(q&&Math.abs(q*p-e)<Math.max(1,e*0.02))L.push({desc:x[1].trim(),sku:'',qty:q,unit:x[3],ext:e,price:p})}});
+  return L;
+}
+function learnPrices(b){
+  const sup=SUPOFV[b.vendor],col=SUPK[sup];if(!col||!b.lines||!b.lines.length)return{n:0,miss:[]};
+  const P=db.settings.prices=[...(db.settings.prices||[])],miss=[];let k=0;
+  b.lines.forEach(l=>{const hit=PRICEMAP.find(r=>r[0].test(l.desc));if(!hit||!l.price){miss.push(l.desc);return}
+    let row=P.find(p=>String(p.name||'').trim().toLowerCase()===hit[1].toLowerCase());
+    if(!row){row={name:hit[1],unit:hit[2],abc:'',srs:'',qxo:''};P.push(row)}
+    const prev=row[col+'At']||'';if(!prev||!b.date||b.date>=prev){row[col]=String(l.price);row[col+'At']=b.date||todayISO();row[col+'From']=l.desc;k++}});
+  if(k)saveSettings();
+  return{n:k,miss};
+}
+/* Starting prices from Empower's ABC invoices (orders 2013618534 and 2013741901, Aug 2026). Bills you drop in keep them current. */
+const SEED_PRICES=[
+ ['Owens Corning TruDefinition Duration','bundles',43.99,'OC TruDef Duration 3/S'],['Owens Corning ProEdge Hip & Ridge','bundles',84.25,'OC Proedge H&R AR 33LF'],
+ ['Owens Corning Starter Strip Plus','bundles',60.75,'OC Starter Strip Plus 105LF'],['RhinoRoof Granulated self-adhered ice & water','rolls',77.55,'Gap Waterguard 2S (ice & water)'],
+ ['ACM galvanized drip edge','10 ft pieces',11.29,'Stand Alum Drip Edge 1.85"'],['IPS 4-in-1 aluminum pipe flashing','each',14.95,'Ips 4N1 Flashing Alum'],
+ ['ACM aluminum pre-bent step flashing','bundles',73.38,'Alum PB Step Flash 8X8 100/BD'],['ABC coil nails','boxes',56,'Coil Nail ABC 1-1/4" EG'],
+ ['ABC plastic cap nails','boxes',25,'Nail ABC Plastic Cap 1-1/4" 2M/BX'],['Roof sealant','tubes',6.69,'MH JTS1 Joint/Term Sealant 10oz']
+].map(([name,unit,abc,from])=>({name,unit,abc:String(abc),srs:'',qxo:'',abcAt:'2026-08-25',abcFrom:from}));
+
 /* ===================== Bills: drag-and-drop supplier, crew, dumpster and permit invoices ===================== */
 const BILLCAT=[['mat','Materials'],['crew','Crew / labor'],['other','Other (dumpster, permit, extras)']];
 const VENDORS=[['ABC Supply',/abc supply|abcsupply/i,'mat'],['SRS / Roof Hub',/srs distribution|roof hub|roofhub|suncoast|heritage/i,'mat'],['QXO / Beacon',/\bqxo\b|beacon|becn/i,'mat'],
@@ -1943,7 +1996,7 @@ function parseBill(text,fname){
   const credit=/credit memo|return(ed)? goods|credit invoice/i.test(T);
   const toIso=s=>{if(!s)return'';const p=s.split(/[\/-]/).map(Number);if(p.length<3)return'';const y=p[2]<100?2000+p[2]:p[2];return `${y}-${pad(p[0])}-${pad(p[1])}`};
   return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),vendor:v?v[0]:(T.split('\n').map(x=>x.trim()).find(x=>x.length>2&&!/invoice|page|account/i.test(x))||'').slice(0,40),
-    cat:v?v[2]:'mat',amount:credit?-Math.abs(amount):amount,tax,sub,date:toIso(dm&&dm[1]),no:nm?nm[1]:'',po:pm?pm[1].trim():'',how,credit,found:!!amount};
+    cat:v?v[2]:'mat',amount:credit?-Math.abs(amount):amount,tax,sub,date:toIso(dm&&dm[1]),no:nm?nm[1]:'',po:pm?pm[1].trim():'',how,credit,found:!!amount,lines:credit?[]:billLines(text)};
 }
 const streetKey=s=>{const w=String(s||'').toLowerCase().replace(/[^\w\s]/g,' ').split(/\s+/).filter(Boolean);const nI=w.findIndex(x=>/^\d+$/.test(x));if(nI<0)return'';const rest=w.slice(nI+1).filter(x=>!/^(n|s|e|w|ne|nw|se|sw|north|south|east|west)$/.test(x));return rest.length?w[nI]+' '+rest[0]:''};
 function matchJob(b){
@@ -1964,7 +2017,8 @@ async function addBill(j,file,parsed){
   const b=parsed||await readBill(file).catch(()=>({id:Date.now().toString(36),vendor:'',cat:'mat',amount:0,found:false}));
   b.name=file.name;await uploadFiles(j,'bill',[file]);b.path=(j.files||[]).filter(f=>f.kind==='bill').at(-1)?.path||'';
   (j.bills=j.bills||[]).push(b);applyBills(j);
-  log(j,`Bill added: ${b.vendor||file.name} ${money(b.amount)}${b.found?'':' (total not found, check it)'}`);changed(j);
+  const lp=learnPrices(b);b.learned=lp.n;
+  log(j,`Bill added: ${b.vendor||file.name} ${money(b.amount)}${b.found?'':' (total not found, check it)'}${lp.n?` · ${lp.n} price${lp.n>1?'s':''} updated in the price list`:''}`);changed(j);
   if(view==='job'&&cur()===j)renderForm();
   return b;
 }
@@ -1992,7 +2046,7 @@ function billCard(j,c){
    <div class="billdrop" data-billjob="1" role="button" tabindex="0" aria-label="Add bills"><b>Drag supplier, crew, dumpster and permit invoices here</b><br><span class="fine">or tap to pick PDFs or photos. I read the total, tax, date and PO and fill in the actual costs.</span></div>
    <input type="file" id="billFile" accept="application/pdf,image/*" multiple hidden>
    ${B.length?`<div class="scroll"><table class="l" style="font-size:13.5px;margin-top:10px"><thead><tr><th>From</th><th>Type</th><th class="n">Amount</th><th>Date</th><th></th></tr></thead><tbody>${B.map((b,i)=>`<tr${b.found===false&&!n(b.amount)?' style="background:#fdecea"':''}>
-     <td><input data-bl="${i}" data-f="vendor" value="${esc(b.vendor||'')}" aria-label="From" style="min-width:120px"><div class="fine">${esc(b.name||'')}${b.no?' · #'+esc(b.no):''}${b.po?' · PO '+esc(b.po):''}${b.how?' · '+esc(b.how):''}</div></td>
+     <td><input data-bl="${i}" data-f="vendor" value="${esc(b.vendor||'')}" aria-label="From" style="min-width:120px"><div class="fine">${esc(b.name||'')}${b.no?' · #'+esc(b.no):''}${b.po?' · PO '+esc(b.po):''}${b.how?' · '+esc(b.how):''}${b.learned?' · updated '+b.learned+' prices':''}</div></td>
      <td><select data-bl="${i}" data-f="cat" aria-label="Type">${BILLCAT.map(([k,l])=>`<option value="${k}"${b.cat===k?' selected':''}>${l}</option>`).join('')}</select></td>
      <td class="n"><input data-bl="${i}" data-f="amount" type="number" step="any" inputmode="decimal" value="${esc(b.amount)}" aria-label="Amount" style="max-width:120px;text-align:right"></td>
      <td>${b.date?fmtD(b.date):''}</td><td><button class="g sm" data-blx="${i}" aria-label="Remove bill">✕</button></td></tr>`).join('')}</tbody></table></div>
@@ -2191,6 +2245,7 @@ $('#jobForm').addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.ta
 $('#jobForm').addEventListener('submit',e=>e.preventDefault());
 $('#setForm').addEventListener('input',e=>{const el=e.target;if(!el.id||!el.id.startsWith('s_'))return;const k=el.id.slice(2);db.settings[k]=el.type==='checkbox'?el.checked:el.value;saveSettings()});
 $('#setForm').addEventListener('submit',e=>e.preventDefault());
+function seedPrices(){if(!(db.settings.prices||[]).length&&isOwner()){db.settings.prices=SEED_PRICES.map(x=>({...x}));saveSettings()}}
 const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
 document.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();const z=e.target.closest?.('.billdrop');document.querySelectorAll('.billdrop.over').forEach(x=>{if(x!==z)x.classList.remove('over')});if(z)z.classList.add('over');e.dataTransfer.dropEffect=z?'copy':'none'});
 document.addEventListener('dragleave',e=>{const z=e.target.closest?.('.billdrop');if(z&&!z.contains(e.relatedTarget))z.classList.remove('over')});
