@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empower Job Builder</title>
+<meta name="description" content="Empower Roofing job builder: enter roof measurements, answer the job questions, approve the numbers, then print the estimate, material order, work order and contract.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--o:#F26A21;--o2:#d9560f;--k:#121212;--bg:#f3f3f1;--ink:#151515;--card:#fff;--line:#dcdcd8;--mut:#6a6a66;--red:#c62828;--grn:#1f7a3a;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:10px 16px;min-height:44px;background:var(--k);color:#fff;font-weight:600}
+button.o{background:var(--o)}button.o:hover{background:var(--o2)}button.g{background:#e6e6e2;color:var(--ink)}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-height:44px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--o)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--k);color:#fff;border-bottom:5px solid var(--o)}
+.hw{max-width:1240px;margin:auto;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.logo{font-weight:800;letter-spacing:.5px;font-size:22px;line-height:1}.logo i{font-style:normal;color:var(--o)}.logo small{display:block;font-size:11px;font-weight:500;color:#bbb;letter-spacing:1px;margin-top:4px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#ddd;padding:8px 14px}nav button.on{background:var(--o);color:#fff}
+main{max-width:1240px;margin:auto;padding:20px 16px 60px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:20px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.flash{background:#fff4ec;border:1px solid var(--o);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+</style>
+<header><div class="hw">
+  <div class="logo">EMPOWER <i>JOB BUILDER</i><small>ROOFING &amp; RESTORATION</small></div>
+  <nav id="nav" hidden>
+    <button data-v="jobs">Pipeline</button>
+    <button data-v="job">Job</button>
+    <button data-v="docs">Documents</button>
+    <button data-v="settings">Settings</button>
+    <span id="sync" class="sync"></span>
+    <button id="signOut" class="g" style="background:#2a2a2a;color:#ddd">Sign out</button>
+  </nav>
+</div></header>
+<style>.sync{align-self:center;font-size:12px;color:#aaa;padding:0 6px}.sync.bad{color:#ff8a80;font-weight:600}
+pre.sql{background:#111;color:#eee;padding:14px;border-radius:10px;font-size:12.5px;max-height:320px;overflow:auto;white-space:pre}
+.narrow{max-width:520px}</style>
+
+<main>
+
+<section id="v-loading"><h1>Loading…</h1><p class="sub">Connecting to the Empower server.</p></section>
+
+<section id="v-setup" hidden>
+  <h1>Connect the server</h1>
+  <p class="sub">One-time setup. Paste these two values from your Supabase project (Project Settings, then API). After you set it up, your team uses a link that's already connected.</p>
+  <div class="card narrow">
+    <label class="fl"><span>Project URL</span><input id="cfgUrl" placeholder="https://xxxx.supabase.co"></label><br>
+    <label class="fl"><span>Publishable (anon) key</span><input id="cfgKey" placeholder="sb_publishable_... or eyJ..."></label><br>
+    <button class="o" id="cfgSave">Connect</button> <span id="cfgMsg" class="sub"></span>
+  </div>
+  <div class="card">
+    <h2>Database setup script</h2>
+    <p class="fd">In Supabase, open SQL Editor, paste this, and click Run. Do it once.</p>
+    <button class="g" id="copySql">Copy script</button>
+    <pre class="sql" id="sqlText"></pre>
+  </div>
+</section>
+
+<section id="v-login" hidden>
+  <h1>Sign in</h1>
+  <p class="sub">Use the email and password Marcus set up for you.</p>
+  <form class="card narrow" id="loginForm">
+    <label class="fl"><span>Email</span><input id="lgEmail" type="email" autocomplete="username"></label><br>
+    <label class="fl"><span>Password</span><input id="lgPass" type="password" autocomplete="current-password"></label><br>
+    <button class="o" type="submit">Sign in</button> <span id="lgMsg" class="sub" style="color:var(--red)"></span>
+  </form>
+  <p class="fine" style="color:var(--mut)"><button class="g" type="button" id="resetConn" style="min-height:36px;padding:6px 12px;font-size:13px">Change server connection</button></p>
+</section>
+
+<style>
+table.l{width:100%;border-collapse:collapse;font-size:15px}
+table.l th,table.l td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.l th{font-size:13px;color:var(--mut);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:#eee}.pill.ok{background:#e3f4e8;color:var(--grn)}.pill.dr{background:#fff0e6;color:var(--o2)}
+</style>
+<style>
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.col{background:#e9e9e5;border-radius:12px;padding:10px;min-height:160px;scroll-snap-align:start}
+.col h3{font-size:14px;margin:2px 4px 10px;display:flex;justify-content:space-between}.col h3 span{color:var(--mut);font-weight:500}
+.jc{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;border-left:4px solid var(--o);cursor:pointer;width:100%;text-align:left;color:var(--ink);font-weight:400;min-height:0;display:block}
+.jc b{display:block;font-size:15px}.jc small{display:block;color:var(--mut);font-size:13px}.jc .amt{font-weight:700;margin-top:4px}
+.jc.lost{border-left-color:#999;opacity:.7}
+</style>
+<section id="v-jobs" hidden>
+  <h1>Pipeline</h1>
+  <p class="sub">Every job on the server, by stage. Tap a job to open it. Jobs move forward on their own as the paperwork comes in.</p>
+  <div class="row" style="margin-bottom:14px">
+    <button class="o" id="newJob">+ New lead</button>
+    <input id="jobSearch" placeholder="Search name or address" style="max-width:260px">
+    <button class="g" id="backup">Download backup</button>
+    <label class="row" style="gap:6px"><button class="g" id="restoreBtn" type="button">Restore backup</button><input type="file" id="restore" accept=".json,application/json" hidden></label>
+  </div>
+  <div class="board" id="board"></div>
+</section>
+
+<style>
+.jl{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.jl{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:1px solid var(--line);border-radius:12px;background:#fff;padding:16px;margin:0 0 16px}
+legend{font-weight:700;padding:0 6px;font-size:17px}
+.fd{color:var(--mut);font-size:14px;margin:-4px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+.fl small{color:var(--mut);font-weight:400;font-size:13px}
+.fl.rq>span::after{content:" *";color:var(--o)}
+.fl.ck{flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:10px}
+.fl.wide{grid-column:1/-1}
+.sum{position:sticky;top:12px}
+.sum table{width:100%;border-collapse:collapse;font-size:14px}
+.sum td{padding:6px 0;border-bottom:1px solid #eee}.sum td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.sum tr.t td{font-size:17px;border-bottom:2px solid var(--k)}
+.sum h3{font-size:13px;color:var(--mut);margin:16px 0 4px;font-weight:600}
+.big{font-size:34px;font-weight:800;line-height:1}
+.mg{border-radius:10px;padding:12px 14px;margin:12px 0}.mg.ok{background:#e3f4e8;color:var(--grn)}.mg.bad{background:#fdecea;color:var(--red)}
+.miss{background:#fff4ec;border-radius:10px;padding:10px 14px;font-size:14px}
+.miss ul{margin:6px 0 0;padding-left:18px}
+</style>
+<section id="v-job" hidden>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px">
+    <div><h1 id="jobTitle">Job</h1><p class="sub" id="jobSub" style="margin:0"></p></div>
+  </div>
+  <div id="reFlash" class="flash" hidden>You changed this job after approving it. Check the summary and approve again to update the documents.</div>
+  <style>
+  .stages{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+  .stages span{font-size:12px;padding:4px 10px;border-radius:99px;background:#e6e6e2;color:var(--mut);font-weight:600}
+  .stages span.done{background:#2a2a2a;color:#fff}.stages span.now{background:var(--o);color:#fff}
+  .flow{border-left:6px solid var(--o)}
+  .flow h2{margin-bottom:6px}
+  .chk{list-style:none;padding:0;margin:8px 0}.chk li{padding:4px 0}.chk li::before{content:"○ ";color:var(--red);font-weight:700}.chk li.y::before{content:"✓ ";color:var(--grn)}
+  .files a{color:var(--o2);font-weight:600}
+  .readout{background:#f6f6f3;border-radius:8px;padding:10px 12px;font-size:14px;margin-top:10px}
+  </style>
+  <div class="stages" id="stageBar"></div>
+  <div class="card flow" id="flow"></div>
+  <div class="jl">
+    <div><form id="jobForm" autocomplete="off"></form>
+    <div class="card files" id="files"></div></div>
+    <aside class="card sum" id="summary"></aside>
+  </div>
+</section>
+
+<style>
+.dtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.dtabs button{background:#e6e6e2;color:var(--ink)}.dtabs button.on{background:var(--k);color:#fff}
+.ed input{min-height:38px;padding:6px 8px;font-size:15px}
+.paper{background:#fff;color:#111;width:min(100%,8.5in);margin:0 auto 24px;padding:.5in .55in;box-shadow:0 2px 14px rgba(0,0,0,.13);font-size:13px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.dh{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;background:#111;color:#fff;margin:-.5in -.55in 18px;padding:22px .55in 16px;border-bottom:6px solid var(--o)}
+.dh .lg{font-weight:800;font-size:24px;line-height:1}.dh .lg i{font-style:normal;color:var(--o)}.dh .lg small{display:block;font-size:10px;letter-spacing:1.5px;color:#bbb;margin-top:5px;font-weight:500}
+.dh .dt{text-align:right;font-size:12px;color:#ddd}.dh .dt b{display:block;font-size:20px;color:#fff;letter-spacing:.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:14px}
+.paper h4{font-size:12px;letter-spacing:.3px;color:var(--o2);margin:16px 0 6px;border-bottom:1px solid #ddd;padding-bottom:3px}
+.paper ul{margin:4px 0;padding-left:18px}.paper li{margin:2px 0}
+.paper table{width:100%;border-collapse:collapse}.paper td,.paper th{padding:5px 6px;border-bottom:1px solid #e3e3e3;text-align:left}.paper th{background:#f4f4f2;font-size:11.5px}
+.paper td.n,.paper th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tot{display:flex;justify-content:space-between;align-items:center;background:#111;color:#fff;padding:12px 14px;margin:12px 0;font-size:15px}.tot b{font-size:22px;color:var(--o)}
+.notice{font-weight:700;font-size:10.5pt;border:1.5px solid #111;padding:10px 12px;margin:10px 0;line-height:1.4}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px}.sig div{border-top:1px solid #111;padding-top:4px;font-size:11.5px;margin-top:34px}
+.cb{display:inline-block;width:12px;height:12px;border:1.3px solid #111;margin-right:8px;vertical-align:-1px}
+.pb{break-before:page}
+.paper table.items td{padding:7px 6px;vertical-align:top}.idesc{font-size:11.5px;color:#444;margin-top:2px;line-height:1.4}.paper table.items tr{break-inside:avoid}
+#preview.draft .paper{position:relative;overflow:hidden}
+#preview.draft .paper::after{content:"DRAFT";position:absolute;top:38%;left:0;right:0;text-align:center;font-size:120px;font-weight:800;color:rgba(242,106,33,.14);transform:rotate(-24deg);pointer-events:none}
+#pdfStage{width:8.5in;background:#fff}
+#pdfStage .paper{box-shadow:none;margin:0;width:8.5in;padding:.45in .5in}
+#pdfStage .dh{margin:-.45in -.5in 16px;padding:20px .5in 14px}
+#pdfStage .np{display:none}
+.fine{font-size:11px;color:#555}
+.warn{background:#fdecea;color:var(--red);padding:8px 12px;border-radius:6px;font-weight:600;margin-bottom:10px}
+@media print{
+  @page{margin:.45in}
+  body{background:#fff}
+  header,nav,.np,#v-jobs,#v-job,#v-settings{display:none!important}
+  main{padding:0;max-width:none}
+  .paper{box-shadow:none;margin:0;padding:0;width:auto}
+  .paper+.paper{break-before:page}
+  .dh{margin:0 0 16px;padding:16px 18px 14px}
+}
+</style>
+<section id="v-docs" hidden>
+  <div class="np">
+    <h1 id="docTitle">Documents</h1>
+    <p class="sub" id="docSub"></p>
+    <div id="docLock" class="flash" hidden></div>
+    <div id="docArea">
+      <div class="dtabs" id="dtabs">
+        <button data-d="estimate">Estimate</button>
+        <button data-d="order">Material order</button>
+        <button data-d="wo">Work order</button>
+        <button data-d="contract">Contract</button>
+        <button data-d="invoice" id="invTab" hidden>Invoice</button>
+        <button data-d="all">All</button>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <button class="o" id="printBtn">Print / Save as PDF</button>
+        <span class="sub" style="margin:0;font-size:14px">In the print window, choose "Save as PDF" to get the file for e-sign or email.</span>
+      </div>
+      <div id="orderEd" class="card ed" hidden></div>
+    </div>
+  </div>
+  <div id="preview"></div>
+</section>
+
+<section id="v-settings" hidden>
+  <h1>Settings</h1>
+  <p class="sub">Your prices, costs, and company info. Changes apply to every job from now on.</p>
+  <form id="setForm" autocomplete="off"></form>
+  <style>.tpl input,.tpl select{min-height:38px;padding:6px 8px;font-size:15px}.tpl td{padding:4px}.tpl .k{max-width:110px}.tpl .s{max-width:90px}</style>
+  <div class="card tpl" id="tplArea"></div>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+/* Server connection. Fill these in before publishing the team link so nobody has to paste them.
+   The publishable/anon key is meant to be public; the database rules (row level security) protect the data. */
+const CFG={url:'https://qqkimnlhpqdgbxyqsruh.supabase.co',key:'sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi'};
+
+const KEY='empowerJobBuilder.v1';
+const S_DEF={bizName:'Empower Roofing & Restoration LLC',owner:'Marcus Jackson',phone:'417-693-9046',email:'Marcus.jackson@empowerrestorations.com',web:'empowerrestorations.com',addr:'',cityState:'Springfield, MO',
+eco:445,std:475,eli:500,steepAdd:10,gutterPrice:9,gutterOnlyPrice:15,soffitPrice:20,deckPrice:100,
+crewRate:85,crewSteep:5,rpanelLabor:200,gutterCost:8,deckCost:10,
+taxRate:8.1,overhead:0,deposit:35,target:35,validDays:30,warrantyYears:4,priceOnWaste:true,crewOnWaste:true,
+ecoUnderlay:'Owens Corning ProArmor synthetic underlayment',premUnderlay:'RhinoRoof U20 premium synthetic underlayment',abcBranch:'ABC Supply 170, Springfield, MO',abcAccount:'2045453-2',ocPPPrice:0,ocPPCost:0};
+
+/* Trade templates. Roofing is built in; these drive every other trade and can be edited in Settings.
+   Formulas use the measurement keys, plus ceil(), floor(), round(), max(), min(). */
+S_DEF.templates=[
+ {id:'gutters',name:'Gutters',meas:[{k:'lf',l:'Gutter run',u:'LF',req:true},{k:'ds',l:'Downspouts',u:'count'},{k:'oldlf',l:'Old gutters to remove',u:'LF'},{k:'stories',l:'Stories',u:''}],
+  lines:[
+   {l:'Seamless aluminum gutters, hidden hangers, sealed corners and end caps',q:'lf',u:'LF',p:15,c:8,mat:false,est:true},
+   {l:'Downspouts with elbows and splash blocks',q:'ds',u:'each',p:0,c:0,mat:false,est:true},
+   {l:'Remove and haul away old gutters',q:'oldlf',u:'LF',p:0,c:0,mat:false,est:true}]},
+ {id:'siding',name:'Siding',meas:[{k:'wall',l:'Wall area',u:'SQ',req:true},{k:'corners',l:'Outside corners',u:'LF'},{k:'windows',l:'Windows',u:'count'},{k:'doors',l:'Doors',u:'count'},{k:'stories',l:'Stories',u:''}],
+  lines:[
+   {l:'Remove existing siding and haul away',q:'wall',u:'SQ',p:0,c:0,mat:false,est:true},
+   {l:'House wrap',q:'ceil(wall/12)',u:'rolls',p:0,c:0,mat:true,est:false},
+   {l:'Vinyl siding (with 12% waste)',q:'ceil(wall*1.12)',u:'SQ',p:0,c:0,mat:true,est:false},
+   {l:'Install house wrap and new vinyl siding',q:'wall',u:'SQ',p:0,c:0,mat:false,est:true},
+   {l:'Outside corner posts',q:'ceil(corners/10)',u:'10 ft pcs',p:0,c:0,mat:true,est:false},
+   {l:'J-channel',q:'ceil((windows*16+doors*20)/12.5)',u:'12.5 ft pcs',p:0,c:0,mat:true,est:false},
+   {l:'Trim out windows and doors',q:'windows+doors',u:'openings',p:0,c:0,mat:false,est:true}]}
+];
+const tplList=()=>Array.isArray(db.settings.templates)?db.settings.templates:S_DEF.templates;
+const isTpl=j=>!!j.trade&&j.trade!=='roofing';
+const tplOf=j=>tplList().find(t=>t.id===j.trade);
+const FNS={ceil:Math.ceil,floor:Math.floor,round:Math.round,max:Math.max,min:Math.min};
+function ev(expr,vars){
+  const s=String(expr??'').trim();if(!s)return 0;
+  if(!/^[\w\s.+\-*/(),]*$/.test(s))return 0;
+  const keys=[...Object.keys(FNS),...Object.keys(vars).filter(k=>!(k in FNS))];
+  try{const r=new Function(...keys,`"use strict";return (${s});`)(...keys.map(k=>k in FNS?FNS[k]:vars[k]));return isFinite(r)?Math.round(r*100)/100:0}catch(e){return 0}
+}
+const tplVars=(j,t)=>Object.fromEntries((t?.meas||[]).map(m=>[m.k,n(j['m_'+m.k])]));
+
+const SYS={economy:'Economy: OC Oakridge',standard:'Standard: OC Duration',elite:'Elite: OC Duration FLEX (Class 4)',rpanel:'R-panel metal',standing:'Standing seam metal',none:'No roof (gutters / other only)'};
+const SHING={economy:'Owens Corning Oakridge',standard:'Owens Corning TruDefinition Duration',elite:'Owens Corning Duration FLEX (Class 4 impact rated)'};
+
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const cl=x=>Math.ceil(x-1e-9);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const money=v=>(+v||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const pad=x=>String(x).padStart(2,'0');
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const fmtD=iso=>{if(!iso)return '';const d=new Date(iso+'T12:00:00');return isNaN(d)?esc(iso):d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})};
+const addDays=(iso,k)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+k);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+
+const iwE=j=>j.system==='elite'||j.iw==='valleys+eaves';
+const isIns=j=>j.type==='insurance', roofOn=j=>j.system!=='none', isMetal=j=>j.system==='rpanel'||j.system==='standing', isShingle=j=>['economy','standard','elite'].includes(j.system);
+
+/* ---------- storage: Supabase server, with a local copy for speed ---------- */
+let db={settings:{...S_DEF},jobs:[],cur:null};
+try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&Array.isArray(c.jobs))db={...c,settings:{...S_DEF,...c.settings}}}catch(e){}
+let conf={url:CFG.url,key:CFG.key};
+if(!conf.url){try{const c=JSON.parse(localStorage.getItem(KEY+'.conn'));if(c&&c.url)conf=c}catch(e){}}
+let sb=null,user=null;
+const cacheLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+function setSync(t,bad){const s=$('#sync');if(s){s.textContent=t;s.classList.toggle('bad',!!bad)}}
+const dirty=new Set();let setDirty=false,tm=null;
+function save(j=cur()){if(j)dirty.add(j.id);schedule()}
+function saveSettings(){setDirty=true;schedule()}
+function schedule(){cacheLocal();setSync('Saving…');clearTimeout(tm);tm=setTimeout(flush,700)}
+const strip=j=>{const{_by,_at,...d}=j;return d};
+async function flush(){
+  if(!sb){setSync('Not connected',1);return}
+  const ids=[...dirty];dirty.clear();const now=new Date().toISOString(),by=user?.email||'';
+  const rows=ids.map(id=>db.jobs.find(x=>x.id===id)).filter(Boolean).map(j=>{j._by=by;j._at=now;return{id:j.id,data:strip(j),updated_at:now,updated_by:by}});
+  let err=null;
+  try{
+    if(rows.length){const r=await sb.from('jobs').upsert(rows);err=r.error}
+    if(setDirty){setDirty=false;const r=await sb.from('settings').upsert({id:1,data:db.settings,updated_at:now,updated_by:by});if(r.error){err=err||r.error;setDirty=true}}
+  }catch(e){err=e}
+  if(err){ids.forEach(i=>dirty.add(i));setSync('Not saved. Retrying…',1);clearTimeout(tm);tm=setTimeout(flush,5000)}else if(!dirty.size&&!setDirty)setSync('All changes saved');
+}
+async function loadAll(){
+  if(!sb||dirty.size||setDirty)return false;
+  try{
+    const [j,s]=await Promise.all([sb.from('jobs').select('*'),sb.from('settings').select('*').eq('id',1).maybeSingle()]);
+    if(j.error)throw j.error;
+    const keep=db.cur;
+    db.jobs=j.data.map(r=>{const x={...r.data,id:r.id,_by:r.updated_by,_at:r.updated_at};x.files=x.files||[];x.payments=x.payments||[];x.trade=x.trade||'roofing';if(!x.stage)x.stage=measDone(x)&&custDone(x)?'proposal':'lead';return x});
+    if(s.data&&s.data.data)db.settings={...S_DEF,...s.data.data};
+    db.cur=db.jobs.some(x=>x.id===keep)?keep:null;
+    if(!db.jobs.length&&!s.data){const x=sampleJob();db.jobs.push(x);save(x);saveSettings()}
+    await mergeSignatures();
+    cacheLocal();if(!dirty.size)setSync('All changes saved');return true;
+  }catch(e){setSync("Can't reach the server",1);return false}
+}
+async function delJob(id){
+  db.jobs=db.jobs.filter(x=>x.id!==id);if(db.cur===id)db.cur=null;dirty.delete(id);cacheLocal();
+  try{const r=await sb.from('jobs').delete().eq('id',id);if(r.error)throw r.error}catch(e){setSync('Delete failed. Refresh and try again.',1)}
+}
+
+function newJob(extra={}){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),created:todayISO(),updated:Date.now(),approved:false,
+stage:'lead',trade:'roofing',files:[],payments:[],type:'retail',fin:'no',system:'standard',layers:'1',vent:'ridge',iw:'valleys',gutSize:'5',supplier:'ABC Supply',drop:'Rooftop',matMode:'perSQ',waste:'15',cityLine:db.settings.cityState,...extra}}
+
+function sampleJob(){
+  return newJob({sample:true,stage:'proposal',name1:'John & Sarah Miller',phone:'417-555-0142',email:'millers@example.com',addr:'1234 E Cherry St',cityLine:'Springfield, MO',zip:'65802',
+  sq:'28.4',waste:'15',pitch:'7',ridge:'62',hip:'48',valley:'36',eave:'168',rake:'74',step:'18',stories:'1',pipes:'3',boxvents:'4',
+  color:'Driftwood',ridgeVentLF:'62',boot1:'3',dripColor:'Brown',deckExp:'',gutLF:'120',matPerSQ:'165',disposal:'450',permit:'75',
+  crewNotes:'Dog in the backyard. Protect the flower beds on the south side.'});
+}
+const cur=()=>db.jobs.find(j=>j.id===db.cur);
+
+function jobNo(j){const y=(j.created||todayISO()).replace(/-/g,'').slice(2);const last=((j.name1||'').trim().split(/\s+/).pop()||'').toUpperCase().replace(/[^A-Z]/g,'')||'NEW';return `EMP-${y}-${last}`}
+
+/* ---------- job form schema ---------- */
+const yesno=[['no','No'],['yes','Yes']];
+const CUST={t:'Homeowner',f:[
+ {k:'trade',l:'Trade',t:'sel',o:()=>[['roofing','Roofing'],...tplList().map(t=>[t.id,t.name])],r:true},
+ {k:'name1',l:'Customer name(s)',t:'text',r:true,h:'Example: John & Sarah Miller'},
+ {k:'phone',l:'Phone',t:'text',r:true},{k:'email',l:'Email',t:'text',r:()=>!!db.settings.dsEnabled,h:'DocuSign sends the contract here'},
+ {k:'addr',l:'Street address',t:'text',r:true},{k:'cityLine',l:'City, state',t:'text',r:true},{k:'zip',l:'ZIP',t:'text'}]};
+const SECS=[CUST,
+{t:'Measurements',d:'Filled in automatically when you upload the FirstMate report. You can also type them in.',w:roofOn,f:[
+ {k:'sq',l:'Total squares (measured)',t:'num',r:roofOn},
+ {k:'waste',l:'Waste %',t:'num',r:roofOn,h:'Report suggestion, or 10% gable / 15% hip'},
+ {k:'pitch',l:'Pitch (rise per 12)',t:'num',r:roofOn,h:'7 means 7/12'},
+ {k:'ridge',l:'Ridges (LF)',t:'num'},{k:'hip',l:'Hips (LF)',t:'num'},{k:'valley',l:'Valleys (LF)',t:'num'},
+ {k:'eave',l:'Eaves (LF)',t:'num'},{k:'rake',l:'Rakes (LF)',t:'num'},{k:'step',l:'Step / wall flashing (LF)',t:'num'},
+ {k:'stories',l:'Stories',t:'num'},{k:'pipes',l:'Pipe penetrations',t:'num'},{k:'boxvents',l:'Existing box vents',t:'num'}]},
+{t:'Job type',f:[
+ {k:'type',l:'Retail or insurance',t:'sel',o:[['retail','Retail (cash)'],['insurance','Insurance']],r:true},
+ {k:'fin',l:'Financing',t:'sel',o:yesno},
+ {k:'lender',l:'Lender',t:'text',w:j=>j.fin==='yes',r:true},
+ {k:'carrier',l:'Insurance carrier',t:'text',w:isIns,r:true},
+ {k:'claim',l:'Claim #',t:'text',w:isIns,r:true},
+ {k:'rcv',l:'RCV (roof items only)',t:'num',w:isIns,r:true},
+ {k:'acv',l:'ACV',t:'num',w:isIns,r:true},
+ {k:'ded',l:'Deductible',t:'num',w:isIns,r:true},
+ {k:'supp',l:'Approved supplements',t:'num',w:isIns}]},
+{t:'Roof system',f:[
+ {k:'system',l:'System',t:'sel',o:Object.entries(SYS),r:true},
+ {k:'color',l:'Color',t:'text',w:roofOn,r:true},
+ {k:'metalPrice',l:'Metal roof price (straight price)',t:'num',w:j=>isMetal(j)&&!isIns(j),r:true},
+ {k:'metalLabor',l:'Standing seam labor per SQ',t:'num',w:j=>j.system==='standing',r:true},
+ {k:'layers',l:'Layers to tear off',t:'sel',o:[['0','0 (new deck)'],['1','1'],['2','2'],['3','3']],w:roofOn},
+ {k:'vent',l:'Ventilation',t:'sel',o:[['ridge','Ridge vent'],['box','Box vents'],['keep','Keep existing']],w:roofOn},
+ {k:'ridgeVentLF',l:'Ridge vent (LF)',t:'num',w:j=>roofOn(j)&&j.vent==='ridge',r:true},
+ {k:'iw',l:'Ice and water shield',t:'sel',o:[['valleys','Valleys only'],['valleys+eaves','Valleys + eaves']],w:roofOn},
+ {k:'boot1',l:'Pipe boots 1.5"-3" (count)',t:'num',w:roofOn},
+ {k:'boot2',l:'Pipe boots 4" (count)',t:'num',w:roofOn},
+ {k:'dripColor',l:'Drip edge color',t:'text',w:j=>roofOn(j)&&!isMetal(j)},
+ {k:'deckExp',l:'Decking boards expected',t:'num',w:roofOn,h:'Leave blank if TBD at tear-off'},
+ {k:'deckInc',l:'Include expected decking in the price',t:'chk',w:j=>roofOn(j)&&n(j.deckExp)>0},
+ {k:'showTiers',l:'Show Economy / Standard / Elite options on the estimate',t:'chk',w:j=>isShingle(j)&&!isIns(j)}]},
+{t:'Add-ons',d:'On insurance jobs, only fill these in for upgrades the insurance is not paying for.',f:[
+ {k:'ocPP',l:'Owens Corning Preferred Protection warranty',t:'chk',w:isShingle},
+ {k:'gutLF',l:'Seamless gutters (LF)',t:'num'},
+ {k:'gutSize',l:'Gutter size',t:'sel',o:[['5','5 inch'],['6','6 inch']],w:j=>n(j.gutLF)>0},
+ {k:'soffitLF',l:'Aluminum soffit (LF)',t:'num'},
+ {k:'soffitCost',l:'Soffit cost to you per LF',t:'num',w:j=>n(j.soffitLF)>0,r:true},
+ {k:'otherDesc',l:'Other item (description)',t:'text'},
+ {k:'otherPrice',l:'Other item price',t:'num',w:j=>!!(j.otherDesc||'').trim(),r:true},
+ {k:'otherCost',l:'Other item cost to you',t:'num',w:j=>!!(j.otherDesc||'').trim()}]},
+{t:'Order and costs',f:[
+ {k:'supplier',l:'Supplier',t:'sel',o:[['ABC Supply','ABC Supply'],['SRS (Roof Hub)','SRS (Roof Hub)'],['QXO','QXO']],w:roofOn},
+ {k:'drop',l:'Delivery',t:'sel',o:[['Rooftop','Rooftop drop'],['Ground','Ground drop']],w:roofOn},
+ {k:'delAddr',l:'Delivery address (if not the job)',t:'text',w:roofOn},
+ {k:'delDate',l:'Delivery date',t:'date',w:roofOn},
+ {k:'matMode',l:'Material cost from',t:'sel',o:[['perSQ','My cost per square'],['quote','Supplier quote total']],w:roofOn},
+ {k:'matPerSQ',l:'Material cost per square',t:'num',w:j=>roofOn(j)&&j.matMode!=='quote',r:true},
+ {k:'matQuote',l:'Supplier quote total',t:'num',w:j=>roofOn(j)&&j.matMode==='quote',r:true},
+ {k:'quoteTaxed',l:'Quote already includes sales tax',t:'chk',w:j=>roofOn(j)&&j.matMode==='quote'},
+ {k:'taxRate',l:'Sales tax rate on materials (%)',t:'num',w:roofOn,h:'Leave blank to use the default in Settings. Check the job city.'},
+ {k:'disposal',l:'Disposal / dumpster',t:'num',r:true},
+ {k:'permit',l:'Permit',t:'num',r:true,h:'Enter 0 if none'}]},
+{t:'Production',f:[
+ {k:'startDate',l:'Planned start date',t:'date'},
+ {k:'crew',l:'Crew / crew lead',t:'text'},
+ {k:'crewPayOnWO',l:'Show crew pay on the work order',t:'chk'},
+ {k:'crewNotes',l:'Crew notes (access, pets, landscaping, dish, etc.)',t:'area'}]}
+];
+const secByTitle=t=>SECS.find(s=>s.t===t);
+function secsFor(j){
+  if(!isTpl(j))return SECS;
+  const t=tplOf(j);
+  return[CUST,
+   {t:(t?t.name:'Trade')+' measurements',d:t?'Measure on site, then type them in.':'This template was deleted. Pick another trade.',f:(t?.meas||[]).map(m=>({k:'m_'+m.k,l:m.l+(m.u?` (${m.u})`:''),t:'num',r:!!m.req}))},
+   {t:'Selections',f:[{k:'product',l:'Product / brand',t:'text'},{k:'color',l:'Color / style',t:'text'},
+     {k:'otherDesc',l:'Extra item (description)',t:'text'},{k:'otherPrice',l:'Extra item price',t:'num',w:j=>!!(j.otherDesc||'').trim(),r:true},{k:'otherCost',l:'Extra item cost to you',t:'num',w:j=>!!(j.otherDesc||'').trim()}]},
+   secByTitle('Job type'),
+   {t:'Order and costs',f:[
+     {k:'supplier',l:'Supplier',t:'sel',o:[['ABC Supply','ABC Supply'],['SRS (Roof Hub)','SRS (Roof Hub)'],['QXO','QXO'],['Other','Other']]},
+     {k:'delDate',l:'Delivery date',t:'date'},
+     {k:'taxRate',l:'Sales tax rate on materials (%)',t:'num',h:'Leave blank to use the default in Settings.'},
+     {k:'disposal',l:'Disposal / dumpster',t:'num',r:true},{k:'permit',l:'Permit',t:'num',r:true,h:'Enter 0 if none'}]},
+   secByTitle('Production')];
+}
+const allF=j=>secsFor(j).flatMap(s=>s.f.map(f=>({...f,sw:s.w})));
+const shown=(f,j)=>(!f.sw||f.sw(j))&&(!f.w||f.w(j));
+const isReq=(f,j)=>shown(f,j)&&(typeof f.r==='function'?f.r(j):!!f.r);
+const missing=j=>allF(j).filter(f=>isReq(f,j)&&String(j[f.k]??'').trim()==='').map(f=>f.l);
+const MEASK=['sq','waste','pitch'];
+const measDone=j=>isTpl(j)?!!tplOf(j)&&tplOf(j).meas.filter(m=>m.req).every(m=>String(j['m_'+m.k]??'').trim()!==''):(j.system==='none'||MEASK.every(k=>String(j[k]??'').trim()!==''));
+const custDone=j=>['name1','phone','addr','cityLine'].every(k=>String(j[k]??'').trim()!=='');
+
+function fld(f,j){
+  const id='f_'+f.k,v=j[f.k]??'';let c;
+  if(f.t==='sel')c=`<select id="${id}">${(typeof f.o==='function'?f.o():f.o).map(([a,b])=>`<option value="${esc(a)}"${String(v)===a?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  else if(f.t==='chk')c=`<input type="checkbox" id="${id}"${v?' checked':''}>`;
+  else if(f.t==='area')c=`<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
+  else c=`<input id="${id}" type="${f.t==='num'?'number':f.t==='date'?'date':'text'}"${f.t==='num'?' inputmode="decimal" step="any"':''} value="${esc(v)}">`;
+  return `<label class="fl${f.t==='chk'?' ck':''}${f.t==='area'?' wide':''}" data-k="${f.k}"><span>${esc(f.l)}</span>${c}${f.h?`<small>${esc(f.h)}</small>`:''}</label>`;
+}
+function renderForm(){
+  const j=cur();if(!j)return;
+  $('#jobForm').innerHTML=secsFor(j).map((s,i)=>`<fieldset data-s="${i}"><legend>${esc(s.t)}</legend>${s.d?`<p class="fd">${esc(s.d)}</p>`:''}<div class="grid">${s.f.map(f=>fld(f,j)).join('')}</div></fieldset>`).join('');
+  updVis();
+}
+function updVis(){
+  const j=cur();if(!j)return;
+  secsFor(j).forEach((s,i)=>{const fs=document.querySelector(`fieldset[data-s="${i}"]`);if(fs)fs.hidden=s.w?!s.w(j):false});
+  allF(j).forEach(f=>{const el=document.querySelector(`[data-k="${f.k}"]`);if(!el)return;el.hidden=!(!f.w||f.w(j));el.classList.toggle('rq',isReq(f,j))});
+  $('#jobTitle').textContent=j.name1?j.name1:'New job';
+  $('#jobSub').textContent=`${jobNo(j)} · ${[j.addr,j.cityLine].filter(Boolean).join(', ')}`;
+  $('#reFlash').hidden=!j.reapprove;
+}
+
+/* ---------- math ---------- */
+function calcTpl(j){
+  const s=db.settings,t=tplOf(j),ins=isIns(j),vars=tplVars(j,t);
+  const lines=(t?.lines||[]).map(l=>{const q=ev(l.q,vars);return{...l,qty:q,price:q*n(l.p),cost:q*n(l.c)}}).filter(l=>l.qty>0);
+  const oth=(j.otherDesc||'').trim()?n(j.otherPrice):0,othC=(j.otherDesc||'').trim()?n(j.otherCost):0;
+  const linesTotal=lines.reduce((a,l)=>a+l.price,0)+oth;
+  const total=ins?n(j.rcv)+n(j.supp)+oth:linesTotal;
+  const mat=lines.filter(l=>l.mat).reduce((a,l)=>a+l.cost,0),lab=lines.filter(l=>!l.mat).reduce((a,l)=>a+l.cost,0);
+  const taxRate=String(j.taxRate??'').trim()!==''?n(j.taxRate):n(s.taxRate),tax=mat*taxRate/100;
+  const disp=n(j.disposal),perm=n(j.permit);
+  const costs=[['Materials',mat],[`Sales tax on materials (${taxRate}%)`,tax],['Labor / installed items',lab],['Extra item',othC],['Disposal',disp],['Permit',perm]].filter(x=>x[1]);
+  const cost=costs.reduce((a,b)=>a+b[1],0),profit=total-cost,margin=total?profit/total:0,tgt=n(s.target)/100,need=tgt<1?cost/(1-tgt):0;
+  const ohPct=n(s.overhead)/100,oh=total*ohPct,net=profit-oh,netM=total?net/total:0,dep=total*n(s.deposit)/100;
+  const priceRows=ins?[['Insurance RCV + supplements',n(j.rcv)+n(j.supp)]]:lines.filter(l=>l.price).map(l=>[`${l.l} (${l.qty} ${l.u})`,l.price]);
+  if(oth)priceRows.push([j.otherDesc,oth]);
+  const zero=ins||linesTotal>0?[]:lines.filter(l=>l.est&&!l.mat).map(l=>l.l);
+  return{tpl:t,lines,none:true,metal:false,ins,total,upgrades:ins?oth:0,oth,priceRows,zero,mat,tax,taxRate,costs,cost,profit,margin,tgt,need,ohPct,oh,net,netM,dep,bal:total-dep,
+    ded:n(j.ded),acv:n(j.acv),rcv:n(j.rcv),supp:n(j.supp),firstCheck:n(j.acv)-n(j.ded),atDone:total-n(j.acv),crew:lab,msq:0,osq:0};
+}
+function calc(j){
+  if(isTpl(j))return calcTpl(j);
+  const s=db.settings,sys=j.system,none=sys==='none',metal=isMetal(j),ins=isIns(j);
+  const msq=none?0:n(j.sq),w=n(j.waste)/100,osq=none?0:cl(msq*(1+w)*3)/3,steep=n(j.pitch)>8;
+  const rateOf=t=>({economy:n(s.eco),standard:n(s.std),elite:n(s.eli)}[t]||0)+(steep?n(s.steepAdd):0);
+  const psq=s.priceOnWaste?osq:msq;
+  const roofRetail=none?0:metal?n(j.metalPrice):psq*rateOf(sys);
+  const deckN=n(j.deckExp),deck=j.deckInc?deckN*n(s.deckPrice):0;
+  const gut=n(j.gutLF)*(none?n(s.gutterOnlyPrice):n(s.gutterPrice));
+  const sof=n(j.soffitLF)*n(s.soffitPrice),oth=(j.otherDesc||'').trim()?n(j.otherPrice):0;
+  const ocpp=j.ocPP&&isShingle(j)?psq*n(s.ocPPPrice):0,ocppC=j.ocPP&&isShingle(j)?psq*n(s.ocPPCost):0;
+  const upgrades=deck+gut+sof+oth+ocpp;
+  const roofPrice=ins?n(j.rcv)+n(j.supp):roofRetail;
+  const total=roofPrice+upgrades;
+  const tiers=['economy','standard','elite'].map(t=>({t,total:psq*rateOf(t)+upgrades}));
+  const csq=s.crewOnWaste?osq:msq;
+  const crew=none?0:metal?csq*(sys==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):csq*(n(s.crewRate)+(steep?n(s.crewSteep):0));
+  const mat=none?0:j.matMode==='quote'?n(j.matQuote):n(j.matPerSQ)*osq;
+  const gutC=n(j.gutLF)*n(s.gutterCost),sofC=n(j.soffitLF)*n(j.soffitCost),deckC=j.deckInc?deckN*n(s.deckCost):0,othC=(j.otherDesc||'').trim()?n(j.otherCost):0;
+  const disp=n(j.disposal),perm=n(j.permit);
+  const taxRate=String(j.taxRate??'').trim()!==''?n(j.taxRate):n(s.taxRate);
+  const taxBase=(j.matMode==='quote'&&j.quoteTaxed?0:mat)+deckC;
+  const tax=taxBase*taxRate/100;
+  const costs=[['Materials',mat],[`Sales tax on materials (${taxRate}%)`,tax],['Crew labor',crew],['Gutters (installed)',gutC],['Soffit',sofC],['Decking',deckC],['Other item',othC],['OC Preferred Protection',ocppC],['Disposal',disp],['Permit',perm]].filter(x=>x[1]);
+  const cost=costs.reduce((a,b)=>a+b[1],0),profit=total-cost,margin=total?profit/total:0,tgt=n(s.target)/100,need=tgt<1?cost/(1-tgt):0;
+  const ohPct=n(s.overhead)/100,oh=total*ohPct,net=profit-oh,netM=total?net/total:0;
+  const dep=total*n(s.deposit)/100;
+  const priceRows=[];
+  if(!none)priceRows.push([ins?'Insurance RCV + supplements':SYS[sys],roofPrice]);
+  if(deck)priceRows.push([`Decking (${deckN} boards)`,deck]);if(gut)priceRows.push([`Gutters (${n(j.gutLF)} LF)`,gut]);
+  if(sof)priceRows.push([`Soffit (${n(j.soffitLF)} LF)`,sof]);if(ocpp)priceRows.push(['OC Preferred Protection warranty',ocpp]);if(oth)priceRows.push([j.otherDesc,oth]);
+  return{priceRows,zero:[],none,metal,ins,msq,osq,steep,psq,roofRetail,roofPrice,deck,gut,sof,oth,upgrades,total,tiers,crew,mat,tax,taxRate,costs,cost,profit,margin,tgt,need,ohPct,oh,net,netM,dep,bal:total-dep,
+    ded:n(j.ded),acv:n(j.acv),rcv:n(j.rcv),supp:n(j.supp),firstCheck:n(j.acv)-n(j.ded),atDone:total-n(j.acv)};
+}
+
+/* ---------- summary ---------- */
+function renderSummary(){
+  const j=cur(),el=$('#summary');if(!j){el.innerHTML='';return}
+  const m=missing(j),c=calc(j),s=db.settings;
+  if(m.length){el.innerHTML=`<h2>Before I build anything</h2><div class="miss">Answer these first:<ul>${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;return}
+  const r=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+  const ok=c.margin>=c.tgt-1e-9;
+  el.innerHTML=`<h2>Job summary</h2><p class="fine" style="margin:-6px 0 8px;color:var(--mut)">Internal only. Customers never see this.</p>
+  <div class="big">${money(c.total)}</div>
+  <div class="mg ${ok?'ok':'bad'}"><b>${(c.margin*100).toFixed(1)}% margin</b> · ${money(c.profit)} gross profit${ok?'':`<br>Under your ${s.target}% target. ${money(c.need)} would hit it.`}</div>
+  ${c.none?'':`<h3>Squares</h3><table>${r('Measured',c.msq.toFixed(2)+' SQ')}${r('Waste',n(j.waste)+'%')}${r('Order squares',c.osq.toFixed(2)+' SQ')}${r('Pitch',n(j.pitch)+'/12'+(c.steep?' (steep)':''))}${r('Priced on',(s.priceOnWaste?'order':'measured')+' squares')}</table>`}
+  <h3>Price</h3><table>
+   ${c.priceRows.map(x=>r(esc(x[0]),money(x[1]))).join('')}
+   <tr class="t"><td>Total</td><td>${money(c.total)}</td></tr></table>
+  ${c.zero.length?`<div class="mg bad">No price set in the ${esc(c.tpl?.name||'')} template for: ${c.zero.map(esc).join('; ')}. Set prices in Settings, Trade templates.</div>`:''}
+  <h3>Direct costs</h3><table>${c.costs.map(x=>r(x[0],money(x[1]))).join('')}<tr class="t"><td>Total direct costs</td><td>${money(c.cost)}</td></tr></table>
+  <h3>After overhead</h3><table>${r('Gross profit',money(c.profit))}${r(`Overhead (${(c.ohPct*100).toFixed(1)}% of price)`,money(c.oh))}<tr class="t"><td>Net profit (${(c.netM*100).toFixed(1)}%)</td><td>${money(c.net)}</td></tr></table>${c.ohPct?'':'<p class="fine" style="color:var(--mut)">Set your overhead % in Settings.</p>'}
+  <h3>Payments</h3><table>${payRows(j,c).map(x=>r(x[0],money(x[1]))).join('')}</table>
+  <div style="margin-top:16px">${j.approved?`<div class="mg ok" style="margin:0 0 10px">Approved. Documents are ready.</div><button class="o" style="width:100%" data-go="docs">Open documents</button>`:`<button class="o" style="width:100%" id="approve">Proofread. Approve and release the contract</button>`}</div>`;
+}
+function payRows(j,c){
+  if(c.ins)return[['Deductible (customer)',c.ded],['First insurance check (ACV less deductible)',c.firstCheck],['Due at delivery / start',c.acv],['Due at completion (depreciation, supplements, upgrades)',c.atDone]];
+  if(j.fin==='yes')return[['Financed through '+(j.lender||'lender'),c.total]];
+  return[[`Deposit at signing (${db.settings.deposit}%)`,c.dep],['Balance at completion',c.bal]];
+}
+
+/* ---------- jobs list ---------- */
+function renderJobs(){
+  const q=($('#jobSearch')?.value||'').toLowerCase().trim();
+  const js=[...db.jobs].filter(j=>!q||[j.name1,j.addr,j.cityLine,jobNo(j)].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
+  $('#board').innerHTML=STAGES.map(([k,lab])=>{const L=js.filter(j=>(j.stage||'lead')===k);
+    return `<div class="col"><h3>${lab}<span>${L.length}</span></h3>${L.map(j=>{const c=calc(j),m=missing(j).length;
+      return `<button class="jc${k==='lost'?' lost':''}" data-open="${j.id}"><b>${esc(j.name1||'(no name)')}</b><small>${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</small><small>${esc(isTpl(j)?tplOf(j)?.name||'Trade':'Roofing')} · ${isIns(j)?'Insurance':'Retail'}${j.sample?' · Sample':''}</small>${m||!c.total?'':`<div class="amt">${money(c.total)}</div>`}</button>`}).join('')}</div>`}).join('');
+}
+
+/* ---------- documents ---------- */
+function scope(j,c){
+  if(c.tpl){
+    const a=c.lines.filter(l=>l.est).map(l=>`${esc(l.l)} (${l.qty} ${esc(l.u)})`);
+    if(j.product||j.color)a.unshift(`Product: ${esc([j.product,j.color].filter(Boolean).join(', '))}`);
+    if((j.otherDesc||'').trim())a.push(esc(j.otherDesc));
+    a.push('Full cleanup of the work area');
+    return a;
+  }
+  const s=db.settings,a=[];
+  if(!c.none){
+    const lay=n(j.layers);
+    if(c.metal){
+      a.push(lay?`Remove ${lay} layer${lay>1?'s':''} of existing roofing down to the deck and haul away all debris`:'Prepare the roof deck for the new metal roof');
+      a.push(`Inspect decking and replace damaged decking as found (billed at ${money(s.deckPrice)} per board)`);
+      a.push(`Install ${s.premUnderlay} over the full roof deck`);
+      a.push(`Install ice and water shield in all valleys${iwE(j)?' and along the eaves':''}`);
+      a.push(`Install new ${j.system==='rpanel'?'R-panel':'standing seam'} metal roof panels, color: ${esc(j.color)}`);
+      a.push('Install matching metal trim, closures, and ridge cap');
+    }else{
+      a.push(lay?`Tear off ${lay} layer${lay>1?'s':''} of existing roofing down to the deck and haul away all debris`:'Prepare the roof deck for new roofing');
+      a.push(`Inspect decking and replace damaged decking as found (billed at ${money(s.deckPrice)} per board)`);
+      a.push(`Install ${j.system==='economy'?s.ecoUnderlay:s.premUnderlay} over the full roof deck`);
+      a.push(`Install ice and water shield in all valleys${iwE(j)?' and along the eaves':''}`);
+      a.push(`Install new drip edge at eaves and rakes${j.dripColor?`, color: ${esc(j.dripColor)}`:''}`);
+      a.push('Install starter strip at eaves and rakes');
+      a.push(`Install ${SHING[j.system]} shingles, color: ${esc(j.color)}`);
+      a.push('Install matching hip and ridge cap shingles');
+    }
+    if(j.vent==='ridge')a.push(`Install ${n(j.ridgeVentLF)} LF of ridge vent${n(j.boxvents)?' and remove and patch old box vents':''}`);
+    else if(j.vent==='box')a.push('Replace box vents');
+    else a.push('Reinstall existing ventilation');
+    const b=n(j.boot1)+n(j.boot2);
+    a.push(`${b?`Replace ${b} pipe boot${b>1?'s':''} and reseal all penetrations`:'Reseal all roof penetrations'}${n(j.step)?'; install new step flashing at walls':''}`);
+    a.push('Magnetic nail sweep and full cleanup of the property');
+  }
+  if(n(j.gutLF))a.push(`Install ${n(j.gutLF)} LF of ${j.gutSize||5}-inch seamless gutters with downspouts`);
+  if(n(j.soffitLF))a.push(`Install ${n(j.soffitLF)} LF of aluminum soffit`);
+  if((j.otherDesc||'').trim())a.push(esc(j.otherDesc));
+  if(j.deckInc&&n(j.deckExp))a.push(`Allowance: ${n(j.deckExp)} decking boards included in this price`);
+  return a;
+}
+function orderAuto(j,c){
+  const s=db.settings,L=[],add=(item,qty,unit)=>{if(qty>0)L.push({item,qty:String(qty),unit})};
+  if(c.tpl){c.lines.filter(l=>l.mat).forEach(l=>add(l.l+(j.color?`, ${j.color}`:''),l.qty,l.u));return L}
+  if(c.none)return L;
+  const o=c.osq,er=n(j.eave)+n(j.rake);
+  if(c.metal){
+    add(`${j.system==='rpanel'?'R-panel':'Standing seam'} metal panels, ${j.color||''} (lengths from takeoff)`,1,'lot');
+    add(`Metal trim, closures, and ridge cap, ${j.color||''}`,1,'lot');
+    add(s.premUnderlay,cl(o/10)+1,'rolls');
+  }else{
+    add(`${{economy:'Owens Corning Oakridge',standard:'Owens Corning TruDefinition Duration',elite:'Owens Corning TruDefinition Duration FLEX'}[j.system]} Algae Resistant, ${j.color||''} (3 bundles/SQ)`,Math.round(o*3),'bundles');
+    add('Owens Corning Starter Strip Plus, 105 LF/bundle',cl(er/105),'bundles');
+    add(`Owens Corning ProEdge${j.system==='elite'?' FLEX':''} Hip & Ridge, ${j.color||''} (33 LF/bundle)`,cl((n(j.ridge)+n(j.hip))/33),'bundles');
+    add(j.system==='economy'?s.ecoUnderlay:s.premUnderlay,cl(o/10)+1,'rolls');
+    add(`ACM galvanized drip edge 1.25"${j.dripColor?', '+j.dripColor:''}`,cl(er/10*1.1),'10 ft pieces');
+  }
+  add('RhinoRoof Granulated self-adhered ice & water, 2 SQ roll',cl((n(j.valley)+(iwE(j)?n(j.eave):0))/66),'rolls');
+  if(j.vent==='ridge')add('OC VentSure ridge vent (4 ft)',cl(n(j.ridgeVentLF)/4),'pieces');
+  if(j.vent==='box')add('Box vents',n(j.boxvents),'each');
+  add('IPS 4-in-1 aluminum pipe flashing',n(j.boot1)+n(j.boot2),'each');
+  add('ACM aluminum pre-bent step flashing 8"x8", 100/bundle',cl(n(j.step)*12/5/100),'bundles');
+  if(!c.metal)add('ABC coil nails 1-1/4" EG',cl(o/15),'boxes');
+  add('ABC plastic cap nails 1-1/4", 2,000/box',cl(o/15),'boxes');
+  add('Roof sealant',Math.max(2,cl(o/10)),'tubes');
+  add('Spray paint to match',1,'can');
+  add('OSB decking 7/16"',n(j.deckExp),'sheets');
+  return L;
+}
+const orderLines=(j,c)=>j.orderLines||orderAuto(j,c);
+
+function hdr(title,j,extra=''){const s=db.settings;return `<div class="dh"><div class="lg">EMPOWER<small>ROOFING &amp; RESTORATION</small></div><div class="dt"><b>${title}</b>${esc(jobNo(j))}<br>${fmtD(j.created)}${extra}</div></div>`}
+function parties(j,lab='Prepared for'){const s=db.settings;return `<div class="two"><div><b>${lab}</b><br>${esc(j.name1)}<br>${esc(j.addr)}<br>${esc(j.cityLine)} ${esc(j.zip||'')}<br>${esc(j.phone)}${j.email?'<br>'+esc(j.email):''}</div>
+<div><b>${esc(s.bizName)}</b><br>${esc(s.owner)}, Owner<br>${s.addr?esc(s.addr)+'<br>':''}${esc(s.phone)}<br>${esc(s.email)}<br>${esc(s.web)}</div></div>`}
+
+/* Customer-facing line items, in Empower's own words (from the JobNimbus Full Roof Replacement package). */
+const RI={
+ tear:['Tear-Off & Disposal','Remove all existing shingles, underlayment, and worn flashing down to the roof deck. Landscaping, AC units, and windows near the dumpster are protected with tarps and plywood. All debris hauled away and disposed of.'],
+ drip:['Drip Edge','New L-shaped metal edge installed at every eave and rake. At the eaves it directs water into the gutter instead of behind it, protecting fascia boards and decking edges from rot. At the rakes it stops wind-driven rain from blowing under the roof edge. Required on new shingle roofs by the residential building code most area cities use. Color matched to your trim or gutters.'],
+ starter:['Starter Strip','Dedicated Owens Corning starter shingle installed along all eaves and rakes, with a factory sealant line at the edge. Seals the first course of shingles down so wind cannot get under the roof edge, where blow-offs start. We never use cut or flipped shingles as a starter; a real starter strip is required for the full Owens Corning wind warranty.'],
+ ulEco:['Synthetic Underlayment','Quality synthetic underlayment installed over the entire roof deck under the shingles. The second line of defense: if a shingle blows off or wind drives rain sideways, underlayment keeps water out of the attic. Unlike old felt paper it does not absorb water, wrinkle, or rot.'],
+ ulPrem:['RhinoRoof U20 Premium Underlayment','RhinoRoof U20 heavy-duty coated woven synthetic underlayment, sold by Owens Corning, installed over the entire roof deck. Rated about 25 times stronger than 15 lb felt, with a textured walking surface and non-slip backing. Sheds water instead of soaking it in, protecting decking from moisture, mold, and rot. Rated -40F to 240F. 42-inch-wide rolls mean fewer seams. 20-year limited manufacturer warranty.'],
+ iw:['Ice & Water Shield','Self-adhering rubberized membrane that bonds to the roof deck and seals around every nail driven through it. Installed in all valleys, around pipes, chimneys, skylights, and vents, and along walls, where leaks start most often. Regular underlayment resists water; ice & water shield seals it out even when water sits on it.'],
+ iwE:' Your roof also gets a 3-foot strip along the eaves to stop ice-dam leaks: melting snow refreezes at the cold roof edge and backs water up under the shingles.',
+ flash:['Flashing (Step, Counter, Headwall, Chimney)','New metal flashing wherever the roof meets a wall, chimney, or other surface. Step flashing is woven in with each course of shingles along walls; counter flashing covers it and seals to the wall or chimney; headwall flashing where a slope dies into a wall; chimney flashing on all sides, with a cricket behind wide chimneys when needed. Old metal that is rusted, bent, or held only by caulk is replaced. Reused flashing is the number one cause of leaks on new roofs.'],
+ boots:['Pipe Boots (Plumbing Vent Flashing)','Every pipe boot on the roof is replaced. These collars seal around plumbing vent pipes. Basic rubber boots crack in the sun, often in 8-12 years, and are one of the most common roof leaks.'],
+ vent:['Roof Ventilation (Balanced Intake & Exhaust)','Your attic has to breathe: cool air comes in low through soffit vents and hot, moist air exits high. Without it, summer heat bakes shingles from below and winter moisture rots decking. Ridge vent (a continuous vent under the ridge cap) is our first choice for best airflow; box vents are used where a ridge vent will not fit. We never mix exhaust types on one attic, and we size intake and exhaust to your attic so the system is balanced, as manufacturers require for warranty.'],
+ ridge:['Hip & Ridge Cap: ProEdge','Owens Corning ProEdge pre-formed hip and ridge cap shingles installed on all peaks (ridges) and sloped corners (hips), the highest and most wind-exposed seams on the roof. Thicker and fuller-looking than cut 3-tab caps, and pre-formed so they will not crack when folded over the ridge.'],
+ ridgeFlex:['Hip & Ridge Cap: ProEdge FLEX (Class 4)','Owens Corning ProEdge FLEX hip and ridge cap, made with the same SBS rubberized asphalt as Duration FLEX. Installed on all ridges and hips so the entire roof carries the Class 4 impact rating, not just the field shingles. Required by Owens Corning to complete a UL 2218 Class 4 roof system.'],
+ clean:['Cleanup & Magnetic Nail Sweep','All debris and the dumpster removed. Gutters cleared of shingle debris. Magnetic sweeper run over the yard, driveway, and landscape beds to pick up nails. Final walkthrough with you and completion photos before final payment.'],
+ permit:['Permit & Scheduling','Empower pulls any required city roofing permit, confirms your install date, and confirms shingle and drip edge colors with you before materials are delivered.'],
+ warr:['Empower 4-Year Workmanship Warranty','Empower covers verified installation defects for 4 years from substantial completion, such as a leak caused by how something was installed or shingles lifting from improper nailing. Does not cover manufacturer material defects (handled by Owens Corning), storm or weather damage, structural or pre-existing issues, lack of maintenance, or damage by others. Owens Corning manufacturer warranty is registered by Empower after completion.'],
+ deck:['Decking Replacement (per 4x8 board)','Only if needed. After tear-off we inspect every board of roof decking. Soft, rotted, or delaminated boards are photographed, shown to you, and replaced with new 7/16 inch OSB so nails hold and the roof lays flat. Shingles nailed into bad wood will not hold in wind and void the manufacturer warranty. Billed per board actually replaced.'],
+ gut:['Seamless Gutters & Downspouts','New seamless aluminum gutters, formed on site to the exact length of each run so there are no seams along the way to leak. Includes downspouts, placed to carry water away from your foundation, siding, and landscaping. Replacing gutters with the roof means the new drip edge and gutters fit together the first time. Color matched to your trim.'],
+ sof:['Vented Aluminum Soffit','New vented aluminum soffit panels installed on the underside of your roof overhangs. Soffit is the intake half of your attic ventilation: cool air comes in here and pushes hot, moist air out the ridge vent. Aluminum will not rot, warp, or need paint, and it seals out birds, squirrels, and wasps. Color matched to your trim.'],
+ ocpp:['Owens Corning Preferred Protection Warranty','As an Owens Corning Preferred Contractor, Empower registers your roof for the Owens Corning Preferred Protection Roofing System Limited Warranty: up to 50 years of non-prorated coverage on materials and the labor to repair or replace them, including tear-off and disposal, plus 10 years of Owens Corning-backed workmanship coverage on top of Empower\'s own 4-year warranty. Transferable once if you sell your home. Requires qualifying Owens Corning components and registration within 60 days of installation, which we handle.']
+};
+function roofItems(j,c){
+  const L=[],add=(k,extra='',note='Included')=>{const[t,d]=RI[k];L.push({t,d:d+extra,note})};
+  const sh=isShingle(j);
+  if(n(j.layers))add('tear');
+  if(c.metal)L.push({t:j.system==='rpanel'?'R-Panel Metal Roof':'Standing Seam Metal Roof',d:`New ${j.system==='rpanel'?'R-panel':'standing seam'} metal panels in ${j.color||'your chosen color'}, with matching trim, closures, and ridge cap.`,note:'Included'});
+  if(sh){add('drip');add('starter')}
+  add(j.system==='economy'?'ulEco':'ulPrem');
+  add('iw',iwE(j)?RI.iwE:'');
+  add('flash');add('boots');if(j.vent!=='keep')add('vent');
+  if(sh)add(j.system==='elite'?'ridgeFlex':'ridge');
+  add('clean');add('permit');add('warr');
+  add('deck','',j.deckInc&&n(j.deckExp)?`${n(j.deckExp)} boards included`:`${money(db.settings.deckPrice)} per board, only if needed`);
+  return L;
+}
+function upgradeItems(j,c){
+  const L=[];
+  if(n(j.gutLF))L.push({t:RI.gut[0],d:RI.gut[1],note:`${n(j.gutLF)} LF`});
+  if(n(j.soffitLF))L.push({t:RI.sof[0],d:RI.sof[1],note:`${n(j.soffitLF)} LF`});
+  if(j.ocPP&&isShingle(j))L.push({t:RI.ocpp[0],d:RI.ocpp[1],note:'Selected'});
+  if((j.otherDesc||'').trim())L.push({t:j.otherDesc,d:'',note:'Selected'});
+  return L;
+}
+const itemTable=L=>`<table class="items">${L.map(x=>`<tr><td><b>${esc(x.t)}</b>${x.d?`<div class="idesc">${esc(x.d)}</div>`:''}</td><td class="n" style="white-space:nowrap;vertical-align:top">${esc(x.note)}</td></tr>`).join('')}</table>`;
+
+function docEstimate(j,c){
+  const s=db.settings;
+  let price;
+  if(c.ins){
+    price=`<h4>Insurance summary</h4><table><tr><td>Insurance-approved roof scope (RCV)</td><td class="n">${money(c.rcv)}</td></tr>${c.supp?`<tr><td>Approved supplements</td><td class="n">${money(c.supp)}</td></tr>`:''}${c.upgrades?`<tr><td>Upgrades you chose (not covered by insurance)</td><td class="n">${money(c.upgrades)}</td></tr>`:''}</table>
+    <div class="tot"><span>Project total</span><b>${money(c.total)}</b></div>
+    <p><b>Your out-of-pocket cost:</b> your ${money(c.ded)} deductible${c.upgrades?` plus ${money(c.upgrades)} in upgrades`:''}. Your insurance company pays the rest. You are responsible for your deductible, and Empower does not pay, waive, or discount deductibles.</p>`;
+  }else if(j.showTiers&&isShingle(j)){
+    price=`<h4>Your options</h4><table><tr><th>Option</th><th>Shingle</th><th class="n">Total</th></tr>${c.tiers.map(t=>`<tr${t.t===j.system?' style="background:#fff4ec;font-weight:700"':''}><td>${({economy:'Economy',standard:'Standard',elite:'Elite'})[t.t]}</td><td>${SHING[t.t]}</td><td class="n">${money(t.total)}</td></tr>`).join('')}</table>
+    <div class="tot"><span>Recommended: ${({economy:'Economy',standard:'Standard',elite:'Elite'})[j.system]}</span><b>${money(c.total)}</b></div>`;
+  }else price=`<div class="tot"><span>Project total</span><b>${money(c.total)}</b></div>`;
+  const pay=c.ins?`Your deductible and the first insurance check are due when materials are delivered or work begins. The depreciation check, any approved supplements, and any upgrades are due when the work is complete.`
+   :j.fin==='yes'?`This project is being financed through ${esc(j.lender)}. Payment of the financed amount follows your lender agreement.`
+   :`${s.deposit}% deposit (${money(c.dep)}) when you sign, and the balance (${money(c.bal)}) when the work is complete.`;
+  return `<div class="paper">${hdr('ESTIMATE',j,`<br>Valid until ${fmtD(addDays(j.created,n(s.validDays)))}`)}${parties(j)}
+  ${c.none||c.tpl?'':`<h4>Your roofing system</h4><p>${c.metal?`${j.system==='rpanel'?'R-panel':'Standing seam'} metal roof in ${esc(j.color)}.`:`${SHING[j.system]} shingles in ${esc(j.color)}, installed by an Owens Corning Preferred Contractor.`}</p>`}
+  ${c.tpl||c.none?`<h4>Scope of work</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>`:`<h4>${c.metal?'Your metal roof system':'Your roof system: everything included'}</h4>${itemTable(roofItems(j,c))}${upgradeItems(j,c).length?`<h4>Upgrades you chose</h4>${itemTable(upgradeItems(j,c))}`:''}`}
+  ${price}
+  <p class="fine">Colors are confirmed with you before materials are ordered. Decking replacement, if needed, is billed per board as listed and shown to you with photos.</p>
+  <h4>Payment</h4><p>${pay}</p>
+  <h4>Warranty</h4><p>Every Empower roof comes with our ${s.warrantyYears}-year workmanship warranty${c.none||c.metal?'':', plus the Owens Corning manufacturer warranty on your shingles'}. If something we installed isn't right, we come back and fix it.</p>
+  <p class="fine">Questions? Call or text ${esc(s.owner.split(' ')[0])} at ${esc(s.phone)}. This estimate is valid for ${s.validDays} days. Damaged decking found after tear-off is billed at ${money(s.deckPrice)} per board${j.deckInc&&n(j.deckExp)?' beyond the boards already included':''}.</p></div>`;
+}
+
+function docOrder(j,c){
+  const s=db.settings;
+  return `<div class="paper">${hdr('MATERIAL ORDER',j)}
+  <div class="two"><div><b>Supplier:</b> ${esc(j.supplier==='ABC Supply'&&s.abcBranch?s.abcBranch:j.supplier||'')}<br><b>Account:</b> ${esc(s.bizName)}${j.supplier==='ABC Supply'&&s.abcAccount?' #'+esc(s.abcAccount):''}<br><b>Ordered by:</b> ${esc(s.owner)}, ${esc(s.phone)}</div>
+  <div><b>Job:</b> ${esc((j.name1||'').split(/\s+/).pop())} (${esc(jobNo(j))})<br><b>Deliver to:</b> ${esc(j.delAddr||[j.addr,j.cityLine,j.zip].filter(Boolean).join(', '))}<br><b>Delivery date:</b> ${j.delDate?fmtD(j.delDate):'TBD'}<br><b>Drop:</b> ${esc(j.drop||'')}</div></div>
+  <table><tr><th>#</th><th>Item</th><th class="n">Qty</th><th>Unit</th></tr>${orderLines(j,c).map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.item)}</td><td class="n">${esc(l.qty)}</td><td>${esc(l.unit)}</td></tr>`).join('')}</table>
+  <p class="fine" style="margin-top:14px">Please call ${esc(s.phone)} before delivery with any substitutions or backorders.</p></div>`;
+}
+
+function docWO(j,c){
+  const s=db.settings,spec=c.tpl?[['Trade',c.tpl.name],['Product',j.product],['Color / style',j.color],...c.tpl.meas.map(m=>[m.l,j['m_'+m.k]?`${j['m_'+m.k]} ${m.u||''}`:''])].filter(x=>String(x[1]??'').trim()):[['System',SYS[j.system]],['Color',j.color],['Measured / order squares',c.none?'':`${c.msq.toFixed(2)} / ${c.osq.toFixed(2)} SQ`],['Pitch',c.none?'':n(j.pitch)+'/12'+(c.steep?' (steep)':'')],['Stories',j.stories],['Layers to tear off',c.none?'':j.layers],['Ventilation',c.none?'':({ridge:`Ridge vent, ${n(j.ridgeVentLF)} LF`,box:'Box vents',keep:'Keep existing'})[j.vent]],['Ice and water',c.none?'':(iwE(j)?'Valleys + eaves':'Valleys only')],['Drip edge color',j.dripColor],['Pipe boots',c.none?'':`${n(j.boot1)} small, ${n(j.boot2)} 4"`],['Step flashing',n(j.step)?n(j.step)+' LF':''],['Gutters',n(j.gutLF)?`${n(j.gutLF)} LF, ${j.gutSize}"`:''],['Soffit',n(j.soffitLF)?n(j.soffitLF)+' LF':'']].filter(x=>x[1]!==undefined&&String(x[1]).trim()!=='');
+  const chk=c.tpl?['Before photos of the work area','Protect landscaping and anything near the work area','Install per manufacturer specs','Clean up and haul away all debris','After photos and final walkaround with the customer']:['Before photos of every slope and the property','Protect landscaping, AC units, and anything near the drip line','Tear off to the deck; photograph any bad decking. Boards replaced: ______','Underlayment and ice and water installed per manufacturer specs','All flashings, boots, and vents replaced or resealed','Magnet sweep yard, driveway, and flower beds','After photos and final walkaround with the customer'];
+  const pay=c.metal?(j.system==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):n(s.crewRate)+(c.steep?n(s.crewSteep):0);
+  return `<div class="paper">${hdr('WORK ORDER',j)}
+  <div class="two"><div><b>Customer:</b> ${esc(j.name1)}<br><b>Address:</b> ${esc([j.addr,j.cityLine,j.zip].filter(Boolean).join(', '))}<br><b>Phone:</b> ${esc(j.phone)}</div>
+  <div><b>Start date:</b> ${j.startDate?fmtD(j.startDate):'TBD'}<br><b>Crew:</b> ${esc(j.crew||'TBD')}<br><b>Materials:</b> ${esc(j.supplier||'')}${j.delDate?', '+fmtD(j.delDate):''}</div></div>
+  <h4>Specs</h4><table>${spec.map(x=>`<tr><td style="width:38%"><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td></tr>`).join('')}</table>
+  <h4>Scope</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>
+  ${j.crewNotes?`<h4>Notes</h4><p style="font-weight:600">${esc(j.crewNotes)}</p>`:''}
+  <h4>Materials on site</h4><table>${orderLines(j,c).map(l=>`<tr><td>${esc(l.item)}</td><td class="n">${esc(l.qty)} ${esc(l.unit)}</td></tr>`).join('')}</table>
+  ${j.crewPayOnWO&&!c.none?`<h4>Crew pay</h4><table><tr><td>${(s.crewOnWaste?c.osq:c.msq).toFixed(2)} SQ at ${money(pay)}/SQ</td><td class="n"><b>${money(c.crew)}</b></td></tr><tr><td colspan="2" class="fine">Decking and extra work only as approved by Empower.</td></tr></table>`:''}
+  <h4>Checklist</h4>${chk.map(x=>`<div style="margin:5px 0"><span class="cb"></span>${x}</div>`).join('')}
+  <div class="sig"><div>Crew lead signature / date</div><div>Empower approval / date</div></div></div>`;
+}
+
+function docContract(j,c,ds=false){
+  const s=db.settings,addr=s.addr?esc(s.addr):'';
+  const noAddr=!ds&&c.ins&&!s.addr?'<div class="warn np">Add your business mailing address in Settings. The Missouri cancellation form must include it.</div>':'';
+  const anc=t=>ds?`<span style="color:#ffffff;font-size:1px">${t}</span>`:'';
+  const priceTxt=c.ins
+   ?`The contract price is the insurance-approved replacement cost value (RCV) for the roof-related items on Customer's claim with ${esc(j.carrier)} (claim # ${esc(j.claim)}), currently ${money(c.rcv)}${c.supp?`, plus approved supplements of ${money(c.supp)}`:''}${c.upgrades?`, plus ${money(c.upgrades)} in upgrades Customer chose that insurance does not cover`:''}. Total contract price: <b>${money(c.total)}</b>. The price will be updated in writing if the insurer approves more supplements or Customer adds upgrades.`
+   :`The total contract price is <b>${money(c.total)}</b>.`;
+  const payTxt=c.ins
+   ?`Customer will pay their deductible (${money(c.ded)}) and the first insurance payment (ACV) when materials are delivered or work begins, a total of ${money(c.acv)}. The depreciation (recoverable depreciation) payment, any approved supplements, and any upgrades, currently ${money(c.atDone)}, are due when the work is complete. Customer agrees to sign over or pay to Empower all insurance payments issued for this work promptly, including checks made out jointly to Customer and a mortgage company.`
+   :j.fin==='yes'
+   ?`Customer is financing this project through ${esc(j.lender)}. The financed amount is paid according to Customer's agreement with the lender. Any amount not financed is due as follows: ${s.deposit}% at signing and the balance when the work is complete.`
+   :`A ${s.deposit}% deposit of <b>${money(c.dep)}</b> is due when this Agreement is signed. The remaining balance of <b>${money(c.bal)}</b> is due when the work is complete.`;
+  const cancelForm=`<div class="paper pb">${hdr('NOTICE OF CANCELLATION',j)}
+   <div class="notice">NOTICE OF CANCELLATION<br><br>If you are notified by your insurer that all or any part of the claim or contract is not a covered loss under the insurance policy, you may cancel the contract by mailing or delivering a signed and dated copy of this cancellation notice or any other written notice to ${esc(s.bizName)} at ${addr||'________________________________'} at any time prior to midnight on the fifth business day after you have received such notice from your insurer. If you cancel, any payments made by you under the contract, except for certain emergency work already performed by the contractor, will be returned to you within ten business days following receipt by the contractor of your cancellation notice.<br><br>I HEREBY CANCEL THIS TRANSACTION<br><br>Date: ____________________ &nbsp;&nbsp; Insured's signature: ______________________________</div>
+   <p class="fine">Agreement ${esc(jobNo(j))} · ${esc(j.name1)} · ${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</p></div>`;
+  let k=0;const sec=(t,b)=>`<h4>${++k}. ${t}</h4>${b}`;
+  return `<div class="paper">${noAddr}${hdr('ROOFING AGREEMENT',j)}${parties(j)}
+  ${sec('Parties and property',`<p>This Roofing Agreement ("Agreement") is between ${esc(s.bizName)} ("Empower") and ${esc(j.name1)} ("Customer") for work at ${esc([j.addr,j.cityLine,j.zip].filter(Boolean).join(', '))} (the "Property").</p>`)}
+  ${sec('Scope of work',`<p>Empower will complete the following:</p><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>`)}
+  ${sec('Contract price',`<p>${priceTxt}</p>`)}
+  ${sec('Payment terms',`<p>${payTxt}</p>`)}
+  ${c.tpl?sec('Hidden damage and changes',`<p>Some damage can't be seen until old materials are removed. If Empower finds rot or other hidden damage, Empower will show Customer and agree on the price in writing before fixing it. Any other change to the work or price must be agreed to in writing (a change order) before the work is done.</p>`):sec('Hidden damage and changes',`<p>Some damage can't be seen until the old roof is removed. Damaged decking found after tear-off will be replaced at ${money(s.deckPrice)} per board, and Empower will show Customer the damage before or after replacement. Any other change to the work or price must be agreed to in writing (a change order) before the work is done.</p>`)}
+  ${c.ins?sec('Insurance',`<p>Customer is responsible for paying their insurance deductible. Empower does not pay, waive, rebate, or discount any part of an insurance deductible. Empower does not represent Customer or negotiate Customer's insurance claim. Customer may cancel this Agreement as described in the notice below and on the attached Notice of Cancellation.</p>`):''}
+  ${sec('Schedule and site',`<p>Empower will schedule the work after the ${c.ins?'first payment':'deposit'} is received and materials are available. Weather and supplier delays can move the start date. Customer will provide access to the roof and driveway, move vehicles, and take down fragile items from walls and the attic area before work begins. Empower will protect landscaping where reasonably possible, run a magnetic nail sweep, and haul away all debris.</p>`)}
+  ${sec('Permits',`<p>Empower will pull any permits the city requires for this work.</p>`)}
+  ${sec('Warranty',`<p>Empower provides a ${s.warrantyYears}-year workmanship warranty starting at substantial completion. It covers verified defects in Empower's workmanship only. It does not cover manufacturer defects (covered by the manufacturer's warranty), storm or weather damage, structural or pre-existing conditions, lack of maintenance, or damage caused by others. The warranty takes effect once this Agreement is paid in full.</p>`)}
+  ${sec('Required Missouri notices',`<div class="notice">NOTICE TO OWNER: FAILURE OF THIS CONTRACTOR TO PAY THOSE PERSONS SUPPLYING MATERIAL OR SERVICES TO COMPLETE THIS CONTRACT CAN RESULT IN THE FILING OF A MECHANIC'S LIEN ON THE PROPERTY WHICH IS THE SUBJECT OF THIS CONTRACT PURSUANT TO CHAPTER 429, RSMO. TO AVOID THIS RESULT YOU MAY ASK THIS CONTRACTOR FOR "LIEN WAIVERS" FROM ALL PERSONS SUPPLYING MATERIAL OR SERVICES FOR THE WORK DESCRIBED IN THIS CONTRACT. FAILURE TO SECURE LIEN WAIVERS MAY RESULT IN YOUR PAYING FOR LABOR AND MATERIAL TWICE.</div>
+   ${c.ins?`<div class="notice">You may cancel this contract at any time before midnight on the fifth business day after you have received written notification from your insurer that all or any part of the claim or contract is not a covered loss under the insurance policy. See attached notice of cancellation form for an explanation of this right.</div>`:''}`)}
+  ${sec('Entire agreement',`<p>This Agreement, the estimate, and any signed change orders are the entire agreement between Customer and Empower. Missouri law applies.</p>`)}
+  <div class="sig">${ds?`<div>${anc('/sig1/')}Customer signature</div><div>${anc('/date1/')}Date signed</div>`:'<div>Customer signature / date</div><div>Customer signature / date</div>'}<div>Printed name(s): ${esc(j.name1)}</div><div>${esc(s.owner)}, Owner, ${esc(s.bizName)} / date</div></div></div>
+  ${c.ins?cancelForm+cancelForm:''}`;
+}
+
+let curDoc='estimate';
+function renderDocs(){
+  const j=cur();
+  $('#dtabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===curDoc));
+  if(!j){$('#docLock').hidden=false;$('#docLock').textContent='Open a job first.';$('#docArea').hidden=true;$('#preview').innerHTML='';return}
+  $('#docTitle').textContent='Documents: '+(j.name1||'New job');$('#docSub').textContent=jobNo(j);
+  const m=missing(j);
+  if(!custDone(j)||!measDone(j)){$('#docLock').hidden=false;$('#docLock').innerHTML='The documents build themselves as soon as the homeowner info and measurements are in.';$('#docLock').insertAdjacentHTML('beforeend',' <button class="g" data-go="job" style="margin-left:8px">Go to job</button>');$('#docArea').hidden=true;$('#preview').innerHTML='';return}
+  const draft=m.length||!j.approved;
+  $('#docLock').hidden=!draft;
+  if(draft){$('#docLock').innerHTML=`<b>Drafts.</b> ${m.length?'Still need: '+m.map(esc).join(', ')+'. ':''}Proofread these, then approve on the job page. Approving saves the final PDFs to the job automatically.`;$('#docLock').insertAdjacentHTML('beforeend',' <button class="g" data-go="job" style="margin-left:8px">Go to job</button>')}
+  $('#preview').classList.toggle('draft',!!draft);
+  $('#docArea').hidden=false;
+  $('#invTab').hidden=!j.invoice;if(curDoc==='invoice'&&!j.invoice)curDoc='estimate';
+  $('#dtabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===curDoc));
+  const c=calc(j),D={estimate:docEstimate,order:docOrder,wo:docWO,contract:docContract};if(j.invoice)D.invoice=docInvoice;
+  $('#preview').innerHTML=curDoc==='all'?Object.values(D).map(f=>f(j,c)).join(''):D[curDoc](j,c);
+  const ed=$('#orderEd');ed.hidden=curDoc!=='order';
+  if(curDoc==='order'){
+    const L=orderLines(j,c);
+    ed.innerHTML=`<h2>Edit the order</h2><p class="fd">Change quantities, rename items, or add lines. ${j.orderLines?'You have edited this order.':'These are the automatic quantities.'}</p>
+    <div class="scroll"><table class="l"><thead><tr><th>Item</th><th style="width:110px">Qty</th><th style="width:150px">Unit</th><th style="width:60px"></th></tr></thead><tbody>${L.map((l,i)=>`<tr><td><input data-ol="${i}" data-f="item" value="${esc(l.item)}" aria-label="Item"></td><td><input data-ol="${i}" data-f="qty" value="${esc(l.qty)}" aria-label="Quantity"></td><td><input data-ol="${i}" data-f="unit" value="${esc(l.unit)}" aria-label="Unit"></td><td><button class="g" data-olx="${i}" aria-label="Remove line">✕</button></td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="g" id="olAdd">+ Add line</button>${j.orderLines?'<button class="g" id="olReset">Reset to automatic</button>':''}</div>`;
+  }
+}
+
+/* ---------- pipeline & automation ---------- */
+const STAGES=[['lead','Lead'],['measuring','Measuring'],['proposal','Proposal'],['sent','Contract sent'],['sold','Sold'],['production','In production'],['complete','Complete'],['invoiced','Invoiced'],['paid','Paid'],['lost','Lost']];
+const SI=Object.fromEntries(STAGES.map((s,i)=>[s[0],i]));
+const FILEKINDS=[['doc','Document (made automatically)'],['contract','Signed contract'],['photo','Completion photos'],['wo','Signed work order'],['insurance','Insurance final scope / depreciation'],['measure','Measurement report'],['other','Other']];
+const hasFile=(j,k)=>(j.files||[]).some(f=>f.kind===k);
+const stamp=()=>({by:user?.email||'',at:new Date().toISOString()});
+function log(j,t){(j.log=j.log||[]).push({t,...stamp()})}
+function setStage(j,st,why){if(j.stage===st)return;j.stage=st;log(j,`Moved to ${STAGES[SI[st]][1]}${why?': '+why:''}`)}
+function invoiceNeeds(j){
+  const a=[[ 'Signed contract uploaded',hasFile(j,'contract')],['Completion photos uploaded',hasFile(j,'photo')],['Work order signed off by the crew',hasFile(j,'wo')||!!j.crewSignoff]];
+  if(isIns(j))a.push(['Insurance final scope / depreciation docs uploaded',hasFile(j,'insurance')]);
+  a.push(['Job approved (numbers locked)',!!j.approved]);
+  return a;
+}
+function paidTotal(j){return(j.payments||[]).reduce((a,p)=>a+n(p.amt),0)}
+/* Runs after every change: moves the job forward when the paperwork says it can. */
+function automate(j){
+  const before=j.stage;
+  if(j.stage==='lead'&&custDone(j)&&j.measOrdered)setStage(j,'measuring','report ordered');
+  if((j.stage==='lead'||j.stage==='measuring')&&custDone(j)&&measDone(j))setStage(j,'proposal','measurements in, documents built');
+  if(j.stage==='proposal'&&j.approved&&j.contractReleased)setStage(j,'sent','approved by '+(user?.email||'').split('@')[0]);
+  if(j.stage==='sent'&&hasFile(j,'contract'))setStage(j,'sold','signed contract received');
+  if(j.stage==='complete'&&invoiceNeeds(j).every(x=>x[1])){
+    if(!j.invoice){const c=calc(j);j.invoice={no:jobNo(j)+'-INV',date:todayISO(),total:c.total}}
+    setStage(j,'invoiced','all documents in, invoice created');
+  }
+  if(j.stage==='invoiced'&&j.invoice&&paidTotal(j)>=n(j.invoice.total)-0.005)setStage(j,'paid','paid in full');
+  return before!==j.stage;
+}
+
+function renderStageBar(j){
+  const i=SI[j.stage]??0;
+  $('#stageBar').innerHTML=STAGES.filter(s=>s[0]!=='lost'||j.stage==='lost').map((s,k)=>`<span class="${s[0]===j.stage?'now':k<i&&j.stage!=='lost'?'done':''}">${s[1]}</span>`).join('');
+}
+function renderFlow(){
+  const j=cur();if(!j)return;renderStageBar(j);
+  const el=$('#flow'),c=calc(j),m=missing(j);let h='';
+  const mv=`<div class="row" style="margin-top:12px;gap:8px"><label class="fl" style="flex-direction:row;align-items:center;gap:8px;font-size:13px">Move to <select id="moveStage" style="width:auto;min-height:36px;padding:4px 8px">${STAGES.map(s=>`<option value="${s[0]}"${s[0]===j.stage?' selected':''}>${s[1]}</option>`).join('')}</select></label>
+   <span style="flex:1"></span><button class="g" data-dup="${j.id}" style="min-height:36px;padding:6px 12px;font-size:14px">Copy job</button><button class="g" data-del="${j.id}" style="min-height:36px;padding:6px 12px;font-size:14px">Delete job</button></div>`;
+  switch(j.stage){
+    case'lead':
+      h=custDone(j)?`<h2>Next: order the measurement report</h2><p>One tap copies the address and opens FirstMate. When the report comes back, upload it here.</p>
+       <div class="row"><button class="o" id="orderFM">Order FirstMate report</button><button class="g" id="selfMeasure">I'll measure it myself</button></div>`
+       :`<h2>New lead</h2><p>Enter the homeowner's name, phone, and address below to get started.</p>`;break;
+    case'measuring':
+      h=`<h2>Waiting on measurements</h2><p>${j.measOrdered?'FirstMate report ordered '+new Date(j.measOrdered).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. ':''}Upload the report PDF and the numbers fill in. The estimate, contract, work order, and material order build themselves.</p>
+       ${isTpl(j)?'':`<div class="row"><button class="o" id="fmUploadBtn">Upload FirstMate PDF</button><input type="file" id="fmFile" accept="application/pdf" hidden></div>`}
+       <div id="fmRead"></div>`;break;
+    case'proposal':
+      h=`<h2>Proofread and approve</h2>${m.length?`<p>Choose the last details below: ${m.map(esc).join(', ')}.</p>`:`<p>Everything is built. Check the summary on the right, then approve. Approving locks the numbers and releases the contract.</p>`}
+       ${isTpl(j)?'':`<div class="row"><button class="g" id="fmUploadBtn">Upload a new FirstMate PDF</button><input type="file" id="fmFile" accept="application/pdf" hidden></div><div id="fmRead"></div>`}`;break;
+    case'sent':{
+      const d=j.docusign,st={sent:'Sent, not opened yet',opened:'Customer opened it',declined:'Customer declined',voided:'Envelope voided',completed:'Signed'}[d?.status]||d?.status;
+      h=`<h2>Contract released. Waiting on signature</h2>
+       ${j.dsSending?'<p>Sending through DocuSign…</p>':d?`<p>Sent through DocuSign to <b>${esc(d.to||'')}</b>${d.at?' on '+new Date(d.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}. Status: <b>${esc(st)}</b>. When it's signed, the signed copy lands in Files and the job moves to Sold.</p>`
+        :db.settings.dsEnabled?'<p>Ready to send through DocuSign.</p>':'<p>Open the contract, save it as a PDF, and send it from DocuSign. Upload the signed copy under Files and the job moves to Sold. Turn on automatic DocuSign sending in Settings once it\'s set up.</p>'}
+       ${j.dsError?`<div class="mg bad">${esc(j.dsError)}</div>`:''}
+       <div class="row">${db.settings.dsEnabled&&!j.dsSending?`<button class="o" id="dsSend">${d?'Send again through DocuSign':'Send through DocuSign'}</button>`:''}<button class="g" data-go="docs" data-doc="contract">Open contract</button><button class="g" data-up="contract">Upload signed contract</button></div>`;break;}
+    case'sold':
+      h=`<h2>Sold. Order materials and schedule</h2><p>The work order and material order are saved to Files automatically. Edit the order on the Documents page and the PDF updates itself.</p>
+       <div class="row"><button class="o" data-go="docs" data-doc="order">Material order</button><button class="g" data-go="docs" data-doc="wo">Work order</button>
+       <button class="g" id="matOrdered">${j.matOrdered?'Materials ordered ✓':'Mark materials ordered'}</button><button class="g" data-stage="production">Start production</button></div>`;break;
+    case'production':case'complete':{
+      const need=invoiceNeeds(j);
+      h=`<h2>${j.stage==='complete'?'Complete. Waiting on paperwork for the invoice':'In production'}</h2>
+       <p>The invoice builds itself once these are in:</p><ul class="chk">${need.map(x=>`<li class="${x[1]?'y':''}">${x[0]}</li>`).join('')}</ul>
+       <div class="row"><button class="g" data-up="photo">Upload completion photos</button>
+       ${j.crewSignoff?`<span class="pill ok">Crew sign-off: ${esc(j.crewSignoff.name)}</span>`:`<input id="crewName" placeholder="Crew lead name" style="max-width:200px"><button class="g" id="signoff">Crew signs off</button>`}
+       ${isIns(j)?'<button class="g" data-up="insurance">Upload insurance docs</button>':''}
+       ${j.stage==='production'?'<button class="o" data-stage="complete">Job complete</button>':''}</div>`;break;}
+    case'invoiced':case'paid':{
+      const paid=paidTotal(j),tot=n(j.invoice?.total);
+      h=`<h2>${j.stage==='paid'?'Paid in full':'Invoice '+esc(j.invoice?.no||'')}</h2>
+       <p>Invoice total ${money(tot)} · Paid ${money(paid)} · <b>Balance ${money(Math.max(0,tot-paid))}</b></p>
+       <table class="l" style="font-size:14px;margin-bottom:10px">${(j.payments||[]).map((p,i)=>`<tr><td>${fmtD(p.date)}</td><td>${esc(p.method)}</td><td style="text-align:right">${money(p.amt)}</td><td><button class="g" data-payx="${i}" style="min-height:32px;padding:4px 10px" aria-label="Remove payment">✕</button></td></tr>`).join('')}</table>
+       <div class="row"><input id="payAmt" type="number" inputmode="decimal" placeholder="Amount" style="max-width:130px"><input id="payDate" type="date" value="${todayISO()}" style="max-width:170px">
+       <select id="payMethod" style="max-width:190px"><option>Check</option><option>Insurance check</option><option>Card</option><option>ACH / transfer</option><option>Financing payout</option><option>Cash</option></select><button class="g" id="addPay">Record payment</button>
+       <button class="o" data-go="docs" data-doc="invoice">Open invoice</button></div>`;break;}
+    case'lost':h=`<h2>Lost</h2><p>This job is closed. Move it back to any stage to reopen it.</p>`;break;
+  }
+  el.innerHTML=h+mv;
+  renderFiles();
+}
+function renderFiles(){
+  const j=cur();if(!j)return;
+  $('#files').innerHTML=`<h2>Files</h2>
+   <div class="row" style="margin-bottom:10px"><select id="fileKind" style="max-width:280px">${FILEKINDS.map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('')}</select>
+   <button class="g" id="fileBtn">Upload</button><input type="file" id="fileIn" multiple hidden></div>
+   ${(j.files||[]).length?`<table class="l" style="font-size:14px">${j.files.map((f,i)=>`<tr><td><a href="#" data-fopen="${i}">${esc(f.name)}</a><br><span class="fine">${esc(FILEKINDS.find(k=>k[0]===f.kind)?.[1]||f.kind)} · ${esc((f.by||'').split('@')[0])}</span></td><td style="width:150px;white-space:nowrap;text-align:right"><button class="g" data-fshare="${i}" style="min-height:36px;padding:4px 12px;margin-right:6px">Share</button><button class="g" data-fdel="${i}" style="min-height:36px;padding:4px 10px" aria-label="Remove file">✕</button></td></tr>`).join('')}</table>`:'<p class="fine" style="color:var(--mut)">No files yet.</p>'}
+   ${(j.log||[]).length?`<h3 style="font-size:13px;color:var(--mut);margin:14px 0 4px">History</h3><div class="fine" style="color:var(--mut)">${j.log.slice(-8).reverse().map(l=>`${new Date(l.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${esc(l.t)}`).join('<br>')}</div>`:''}`;
+}
+async function uploadFiles(j,kind,files){
+  if(!sb){setSync('Not connected',1);return}
+  for(const f of files){
+    const path=`${j.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;
+    setSync('Uploading '+f.name+'…');
+    const r=await sb.storage.from('job-files').upload(path,f,{contentType:f.type||undefined});
+    if(r.error){setSync('Upload failed: '+r.error.message,1);continue}
+    (j.files=j.files||[]).push({kind,name:f.name,path,...stamp()});
+    log(j,`Uploaded ${FILEKINDS.find(k=>k[0]===kind)?.[1]||kind}: ${f.name}`);
+  }
+  changed(j);
+}
+function changed(j){j.updated=Date.now();automate(j);save(j);if(view==='job'){renderFlow();renderSummary();updVis()}autoDocs(j)}
+
+/* ---------- automatic PDFs: saved to the job's files at each stage ---------- */
+const DOCNAMES={estimate:'Estimate',contract:'Contract',wo:'Work Order',order:'Material Order',invoice:'Invoice'};
+let h2p=null;const docBusy=new Set();
+async function loadH2P(){
+  if(h2p)return h2p;
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  return h2p=window.html2pdf;
+}
+function docsWanted(j){
+  const w={};if(!j.approved||j.stage==='lost')return w;const v=String(j.approvedAt||0);
+  if(SI[j.stage]>=SI.sent){w.estimate=v;w.contract=v}
+  if(SI[j.stage]>=SI.sold){w.wo=v+'|'+(j.orderLines?JSON.stringify(j.orderLines).length:0)+'|'+(j.startDate||'')+(j.crew||'');w.order=w.wo}
+  if(j.invoice)w.invoice=j.invoice.no+'|'+paidTotal(j).toFixed(2);
+  return w;
+}
+async function makePdf(j,kind){
+  const lib=await loadH2P(),c=calc(j),f={estimate:docEstimate,contract:docContract,wo:docWO,order:docOrder,invoice:docInvoice}[kind];
+  const html=`<div id="pdfStage">${f(j,c)}</div>`;
+  return await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.93},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','avoid-all'],before:'.pb'}}).from(html,'string').outputPdf('blob');
+}
+async function autoDocs(j){
+  if(!sb||docBusy.has(j.id))return;
+  const want=docsWanted(j),made=j.docsMade||{},todo=Object.keys(want).filter(k=>made[k]?.v!==want[k]);
+  if(!todo.length)return;
+  docBusy.add(j.id);
+  try{
+    for(const k of todo){
+      setSync(`Saving ${DOCNAMES[k].toLowerCase()} PDF…`);
+      const blob=await makePdf(j,k),name=`${jobNo(j)} ${DOCNAMES[k]}.pdf`,path=`${j.id}/auto-${k}-${Date.now()}.pdf`;
+      const r=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});
+      if(r.error){setSync(`Couldn't save the ${DOCNAMES[k].toLowerCase()} PDF`,1);continue}
+      const old=made[k]?.path;
+      if(old){j.files=(j.files||[]).filter(f=>f.path!==old);sb.storage.from('job-files').remove([old]).catch(()=>{})}
+      (j.files=j.files||[]).push({kind:'doc',name,path,by:'Automatic',at:new Date().toISOString()});
+      (j.docsMade=j.docsMade||{})[k]={v:want[k],path};
+      log(j,`${DOCNAMES[k]} PDF ${old?'updated':'saved'} automatically`);
+      save(j);if(view==='job'&&cur()?.id===j.id)renderFiles();
+    }
+    setSync('All changes saved');
+  }catch(e){setSync("Couldn't make the PDFs. Check your connection.",1)}
+  finally{docBusy.delete(j.id)}
+  if(Object.keys(docsWanted(j)).some(k=>(j.docsMade||{})[k]?.v!==docsWanted(j)[k]))autoDocs(j);
+}
+
+/* FirstMate (or any measurement) PDF: read the text and pull out the roof numbers. */
+let pdfLib=null;
+async function loadPdfLib(){
+  if(pdfLib)return pdfLib;
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return pdfLib;
+}
+async function pdfText(file){
+  const lib=await loadPdfLib(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;let t='';
+  for(let p=1;p<=Math.min(doc.numPages,12);p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();t+=tc.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join('')+'\n'}
+  return t;
+}
+function parseMeasure(text){
+  const T=text.replace(/[ \t]+/g,' '),out={};
+  const num=s=>parseFloat(String(s).replace(/,/g,''));
+  const grab=(labels,unit='(?:ft|feet|lf|\')?')=>{const m=T.match(new RegExp('(?:'+labels+')\\s*[:\\-–]?\\s*(?:\\(\\d+\\)\\s*)?([\\d,]+(?:\\.\\d+)?)\\s*'+unit,'i'));return m?num(m[1]):null};
+  let a=T.match(/(?:total\s+(?:roof\s+)?squares|squares)\s*[:\-–]?\s*([\d,]+(?:\.\d+)?)/i);
+  if(a)out.sq=num(a[1]);
+  else{a=T.match(/(?:total\s+(?:roof\s+)?area|roof\s+area|total\s+area)\s*[:\-–]?\s*([\d,]+(?:\.\d+)?)\s*(sq\.?\s*ft|sqft|ft²|ft2|squares|sq)?/i);
+    if(a){const v=num(a[1]);out.sq=(a[2]&&/sq(?!\.?\s*ft)|squares/i.test(a[2])&&!/ft/i.test(a[2]))||v<200?v:Math.round(v/100*100)/100}}
+  a=T.match(/(?:predominant|primary|main)\s+pitch\s*[:\-–]?\s*(\d{1,2}(?:\.\d)?)\s*(?:\/|\s*in\s*)\s*12/i)||T.match(/(\d{1,2})\s*\/\s*12/);
+  if(a)out.pitch=num(a[1]);
+  const w=T.match(/(?:suggested|recommended)\s+waste[^\d%]{0,40}(\d{1,2})\s*%/i);if(w)out.waste=num(w[1]);
+  const set=(k,labels)=>{const v=grab(labels);if(v!=null&&!isNaN(v))out[k]=v};
+  set('ridge','ridges?(?!\\s*vent)');set('hip','hips?');set('valley','valleys?');set('rake','rakes?');
+  set('eave','eaves?|starter');set('step','step\\s+flashing');
+  const wall=grab('(?:wall|headwall)\\s+flashing');if(wall!=null&&!out.step)out.step=wall;
+  const pen=T.match(/(?:pipes?|penetrations?)\s*[:\-–]?\s*(\d{1,2})\b/i);if(pen)out.pipes=num(pen[1]);
+  return out;
+}
+const MLAB={sq:'Squares',pitch:'Pitch',waste:'Waste %',ridge:'Ridges',hip:'Hips',valley:'Valleys',rake:'Rakes',eave:'Eaves',step:'Step flashing',pipes:'Pipes'};
+async function handleFM(file){
+  const j=cur(),box=$('#fmRead');if(box)box.innerHTML='<div class="readout">Reading the report…</div>';
+  let got={};
+  try{got=parseMeasure(await pdfText(file))}catch(e){if(box)box.innerHTML='<div class="readout">I couldn\'t read that PDF. Type the numbers in below.</div>'}
+  Object.entries(got).forEach(([k,v])=>{j[k]=String(v)});
+  if(got.ridge&&!j.ridgeVentLF)j.ridgeVentLF=String(got.ridge);
+  if(got.pipes&&!j.boot1)j.boot1=String(got.pipes);
+  log(j,'Read measurements from '+file.name);
+  await uploadFiles(j,'measure',[file]);
+  renderForm();renderSummary();renderFlow();
+  const box2=$('#fmRead'),miss=Object.keys(MLAB).filter(k=>got[k]==null);
+  if(box2)box2.innerHTML=`<div class="readout"><b>Read from the report:</b> ${Object.entries(got).map(([k,v])=>`${MLAB[k]} ${v}`).join(' · ')||'nothing'}${miss.length?`<br><b>Couldn't find:</b> ${miss.map(k=>MLAB[k]).join(', ')}. Type those in below.`:''}<br>Double-check these against the report.</div>`;
+}
+
+function docInvoice(j,c){
+  const s=db.settings,inv=j.invoice||{no:jobNo(j)+'-INV',date:todayISO(),total:c.total},paid=paidTotal(j),bal=Math.max(0,n(inv.total)-paid);
+  return `<div class="paper">${hdr('INVOICE',j,`<br>${esc(inv.no)}`)}${parties(j,'Bill to')}
+  <h4>Work completed</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>
+  ${c.ins?`<table><tr><td>Insurance-approved scope (RCV)${c.supp?' and supplements':''}</td><td class="n">${money(c.rcv+c.supp)}</td></tr>${c.upgrades?`<tr><td>Upgrades</td><td class="n">${money(c.upgrades)}</td></tr>`:''}<tr><td>Claim</td><td class="n">${esc(j.carrier)} #${esc(j.claim)}</td></tr></table>`:''}
+  <table style="margin-top:10px"><tr><th>Date</th><th>Payment</th><th class="n">Amount</th></tr><tr><td>${fmtD(inv.date)}</td><td><b>Contract total</b></td><td class="n"><b>${money(inv.total)}</b></td></tr>
+  ${(j.payments||[]).map(p=>`<tr><td>${fmtD(p.date)}</td><td>${esc(p.method)} received</td><td class="n">−${money(p.amt)}</td></tr>`).join('')}</table>
+  <div class="tot"><span>Balance due</span><b>${money(bal)}</b></div>
+  <p>${bal>0?`Payment is due on receipt. Make checks payable to ${esc(s.bizName)}${s.addr?' and mail to '+esc(s.addr):''}.${c.ins?' If your insurance company sends the depreciation check to you, please sign it over to us.':''}`:'Paid in full. Thank you for choosing Empower.'}</p>
+  <p>Your ${s.warrantyYears}-year Empower workmanship warranty is active once the balance is paid.</p>
+  <p class="fine">Questions about this invoice? Call or text ${esc(s.phone)} or email ${esc(s.email)}.</p></div>`;
+}
+
+/* ---------- DocuSign ---------- */
+const DS_CSS=`body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#111}
+.paper{font-size:12.5px;line-height:1.45;padding:0}.paper+.paper{page-break-before:always}
+.dh{display:flex;justify-content:space-between;background:#111;color:#fff;padding:16px 18px 12px;border-bottom:6px solid #F26A21;margin-bottom:14px}
+.dh .lg{font-weight:800;font-size:22px}.dh .lg small{display:block;font-size:9px;letter-spacing:1.5px;color:#bbb}.dh .dt{text-align:right;font-size:11px;color:#ddd}.dh .dt b{display:block;font-size:18px;color:#fff}
+.two{display:flex;gap:24px;margin-bottom:12px}.two>div{flex:1}
+h4{font-size:12px;color:#d9560f;margin:14px 0 5px;border-bottom:1px solid #ddd;padding-bottom:3px}
+ul{margin:4px 0;padding-left:18px}.notice{font-weight:700;font-size:10.5pt;border:1.5px solid #111;padding:9px 11px;margin:9px 0}
+.sig{display:flex;flex-wrap:wrap;gap:28px;margin-top:26px}.sig>div{flex:1 1 40%;border-top:1px solid #111;padding-top:4px;font-size:11px;margin-top:40px}
+.fine{font-size:10.5px;color:#555}`;
+function contractForDS(j){const c=calc(j);return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${DS_CSS}</style></head><body>${docContract(j,c,true)}</body></html>`}
+async function sendDS(j){
+  if(!sb)return;
+  if(!j.email){j.dsError='Add the customer email, then send again.';return changed(j)}
+  j.dsSending=true;j.dsError='';renderFlow();setSync('Sending to DocuSign…');
+  try{
+    const{data,error}=await sb.functions.invoke('docusign',{body:{jobId:j.id,html:contractForDS(j),signerName:j.name1,signerEmail:j.email,subject:`Your Empower Roofing agreement (${jobNo(j)})`,
+      message:`Hi ${(j.name1||'').split(/\s+/)[0]}, here's your agreement with Empower Roofing & Restoration. Please review and sign when you're ready. Call or text ${db.settings.phone} with any questions.`}});
+    if(error){let msg=error.message;try{const b=await error.context?.json();if(b?.error)msg=b.error}catch(e){}throw new Error(msg)}
+    j.docusign={envelopeId:data.envelopeId,status:'sent',to:j.email,at:new Date().toISOString()};log(j,'Contract sent through DocuSign to '+j.email);setSync('Sent');
+  }catch(e){j.dsError="DocuSign didn't send: "+(e.message||e)+'. You can send it by hand instead.';setSync('DocuSign error',1)}
+  j.dsSending=false;changed(j);
+}
+async function mergeSignatures(){
+  if(!sb)return;let r;try{r=await sb.from('signatures').select('*')}catch(e){return}
+  if(r.error||!r.data)return;
+  for(const s of r.data){
+    const j=db.jobs.find(x=>x.id===s.job_id);if(!j)continue;
+    const prev=j.docusign?.status;let ch=false;
+    if(!j.docusign||j.docusign.envelopeId===s.envelope_id){
+      if(prev!==s.status){j.docusign={...(j.docusign||{}),envelopeId:s.envelope_id,status:s.status,to:j.docusign?.to||s.signer};log(j,'DocuSign: '+({completed:'contract signed',declined:'customer declined',voided:'envelope voided',opened:'customer opened the contract'}[s.status]||s.status));ch=true}
+    }
+    if(s.file_path&&!(j.files||[]).some(f=>f.path===s.file_path)){(j.files=j.files||[]).push({kind:'contract',name:'Signed contract (DocuSign).pdf',path:s.file_path,by:'DocuSign',at:s.updated_at});ch=true}
+    if(ch){automate(j);save(j);autoDocs(j)}
+  }
+}
+
+/* ---------- templates editor ---------- */
+let tplEdit=null;
+function renderTpl(){
+  const el=$('#tplArea');if(!el)return;const T=tplList();
+  if(!tplEdit){
+    el.innerHTML=`<h2>Trade templates</h2><p class="fd">Roofing is built in. Every other trade runs from a template: what to measure, the line items, and the formulas for quantities, prices, and costs.</p>
+    <table class="l">${T.map((t,i)=>`<tr><td><b>${esc(t.name)}</b><br><span class="fine">${t.meas.length} measurements · ${t.lines.length} line items</span></td><td style="width:170px"><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="g" data-tedit="${i}">Edit</button><button class="g" data-tdel="${i}">Delete</button></div></td></tr>`).join('')}</table>
+    <div class="row" style="margin-top:10px"><button class="o" id="tplNew">+ New template</button></div>`;return;
+  }
+  const t=tplEdit;
+  el.innerHTML=`<h2>Edit template</h2>
+   <label class="fl" style="max-width:320px"><span>Trade name</span><input data-tf="name" value="${esc(t.name)}"></label>
+   <h3 style="margin:16px 0 4px">What to measure</h3><p class="fd">Key is the short name you use in formulas (letters and numbers, no spaces).</p>
+   <div class="scroll"><table class="l"><tr><th>Key</th><th>Label</th><th>Unit</th><th>Required</th><th></th></tr>${t.meas.map((m,i)=>`<tr><td><input class="k" data-tm="${i}" data-f="k" value="${esc(m.k)}"></td><td><input data-tm="${i}" data-f="l" value="${esc(m.l)}"></td><td><input class="s" data-tm="${i}" data-f="u" value="${esc(m.u||'')}"></td><td><input type="checkbox" data-tm="${i}" data-f="req"${m.req?' checked':''}></td><td><button class="g" data-tmx="${i}" aria-label="Remove">✕</button></td></tr>`).join('')}</table></div>
+   <button class="g" id="tmAdd" style="margin-top:6px">+ Measurement</button>
+   <h3 style="margin:16px 0 4px">Line items</h3><p class="fd">Quantity is a formula, like <code>lf</code>, <code>ceil(wall*1.12)</code> or <code>windows+doors</code>. Price and cost are per unit. "Material" lines go on the material order and get sales tax. "Estimate" lines show on the customer's estimate and contract.</p>
+   <div class="scroll"><table class="l"><tr><th>Item</th><th>Quantity formula</th><th>Unit</th><th>Price / unit</th><th>Cost / unit</th><th>Material</th><th>Estimate</th><th></th></tr>${t.lines.map((l,i)=>`<tr><td><input data-tl="${i}" data-f="l" value="${esc(l.l)}" style="min-width:220px"></td><td><input data-tl="${i}" data-f="q" value="${esc(l.q)}" style="min-width:140px"></td><td><input class="s" data-tl="${i}" data-f="u" value="${esc(l.u)}"></td><td><input class="s" type="number" step="any" data-tl="${i}" data-f="p" value="${esc(l.p)}"></td><td><input class="s" type="number" step="any" data-tl="${i}" data-f="c" value="${esc(l.c)}"></td><td><input type="checkbox" data-tl="${i}" data-f="mat"${l.mat?' checked':''}></td><td><input type="checkbox" data-tl="${i}" data-f="est"${l.est?' checked':''}></td><td><button class="g" data-tlx="${i}" aria-label="Remove">✕</button></td></tr>`).join('')}</table></div>
+   <button class="g" id="tlAdd" style="margin-top:6px">+ Line item</button>
+   <p id="tplErr" class="fine" style="color:var(--red)"></p>
+   <div class="row" style="margin-top:12px"><button class="o" id="tplSave">Save template</button><button class="g" id="tplCancel">Cancel</button></div>`;
+}
+function saveTpl(){
+  const t=tplEdit,bad=t.meas.find(m=>!/^[A-Za-z_]\w*$/.test(m.k)||m.k in FNS);
+  if(!t.name.trim())return $('#tplErr').textContent='Give the template a name.';
+  if(bad)return $('#tplErr').textContent=`"${bad.k}" can't be a key. Use letters and numbers only, starting with a letter.`;
+  const T=[...tplList()];t.id=t.id||t.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+Date.now().toString(36);
+  const i=T.findIndex(x=>x.id===t.id);if(i>=0)T[i]=t;else T.push(t);
+  db.settings.templates=T;saveSettings();tplEdit=null;renderTpl();
+}
+
+/* ---------- settings ---------- */
+const SETF=[
+ ['Company',[['bizName','Company name','text'],['owner','Owner name','text'],['phone','Phone','text'],['email','Email','text'],['web','Website','text'],['addr','Business mailing address','text','Required for insurance contracts'],['cityState','Default city, state','text']]],
+ ['Prices per square',[['eco','Economy (Oakridge)','num'],['std','Standard (Duration)','num'],['eli','Elite (Duration FLEX)','num'],['steepAdd','Added above 8/12 pitch','num'],['priceOnWaste','Price on order squares (with waste)','chk']]],
+ ['Add-on prices',[['gutterPrice','Gutters per LF (with roof)','num'],['gutterOnlyPrice','Gutters per LF (gutter-only job)','num'],['soffitPrice','Soffit per LF','num'],['deckPrice','Decking per board','num']]],
+ ['Your costs',[['crewRate','Crew per square','num'],['crewSteep','Crew extra above 8/12','num'],['rpanelLabor','R-panel labor per square','num'],['gutterCost','Gutters installed cost per LF','num'],['deckCost','Decking cost per sheet','num'],['taxRate','Sales tax on materials, default %','num','Springfield minimum is 8.1%. Use your supplier invoice rate.'],['overhead','Overhead, % of job price','num','Insurance, fuel, office, vehicles, software, etc.'],['crewOnWaste','Pay crew on order squares (with waste)','chk']]],
+ ['Terms',[['deposit','Retail deposit %','num'],['target','Target margin %','num'],['validDays','Estimate valid (days)','num'],['warrantyYears','Workmanship warranty (years)','num']]],
+ ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
+ ['DocuSign',[['dsEnabled','Send contracts through DocuSign as soon as I approve','chk','Turn on after the DocuSign server function is set up']]],
+ ['Materials',[['ecoUnderlay','Economy underlayment','text'],['premUnderlay','Standard / Elite underlayment','text']]]];
+function renderSettings(){
+  const s=db.settings;
+  $('#setForm').innerHTML=SETF.map(([t,fs])=>`<fieldset><legend>${t}</legend><div class="grid">${fs.map(([k,l,ty,h])=>fld({k,l,t:ty,h},s).replace(`id="f_${k}"`,`id="s_${k}"`)).join('')}</div></fieldset>`).join('')+
+  `<p class="fine" style="color:var(--mut)">Material order defaults: 3 bundles per square, starter 105 LF per bundle, hip and ridge 33 LF per bundle, underlayment 10 SQ per roll +1, ice and water 66 LF per roll, drip edge 10 ft pieces +10%, nails 1 box per 15 SQ. You can edit any order line on the Documents page.</p>`;
+}
+
+/* ---------- views ---------- */
+let view='loading';
+function show(v){
+  view=v;
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
+  $('#nav').hidden=['loading','setup','login'].includes(v);
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='setup'){$('#sqlText').textContent=SQL;$('#cfgUrl').value=conf.url||'';$('#cfgKey').value=conf.key||''}
+  if(v==='jobs'){renderJobs();loadAll().then(ok=>{if(ok&&view==='jobs')renderJobs()})}
+  if(v==='job'){if(!cur())return show('jobs');renderForm();renderSummary();renderFlow();autoDocs(cur())}
+  if(v==='docs')renderDocs();
+  if(v==='settings'){renderSettings();renderTpl()}
+  scrollTo(0,0);
+}
+
+function touched(j){j.updated=Date.now();if(j.sample)delete j.sample;if(j.approved){j.approved=false;j.reapprove=true}save()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v)return show(b.dataset.v);
+  if(b.dataset.go){if(b.dataset.doc)curDoc=b.dataset.doc;return show(b.dataset.go)}
+  if(b.id==='newJob'){const j=newJob();log(j,'Lead created');db.jobs.push(j);db.cur=j.id;save(j);return show('job')}
+  if(b.dataset.open){db.cur=b.dataset.open;cacheLocal();return show('job')}
+  if(b.dataset.dup){const o=db.jobs.find(x=>x.id===b.dataset.dup);const{_by,_at,id,files,payments,invoice,log:lg,crewSignoff,contractReleased,measOrdered,matOrdered,approvedAt,...rest}=JSON.parse(JSON.stringify(o));
+    const j=newJob({...rest,created:todayISO(),approved:false,reapprove:false,sample:false,stage:'lead'});j.name1=(o.name1||'')+' (copy)';automate(j);log(j,'Copied from '+jobNo(o));db.jobs.push(j);db.cur=j.id;save(j);return show('job')}
+  if(b.dataset.del){if(b.dataset.armed){delJob(b.dataset.del);return show('jobs')}b.dataset.armed=1;b.textContent='Tap to confirm';b.style.background='var(--red)';b.style.color='#fff';return}
+  if(b.id==='approve'){const j=cur();j.approved=true;j.reapprove=false;j.approvedAt=Date.now();j.contractReleased=true;log(j,'Numbers approved, contract released');changed(j);if(db.settings.dsEnabled&&!j.docusign)sendDS(j);return}
+  if(b.id==='dsSend'){const j=cur();delete j.docusign;sendDS(j);return}
+  const j=cur();
+  if(b.id==='orderFM'){const a=[j.addr,j.cityLine,j.zip].filter(Boolean).join(', ');navigator.clipboard?.writeText(a).catch(()=>{});window.open('https://1m8.ai','_blank','noopener');j.measOrdered=Date.now();log(j,'FirstMate report ordered');changed(j);return}
+  if(b.id==='selfMeasure'){j.measOrdered=Date.now();log(j,'Measuring on site');changed(j);return}
+  if(b.id==='fmUploadBtn')return $('#fmFile').click();
+  if(b.dataset.up){$('#fileKind').value=b.dataset.up;return $('#fileIn').click()}
+  if(b.id==='fileBtn')return $('#fileIn').click();
+  if(b.id==='matOrdered'){j.matOrdered=!j.matOrdered;log(j,j.matOrdered?'Materials ordered':'Materials order unmarked');changed(j);return}
+  if(b.dataset.stage){setStage(j,b.dataset.stage);changed(j);return}
+  if(b.id==='signoff'){const nm=($('#crewName').value||'').trim();if(!nm){$('#crewName').focus();return}j.crewSignoff={name:nm,...stamp()};log(j,'Crew sign-off: '+nm);changed(j);return}
+  if(b.id==='addPay'){const amt=n($('#payAmt').value);if(amt<=0){$('#payAmt').focus();return}(j.payments=j.payments||[]).push({amt,date:$('#payDate').value||todayISO(),method:$('#payMethod').value,...stamp()});log(j,`Payment ${money(amt)} recorded`);changed(j);return}
+  if(b.dataset.payx!==undefined){j.payments.splice(+b.dataset.payx,1);if(j.stage==='paid')setStage(j,'invoiced','payment removed');log(j,'Payment removed');changed(j);return}
+  if(b.dataset.fdel!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Remove?';b.style.background='var(--red)';b.style.color='#fff';return}
+    const f=j.files.splice(+b.dataset.fdel,1)[0];if(f&&sb)sb.storage.from('job-files').remove([f.path]).catch(()=>{});log(j,'Removed file '+(f?.name||''));changed(j);return}
+  if(b.dataset.tedit!==undefined){tplEdit=JSON.parse(JSON.stringify(tplList()[+b.dataset.tedit]));return renderTpl()}
+  if(b.dataset.tdel!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap to confirm';b.style.background='var(--red)';b.style.color='#fff';return}const T=[...tplList()];T.splice(+b.dataset.tdel,1);db.settings.templates=T;saveSettings();return renderTpl()}
+  if(b.id==='tplNew'){tplEdit={id:'',name:'',meas:[{k:'qty',l:'Quantity',u:'',req:true}],lines:[{l:'',q:'qty',u:'',p:0,c:0,mat:false,est:true}]};return renderTpl()}
+  if(b.id==='tmAdd'){tplEdit.meas.push({k:'',l:'',u:'',req:false});return renderTpl()}
+  if(b.dataset.tmx!==undefined){tplEdit.meas.splice(+b.dataset.tmx,1);return renderTpl()}
+  if(b.id==='tlAdd'){tplEdit.lines.push({l:'',q:'',u:'',p:0,c:0,mat:false,est:true});return renderTpl()}
+  if(b.dataset.tlx!==undefined){tplEdit.lines.splice(+b.dataset.tlx,1);return renderTpl()}
+  if(b.id==='tplSave')return saveTpl();
+  if(b.id==='tplCancel'){tplEdit=null;return renderTpl()}
+  if(b.dataset.d){curDoc=b.dataset.d;return renderDocs()}
+  if(b.id==='printBtn'){try{window.print()}catch(err){}return}
+  if(b.id==='olAdd'){const j=cur(),c=calc(j);j.orderLines=orderLines(j,c).map(x=>({...x}));j.orderLines.push({item:'',qty:'',unit:''});j.updated=Date.now();save();return renderDocs()}
+  if(b.id==='olReset'){const j=cur();delete j.orderLines;save();return renderDocs()}
+  if(b.dataset.olx!==undefined){const j=cur(),c=calc(j);j.orderLines=orderLines(j,c).map(x=>({...x}));j.orderLines.splice(+b.dataset.olx,1);save();return renderDocs()}
+  if(b.id==='backup'){const blob=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Empower-jobs-backup-${todayISO()}.json`;document.body.appendChild(a);a.click();a.remove();return}
+  if(b.id==='restoreBtn')return $('#restore').click();
+  if(b.id==='signOut'){(async()=>{try{await flush();await sb.auth.signOut()}catch(e){}user=null;db.jobs=[];cacheLocal();show('login')})();return}
+  if(b.id==='cfgSave'){const url=$('#cfgUrl').value.trim().replace(/\/+$/,''),key=$('#cfgKey').value.trim();if(!/^https:\/\/.+/.test(url)||!key){$('#cfgMsg').textContent='Paste both values.';return}conf={url,key};try{localStorage.setItem(KEY+'.conn',JSON.stringify(conf))}catch(e){}boot();return}
+  if(b.id==='copySql'){navigator.clipboard?.writeText(SQL).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select the text and copy it'});return}
+  if(b.id==='resetConn'){try{localStorage.removeItem(KEY+'.conn')}catch(e){}conf={url:CFG.url,key:CFG.key};show('setup');return}
+});
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#lgMsg').textContent='';
+  try{const{data,error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});
+    if(error)throw error;user=data.user;$('#lgPass').value='';show('loading');await loadAll();show('jobs')}
+  catch(err){$('#lgMsg').textContent=err.message==='Invalid login credentials'?'Wrong email or password.':("Couldn't sign in: "+(err.message||'check your connection'))}
+});
+
+$('#jobForm').addEventListener('input',e=>{
+  const el=e.target;if(!el.id||!el.id.startsWith('f_'))return;
+  const j=cur(),k=el.id.slice(2);j[k]=el.type==='checkbox'?el.checked:el.value;
+  touched(j);
+  if(k==='trade'){delete j.orderLines;renderForm()}
+  if(automate(j)){save(j);renderFlow()}else if(j.stage==='proposal'&&['name1','phone','addr','cityLine'].includes(k))renderFlow();
+  else if(j.stage==='lead'&&custDone(j)&&!$('#orderFM'))renderFlow();
+  updVis();renderSummary();
+});
+document.addEventListener('change',e=>{
+  const el=e.target,j=cur();
+  if(el.id==='moveStage'&&j){
+    const to=el.value;
+    if(to==='invoiced'&&!invoiceNeeds(j).every(x=>x[1])){setStage(j,'complete','waiting on paperwork for the invoice')}
+    else if(to==='sent'&&!j.approved){el.value=j.stage;$('#flow h2').textContent='Approve the summary first. That releases the contract.';return}
+    else setStage(j,to,'moved by hand');
+    changed(j);return;
+  }
+  if(el.id==='fileIn'&&j&&el.files.length){uploadFiles(j,$('#fileKind').value,[...el.files]);el.value='';return}
+  if(el.id==='fmFile'&&j&&el.files[0]){handleFM(el.files[0]);el.value='';return}
+});
+/* Share a saved file through the phone/iPad share sheet (Mail, Messages, AirDrop...), from your own accounts. */
+const fileCache=new Map();
+function shareText(j,f){
+  const who=j.name1||'',where=[j.addr,j.cityLine].filter(Boolean).join(', ');
+  if(/Work Order/.test(f.name))return `Work order for ${who}, ${where}.${j.startDate?' Start date: '+fmtD(j.startDate)+'.':''} Call ${db.settings.phone} with questions.`;
+  if(/Material Order/.test(f.name))return `Material order for ${jobNo(j)}. Deliver to ${j.delAddr||where}${j.delDate?' on '+fmtD(j.delDate):''}, ${(j.drop||'').toLowerCase()} drop. Account ${db.settings.abcAccount||''}. Call ${db.settings.phone} with any questions.`;
+  if(/Invoice/.test(f.name))return `Hi ${who.split(/\s+/)[0]}, here's your invoice from Empower Roofing & Restoration. Thank you for trusting us with your home!`;
+  if(/Estimate/.test(f.name))return `Hi ${who.split(/\s+/)[0]}, here's your estimate from Empower Roofing & Restoration. Call or text ${db.settings.phone} with any questions.`;
+  return `${f.name}: ${who}, ${where}`;
+}
+async function shareFile(btn,j,f){
+  let file=fileCache.get(f.path);
+  if(!file){
+    btn.textContent='Getting…';
+    const r=await sb.storage.from('job-files').download(f.path);
+    if(r.error||!r.data){btn.textContent="Couldn't load";return}
+    file=new File([r.data],f.name,{type:r.data.type||'application/pdf'});fileCache.set(f.path,file);
+  }
+  const data={files:[file],title:f.name,text:shareText(j,f)};
+  if(navigator.canShare&&navigator.canShare(data)){
+    try{await navigator.share(data);btn.textContent='Share';log(j,'Shared '+f.name);save(j)}
+    catch(err){btn.textContent=err.name==='AbortError'?'Share':'Tap to share'}
+  }else{
+    const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+    navigator.clipboard?.writeText(shareText(j,f)).catch(()=>{});
+    btn.textContent='Downloaded';setSync('Saved to Downloads. A message is copied, ready to paste.');
+  }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fshare]');if(!b)return;const j=cur(),f=j?.files?.[+b.dataset.fshare];if(f&&sb)shareFile(b,j,f)});
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('[data-fopen]');if(!a)return;e.preventDefault();
+  const f=cur()?.files?.[+a.dataset.fopen];if(!f||!sb)return;
+  const w=window.open('','_blank');
+  const r=await sb.storage.from('job-files').createSignedUrl(f.path,600);
+  if(r.data?.signedUrl){if(w)w.location=r.data.signedUrl;else location.href=r.data.signedUrl}else{if(w)w.close();setSync("Couldn't open that file",1)}
+});
+$('#tplArea').addEventListener('input',e=>{
+  const el=e.target;if(!tplEdit)return;const v=el.type==='checkbox'?el.checked:el.value;
+  if(el.dataset.tf)tplEdit[el.dataset.tf]=v;
+  else if(el.dataset.tm!==undefined)tplEdit.meas[+el.dataset.tm][el.dataset.f]=v;
+  else if(el.dataset.tl!==undefined)tplEdit.lines[+el.dataset.tl][el.dataset.f]=el.type==='number'?n(v):v;
+});
+$('#jobSearch').addEventListener('input',()=>renderJobs());
+$('#jobForm').addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox'){updVis();renderSummary()}});
+$('#jobForm').addEventListener('submit',e=>e.preventDefault());
+$('#setForm').addEventListener('input',e=>{const el=e.target;if(!el.id||!el.id.startsWith('s_'))return;const k=el.id.slice(2);db.settings[k]=el.type==='checkbox'?el.checked:el.value;saveSettings()});
+$('#setForm').addEventListener('submit',e=>e.preventDefault());
+$('#orderEd').addEventListener('input',e=>{const el=e.target;if(el.dataset.ol===undefined)return;const j=cur(),c=calc(j);if(!j.orderLines)j.orderLines=orderLines(j,c).map(x=>({...x}));j.orderLines[+el.dataset.ol][el.dataset.f]=el.value;j.updated=Date.now();save();clearTimeout(window.__olT);window.__olT=setTimeout(()=>autoDocs(j),3000);
+  const c2=calc(j);const p=document.querySelector('#preview');p.innerHTML=docOrder(j,c2)});
+$('#restore').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.jobs))throw 0;const ids=new Set(db.jobs.map(x=>x.id));let k=0;d.jobs.forEach(j=>{if(!ids.has(j.id)){db.jobs.push(j);dirty.add(j.id);k++}});if(d.settings){db.settings={...db.settings,...d.settings};setDirty=true}schedule();renderJobs();alertBox(`Restored ${k} job${k===1?'':'s'}.`)}
+  catch(err){alertBox('That file is not an Empower backup.')}
+  e.target.value='';
+});
+function alertBox(t){const d=document.createElement('div');d.className='flash';d.textContent=t;$('#v-jobs').insertBefore(d,$('#v-jobs .row'));setTimeout(()=>d.remove(),5000)}
+
+const SQL=`-- Empower Job Builder: run once in Supabase > SQL Editor
+create table if not exists public.jobs (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+create table if not exists public.settings (
+  id int primary key default 1 check (id = 1),
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+alter table public.jobs enable row level security;
+alter table public.settings enable row level security;
+
+-- Only signed-in team members can read or change anything.
+create policy "team read jobs"    on public.jobs for select to authenticated using (true);
+create policy "team add jobs"     on public.jobs for insert to authenticated with check (true);
+create policy "team edit jobs"    on public.jobs for update to authenticated using (true) with check (true);
+create policy "team delete jobs"  on public.jobs for delete to authenticated using (true);
+create policy "team read settings" on public.settings for select to authenticated using (true);
+create policy "team add settings"  on public.settings for insert to authenticated with check (true);
+create policy "team edit settings" on public.settings for update to authenticated using (true) with check (true);
+
+-- Private file storage for contracts, photos, work orders, and reports.
+insert into storage.buckets (id, name, public) values ('job-files', 'job-files', false) on conflict (id) do nothing;
+create policy "team read files"   on storage.objects for select to authenticated using (bucket_id = 'job-files');
+create policy "team upload files" on storage.objects for insert to authenticated with check (bucket_id = 'job-files');
+create policy "team remove files" on storage.objects for delete to authenticated using (bucket_id = 'job-files');
+
+-- DocuSign status, written by the docusign server function.
+create table if not exists public.signatures (
+  envelope_id text primary key,
+  job_id text not null,
+  status text,
+  signer text,
+  sent_by text,
+  file_path text,
+  updated_at timestamptz not null default now()
+);
+alter table public.signatures enable row level security;
+create policy "team read signatures" on public.signatures for select to authenticated using (true);`;
+
+async function boot(){
+  show('loading');
+  if(!window.supabase){setSync('Offline: showing saved copy',1);$('#nav').hidden=false;return show(db.jobs.length?'jobs':'loading')}
+  if(!conf.url||!conf.key)return show('setup');
+  try{sb=window.supabase.createClient(conf.url,conf.key)}catch(e){$('#cfgMsg').textContent='That URL or key did not work.';return show('setup')}
+  let session=null;
+  try{session=(await sb.auth.getSession()).data.session}catch(e){}
+  if(!session)return show('login');
+  user=session.user;
+  await loadAll();
+  show('jobs');
+}
+setInterval(()=>{const j=cur();if(view==='job'&&j&&j.stage==='sent'&&j.docusign&&!dirty.size)loadAll().then(ok=>{if(ok&&view==='job'&&cur())renderFlow()})},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='jobs')loadAll().then(ok=>{if(ok)renderJobs()})});
+addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
+boot();
+}
+</script>
+</body>
+</html>
