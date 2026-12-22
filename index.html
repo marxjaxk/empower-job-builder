@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Empower Job Builder</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Empower">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="description" content="Empower Roofing job builder: enter roof measurements, answer the job questions, approve the numbers, then print the estimate, material order, work order and contract.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -104,9 +110,11 @@ table.l th{font-size:13px;color:var(--mut);font-weight:600}
   <div class="row" style="margin-bottom:14px">
     <button class="o" id="newJob">+ New lead</button>
     <input id="jobSearch" placeholder="Search name or address" style="max-width:260px">
+    <button class="g" id="impBtn">Import from JobNimbus</button><input type="file" id="impFile" accept=".csv,text/csv" hidden>
     <button class="g" id="backup">Download backup</button>
     <label class="row" style="gap:6px"><button class="g" id="restoreBtn" type="button">Restore backup</button><input type="file" id="restore" accept=".json,application/json" hidden></label>
   </div>
+  <div class="card" id="impArea" style="margin-bottom:14px" hidden></div>
   <div class="card" id="todoCard" style="margin-bottom:14px" hidden></div>
   <div class="board" id="board"></div>
 </section>
@@ -154,7 +162,8 @@ legend{font-weight:700;padding:0 6px;font-size:17px}
   ul.todo{list-style:none;margin:0;padding:0}ul.todo li{padding:6px 0 6px 12px;border-left:4px solid #ccc;margin:4px 0;background:#fafaf8;border-radius:4px}
   ul.todo li.p0{border-left-color:var(--red)}ul.todo li.p1{border-left-color:var(--o)}
   button.lnk{background:none;color:var(--ink);padding:0;min-height:0;font-weight:400;text-align:left;text-decoration:underline;text-decoration-color:#bbb}
-  .scope{border-top:1px solid #e5e5e0;margin-top:16px;padding-top:12px}.scope h3{margin:0 0 2px;font-size:17px}
+  .scope{border-top:1px solid #e5e5e0;margin-top:16px;padding-top:12px}
+  #impArea tr.off td{color:#999}.scope h3{margin:0 0 2px;font-size:17px}
   .scope details{border:1px solid #e5e5e0;border-radius:8px;margin:6px 0;padding:6px 10px}.scope summary{cursor:pointer;padding:4px 0}
   .scope label.sc{display:inline-flex;align-items:center;gap:6px}.scope input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
   .scope table.si{width:100%;border-collapse:collapse;font-size:13.5px}.scope table.si td{padding:5px 4px;border-top:1px solid #f0f0ec;vertical-align:top}
@@ -1067,7 +1076,7 @@ function renderDocs(){
   const ed=$('#orderEd');ed.hidden=curDoc!=='order';
   if(curDoc==='order'){
     const L=orderLines(j,c);
-    ed.innerHTML=`<h2>Edit the order</h2><p class="fd">Change quantities, rename items, or add lines. ${j.orderLines?'You have edited this order.':'These are the automatic quantities.'}</p>
+    ed.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Edit the order</h2>${role()!=='crew'?`<button class="o" id="sendOrder">Send order to ${esc(j.supplier||'supplier')}</button>`:''}</div><p class="fd">Change quantities, rename items, or add lines. ${j.orderLines?'You have edited this order.':'These are the automatic quantities.'}</p>
     <div class="scroll"><table class="l"><thead><tr><th>Item</th><th style="width:110px">Qty</th><th style="width:150px">Unit</th><th style="width:60px"></th></tr></thead><tbody>${L.map((l,i)=>`<tr><td><input data-ol="${i}" data-f="item" value="${esc(l.item)}" aria-label="Item"></td><td><input data-ol="${i}" data-f="qty" value="${esc(l.qty)}" aria-label="Quantity"></td><td><input data-ol="${i}" data-f="unit" value="${esc(l.unit)}" aria-label="Unit"></td><td><button class="g" data-olx="${i}" aria-label="Remove line">✕</button></td></tr>`).join('')}</tbody></table></div>
     <div class="row" style="margin-top:10px"><button class="g" id="olAdd">+ Add line</button>${j.orderLines?'<button class="g" id="olReset">Reset to automatic</button>':''}</div>`;
   }
@@ -1136,7 +1145,7 @@ function renderFlow(){
     case'sold':
       h=`<h2>Sold. Order materials and schedule</h2><p>The work order and material order are saved to Files automatically. Edit the order on the Documents page and the PDF updates itself.</p>
        <div class="row"><button class="o" data-go="docs" data-doc="order">Material order</button><button class="g" data-go="docs" data-doc="wo">Work order</button>
-       <button class="g" id="matOrdered">${j.matOrdered?'Materials ordered ✓':'Mark materials ordered'}</button><button class="g" data-stage="production">Start production</button></div>`;break;
+       <button class="o" id="sendOrder">Send order to ${esc(j.supplier||'supplier')}</button><button class="g" id="matOrdered">${j.matOrdered?'Materials ordered ✓':'Mark materials ordered'}</button><button class="g" data-stage="production">Start production</button></div>`;break;
     case'production':case'complete':{
       const need=invoiceNeeds(j);
       h=`<h2>${j.stage==='complete'?'Complete. Waiting on paperwork for the invoice':'In production'}</h2>
@@ -1491,7 +1500,7 @@ const SETF=[
  ['Your costs',[['crewRate','Crew per square','num'],['crewSteep','Crew extra above 8/12','num'],['rpanelLabor','R-panel labor per square','num'],['gutterCost','Gutters installed cost per LF','num'],['deckCost','Decking cost per sheet','num'],['taxRate','Sales tax on materials, default %','num','Springfield minimum is 8.1%. Use your supplier invoice rate.'],['overhead','Overhead, % of job price','num','Insurance, fuel, office, vehicles, software, etc.'],['crewOnWaste','Pay crew on order squares (with waste)','chk']]],
  ['Terms',[['deposit','Retail deposit %','num'],['target','Target margin %','num'],['validDays','Estimate valid (days)','num'],['warrantyYears','Workmanship warranty (years)','num']]],
  ['Companies on contracts',[['bizShort','Springfield company short name','text','Used in the contract wording'],['addr','Springfield street address','text'],['bizCity','Springfield city, state, ZIP','text'],['kcName','KC company legal name','text'],['kcShort','KC company short name','text'],['kcStreet','KC street address','text'],['kcCity','KC city, state, ZIP','text'],['kcZips','ZIP codes that use the KC company','text','Starts of ZIP codes, separated by commas']]],
- ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
+ ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['abcRep','ABC rep email','text','Orders go here when you tap Send order to supplier'],['srsRep','SRS rep email','text'],['qxoRep','QXO rep email','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
  ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['helpLink','Training guide link (Help button)','text','Share the guide with your team so the link opens for them'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num']]],
  ['DocuSign',[['dsEnabled','Send contracts through DocuSign as soon as I approve','chk','Turn on after the DocuSign server function is set up']]],
  ['Materials',[['ecoUnderlay','Economy underlayment','text'],['premUnderlay','Standard / Elite underlayment','text']]]];
@@ -1681,6 +1690,7 @@ function extraCards(j){
      <div class="row" style="margin-top:8px">${isShingle(j)&&!j.ocReg?'<button class="g" id="ocRegBtn">Mark registered with OC today</button>':''}<button class="g" data-go="docs" data-doc="warranty">Warranty certificate</button>${j.invoice?'<button class="g" data-go="docs" data-doc="lien">Lien waiver</button>':''}${j.stage==='paid'?'<button class="o" id="revAsk">Text a review request</button>':''}</div>
      ${j.stage==='paid'&&!s.reviewLink?'<p class="fine">Add your Google review link in Settings and it goes in the text.</p>':''}</div>`);
   }
+  if(jobEvents(j).length&&st>=SI.sold)out.push(`<div class="xc"><h3>Calendar</h3><p class="fine">${j.startDate?'Start '+fmtD(j.startDate):''}${j.startDate&&j.delDate?' · ':''}${j.delDate?'Delivery '+fmtD(j.delDate):''}</p><div class="row"><button class="g" id="icsJob">Add to my phone calendar</button></div></div>`);
   if(!cr&&String(j.phone||'').trim()){
     const def=txPick??TEXT_FOR[j.stage]??0;
     out.push(`<div class="xc"><h3>Text the customer</h3><div class="row"><select id="txSel" style="max-width:280px" aria-label="Message">${TEXTS.map((t,i)=>`<option value="${i}"${i===def?' selected':''}>${t[0]}</option>`).join('')}</select></div>
@@ -1725,7 +1735,7 @@ function renderCal(){
   const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const days=[...Array(28)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return iso(d)}),today=todayISO();
   const js=visibleJobs().filter(j=>j.stage!=='lost'),W=WX.sgf?.d||{};
-  $('#cal').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="g sm" id="calPrev">← Earlier</button><button class="g sm" id="calNow">This week</button><button class="g sm" id="calNext">Later →</button></div>
+  $('#cal').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="g sm" id="calPrev">← Earlier</button><button class="g sm" id="calNow">This week</button><button class="g sm" id="calNext">Later →</button><span style="flex:1"></span><button class="g sm" id="icsAll">Add upcoming jobs to my phone calendar</button></div>
   <div class="calw"><div class="calg">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="calh">${d}</div>`).join('')}${days.map((ds,i)=>{
     const w=W[ds],st=js.filter(j=>j.startDate===ds),dl=js.filter(j=>j.delDate===ds),dn=+ds.slice(8);
     return `<div class="cald${ds===today?' today':''}${ds<today?' past':''}${badDay(w)?' wet':''}"><div class="cdn"><b>${dn}${dn===1||i===0?' '+new Date(ds+'T12:00:00').toLocaleString('en-US',{month:'short'}):''}</b>${w?`<span class="wx">${Math.round(w.hi)}° · ${w.rain}% rain${w.wind>=20?' · '+Math.round(w.wind)+' mph':''}</span>`:''}</div>
@@ -1767,6 +1777,118 @@ function renderReports(){
   <div class="card"><h2>Estimate vs. actual</h2>${tb(['Job','Price','Estimated cost','Actual cost','Est. margin','Actual margin'],closed.map(j=>{const c=C.get(j.id);return tr([`<button class="lnk" data-open="${j.id}">${esc(j.name1)}</button>`,money(c.total),money(c.cost),money(c.act.cost),pct(c.margin),`<b style="color:${c.act.margin<c.margin-0.03?'var(--red)':'var(--grn)'}">${pct(c.act.margin)}</b>`])}))}</div>`;
 }
 
+
+/* ===================== Send material order to the supplier ===================== */
+const SUPREP={'ABC Supply':'abcRep','SRS (Roof Hub)':'srsRep','QXO':'qxoRep'};
+function supplierMsg(j){
+  const s=db.settings,acct=j.supplier==='ABC Supply'&&s.abcAccount?` (account #${s.abcAccount})`:'';
+  return `Material order for ${s.bizName}${acct}\nJob: ${(j.name1||'').split(/\s+/).pop()} (${jobNo(j)})\nDeliver to: ${j.delAddr||jobAddr(j)}\nDelivery date: ${j.delDate?fmtD(j.delDate):'please call to schedule'}\nDrop: ${j.drop||'Rooftop'}\nThe order is attached. Please call ${s.owner} at ${s.phone} with any substitutions or backorders. Thank you!`;
+}
+async function sendOrder(btn){
+  const j=cur();if(!j)return;const s=db.settings,to=String(s[SUPREP[j.supplier]]||'').trim();
+  btn.disabled=true;const was=btn.textContent;btn.textContent='Making the PDF…';
+  try{
+    const blob=await makePdf(j,'order'),file=new File([blob],`${jobNo(j)} Material Order.pdf`,{type:'application/pdf'}),text=supplierMsg(j);
+    const data={files:[file],title:`Material order ${jobNo(j)}`,text};
+    let sent=false;
+    if(navigator.canShare&&navigator.canShare(data)){try{await navigator.share(data);sent=true}catch(e){if(e.name!=='AbortError')throw e}}
+    else{
+      const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+      if(to.includes('@'))location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Material order '+jobNo(j))}&body=${encodeURIComponent(text+'\n\n(Order PDF attached)')}`;
+      else navigator.clipboard?.writeText(text).catch(()=>{});
+      setSync(to.includes('@')?'PDF downloaded. Attach it to the email that just opened.':'PDF downloaded and the message is copied, ready to paste.');sent=true;
+    }
+    if(sent){if(!j.matOrdered){j.matOrdered=true}log(j,`Material order sent to ${j.supplier||'supplier'}${to?' ('+to+')':''}`);changed(j)}
+  }catch(e){setSync("Couldn't make the order PDF. Try Documents, Print / Save as PDF.",1)}
+  finally{btn.disabled=false;btn.textContent=was}
+}
+
+/* ===================== Add to calendar (.ics) ===================== */
+function icsText(evs){
+  const esc2=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const d=iso=>iso.replace(/-/g,''),nx=iso=>addDays(iso,1).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Empower Roofing//Job Builder//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    ...evs.flatMap(e=>['BEGIN:VEVENT',`UID:${e.uid}@empower-job-builder`,`DTSTAMP:${st}`,`DTSTART;VALUE=DATE:${d(e.date)}`,`DTEND;VALUE=DATE:${nx(e.date)}`,`SUMMARY:${esc2(e.title)}`,`LOCATION:${esc2(e.where)}`,`DESCRIPTION:${esc2(e.note)}`,'END:VEVENT']),'END:VCALENDAR'].join('\r\n');
+}
+function jobEvents(j){
+  const E=[],where=jobAddr(j),sys=isTpl(j)?(tplOf(j)?.name||'Job'):(SYS[j.system]||'Roof');
+  if(j.startDate)E.push({uid:j.id+'-start',date:j.startDate,title:`Start: ${j.name1||''}`,where,note:`${sys}${j.color?', '+j.color:''}. Crew: ${j.crew||'TBD'}. ${j.crewNotes||''} Job ${jobNo(j)}. Phone ${j.phone||''}`});
+  if(j.delDate)E.push({uid:j.id+'-delivery',date:j.delDate,title:`Delivery: ${j.name1||''}`,where:j.delAddr||where,note:`${j.supplier||'Supplier'} delivery, ${j.drop||'rooftop'} drop. Job ${jobNo(j)}`});
+  return E;
+}
+function downloadIcs(name,evs){
+  const blob=new Blob([icsText(evs)],{type:'text/calendar'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+}
+
+/* ===================== JobNimbus import (CSV export) ===================== */
+function parseCSV(t){
+  const rows=[];let row=[],f='',q=false;t=String(t).replace(/^\uFEFF/,'');
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===','){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>String(x).trim()!==''));
+}
+const IMPMAP=[
+ ['name',/^(display ?name|name|customer( name)?|contact( name)?|full ?name|record ?name|job ?name|primary contact)$/i],['first',/^first ?name$/i],['last',/^last ?name$/i],
+ ['phone',/(mobile|cell|home|main|work)? ?phone|^mobile$|^cell$/i],['email',/e-?mail/i],
+ ['addr',/^(address( line)? ?1|street( address)?|address|location address|property address)$/i],['city',/^(city|location city)$/i],['state',/^(state|province|location state)$/i],['zip',/^(zip|zip ?code|postal ?code|location zip)$/i],
+ ['status',/^(status|status name|stage)$/i],['type',/^(record ?type|job ?type|type|workflow)$/i],['source',/source/i],['rep',/(sales ?rep|assigned|owner|salesperson)/i],
+ ['claim',/claim/i],['carrier',/(insurance( company)?|carrier)/i],['notes',/^(description|notes?)$/i],['created',/(date ?created|created)/i]];
+function impColumns(head){
+  const m={};head.forEach((h,i)=>{const t=String(h).trim();for(const[k,re]of IMPMAP){if(m[k]==null&&re.test(t)){m[k]=i;break}}});return m;
+}
+function impStage(st){
+  const s=String(st||'').toLowerCase();
+  if(/lost|dead|cancel|closed lost|no sale|declined/.test(s))return'lost';
+  if(/paid|closed won|closed|archived/.test(s))return'paid';
+  if(/invoic|billing|final/.test(s))return'invoiced';
+  if(/complete/.test(s))return'complete';
+  if(/production|progress|scheduled|install|build/.test(s))return'production';
+  if(/sold|signed|contract|approved|won/.test(s))return'sold';
+  if(/estimate|proposal|bid|quote|inspect|appointment|adjuster|claim/.test(s))return'proposal';
+  return'lead';
+}
+let IMP=null;
+function impRead(text){
+  const rows=parseCSV(text);if(rows.length<2)return null;const head=rows[0],m=impColumns(head);
+  const g=(r,k)=>m[k]==null?'':String(r[m[k]]??'').trim();
+  const have=new Set(db.jobs.map(j=>(String(j.name1||'')+'|'+String(j.addr||'')).toLowerCase().replace(/\s+/g,' ')));
+  const items=rows.slice(1).map(r=>{
+    const name=(g(r,'first')&&g(r,'last'))?`${g(r,'first')} ${g(r,'last')}`:(g(r,'name')||[g(r,'first'),g(r,'last')].filter(Boolean).join(' '));
+    const status=g(r,'status'),stage=impStage(status),ins=/insur|claim/i.test(g(r,'type')+' '+status)||!!g(r,'claim');
+    const key=(name+'|'+g(r,'addr')).toLowerCase().replace(/\s+/g,' ');
+    return{name,phone:g(r,'phone'),email:g(r,'email'),addr:g(r,'addr'),city:g(r,'city'),state:g(r,'state'),zip:g(r,'zip'),status,stage,ins,source:g(r,'source'),rep:g(r,'rep'),carrier:g(r,'carrier'),claim:g(r,'claim'),notes:g(r,'notes'),created:g(r,'created'),dup:have.has(key),on:!have.has(key)&&!!name&&!['paid','lost'].includes(stage)};
+  }).filter(x=>x.name||x.addr);
+  return{head,m,items};
+}
+function renderImport(){
+  const el=$('#impArea');if(!IMP){el.hidden=true;return}el.hidden=false;
+  const I=IMP.items,on=I.filter(x=>x.on).length,found=Object.keys(IMP.m).filter(k=>!['first','last'].includes(k)).length;
+  const L={lead:'Lead',proposal:'Proposal',sold:'Sold',production:'In production',complete:'Complete',invoiced:'Invoiced',paid:'Paid',lost:'Lost'};
+  el.innerHTML=`<h2>Import from JobNimbus</h2>
+  <p class="fd">${I.length} records in the file. I matched ${found} columns: ${Object.keys(IMP.m).map(k=>`<b>${esc(k)}</b> ← ${esc(IMP.head[IMP.m[k]])}`).join(', ')}. Open jobs are checked; paid, lost and ones already in the app are not. Imported jobs come in with the homeowner info, stage, lead source and claim info. Measurements and documents are not in a JobNimbus export, so upload the FirstMate report on each job you keep working.</p>
+  <div class="row" style="margin-bottom:8px"><button class="g sm" id="impAll">Check all open</button><button class="g sm" id="impNone">Uncheck all</button><span class="fine">${on} selected</span></div>
+  <div class="scroll" style="max-height:420px;overflow:auto"><table class="l" style="font-size:13.5px"><thead><tr><th></th><th>Name</th><th>Address</th><th>JobNimbus status</th><th>Comes in as</th><th>Type</th></tr></thead><tbody>
+  ${I.map((x,i)=>`<tr class="${x.on?'':'off'}"><td><input type="checkbox" data-imp="${i}"${x.on?' checked':''} aria-label="Import ${esc(x.name)}"></td><td>${esc(x.name)}${x.dup?' <span class="pill">Already in the app</span>':''}</td><td>${esc([x.addr,x.city].filter(Boolean).join(', '))}</td><td>${esc(x.status)}</td><td>${L[x.stage]}</td><td>${x.ins?'Insurance':'Retail'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="row" style="margin-top:10px"><button class="o" id="impGo"${on?'':' disabled'}>Import ${on} job${on===1?'':'s'}</button><button class="g" id="impCancel">Cancel</button></div>`;
+}
+function doImport(){
+  const T=teamOf(),pick=IMP.items.filter(x=>x.on);let k=0;
+  pick.forEach(x=>{
+    const rep=T.find(t=>x.rep&&String(t.name||'').toLowerCase().trim()===x.rep.toLowerCase().trim());
+    const iso=(()=>{const d=new Date(x.created);return isNaN(d)?todayISO():`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`})();
+    const src=LEADSRC.find(s=>x.source&&s.toLowerCase().startsWith(x.source.toLowerCase().slice(0,5)))||(x.source?'Other':'');
+    const j=newJob({name1:x.name,phone:x.phone,email:x.email,addr:x.addr,cityLine:[x.city,x.state].filter(Boolean).join(', ')||db.settings.cityState,zip:x.zip,
+      type:x.ins?'insurance':'retail',carrier:x.carrier,claim:x.claim,leadSrc:src,rep:rep?rep.email:'',created:iso,stage:x.stage,imported:'JobNimbus',
+      crewNotes:x.notes?('From JobNimbus: '+x.notes).slice(0,600):''});
+    if(SI[x.stage]>=SI.sold&&!j.soldAt)j.soldAt=iso;
+    log(j,`Imported from JobNimbus (status: ${x.status||'none'})`);db.jobs.push(j);save(j);k++;
+  });
+  IMP=null;renderImport();renderJobs();setSync(`Imported ${k} job${k===1?'':'s'} from JobNimbus`);
+}
+
 /* ---------- views ---------- */
 let view='loading';
 function show(v){
@@ -1775,7 +1897,7 @@ function show(v){
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#nav').hidden=['loading','setup','login'].includes(v);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney()}
+  if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney()}
   if(v==='cal'){renderCal();loadWx().then(()=>{if(view==='cal')renderCal()})}
   if(v==='reports'){renderReports();loadWx().then(()=>{if(view==='reports')renderReports()})}
   if(v==='job'){const cr=role()==='crew';$('#jobForm').hidden=cr;$('#summary').hidden=cr}
@@ -1806,6 +1928,14 @@ document.addEventListener('click',e=>{
   if(b.id==='prNew'){(db.settings.prices=[...(db.settings.prices||[])]).push({name:'',unit:'',abc:'',srs:'',qxo:''});saveSettings();return renderPrices()}
   if(b.dataset.prx!==undefined){const P=[...(db.settings.prices||[])];P.splice(+b.dataset.prx,1);db.settings.prices=P;saveSettings();return renderPrices()}
   if(b.id==='prFromJob'){const j=cur(),c=calc(j),P=[...(db.settings.prices||[])];orderLines(j,c).forEach(l=>{const nm=String(l.item||'').replace(/^[^:]{2,60}\):\s*/,'').split(/, | \(/)[0].trim();if(nm&&!P.some(p=>String(p.name||'').trim().toLowerCase()&&nm.toLowerCase().includes(String(p.name).trim().toLowerCase())))P.push({name:nm,unit:l.unit||'',abc:'',srs:'',qxo:''})});db.settings.prices=P;saveSettings();return renderPrices()}
+  if(b.id==='sendOrder'){sendOrder(b);return}
+  if(b.id==='icsJob'){const j=cur();downloadIcs(`${jobNo(j)}.ics`,jobEvents(j));return}
+  if(b.id==='icsAll'){const t=todayISO(),ev=visibleJobs().filter(j=>j.stage!=='lost').flatMap(jobEvents).filter(e=>e.date>=t);if(!ev.length){setSync('No upcoming start or delivery dates yet');return}downloadIcs('Empower schedule.ics',ev);setSync(`${ev.length} dates added. Download again after the schedule changes.`);return}
+  if(b.id==='impBtn')return $('#impFile').click();
+  if(b.id==='impAll'){IMP.items.forEach(x=>x.on=!!x.name&&!x.dup&&!['paid','lost'].includes(x.stage));return renderImport()}
+  if(b.id==='impNone'){IMP.items.forEach(x=>x.on=false);return renderImport()}
+  if(b.id==='impCancel'){IMP=null;return renderImport()}
+  if(b.id==='impGo'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to import';return}doImport();return}
   if(b.id==='calPrev'){calStart--;return renderCal()}
   if(b.id==='calNext'){calStart++;return renderCal()}
   if(b.id==='calNow'){calStart=0;return renderCal()}
@@ -1884,6 +2014,8 @@ document.addEventListener('change',e=>{
   if(el.id==='fileIn'&&j&&el.files.length){const fs=[...el.files],k=$('#fileKind').value,pdf=fs.find(f=>/pdf$/i.test(f.type||f.name));
     if(k==='insurance'&&pdf&&!j.scope){handleScope(pdf);const rest=fs.filter(f=>f!==pdf);if(rest.length)uploadFiles(j,k,rest)}else uploadFiles(j,k,fs);el.value='';return}
   if(el.id==='fmFile'&&j&&el.files[0]){handleFM(el.files[0]);el.value='';return}
+  if(el.id==='impFile'&&el.files[0]){const f=el.files[0];el.value='';f.text().then(t=>{IMP=impRead(t);if(!IMP){setSync("That file has no rows I can read. Export a CSV from JobNimbus.",1);return}renderImport();$('#impArea').scrollIntoView({behavior:'smooth'})});return}
+  if(el.dataset.imp!==undefined&&IMP){IMP.items[+el.dataset.imp].on=el.checked;return renderImport()}
   if(el.id==='txSel'&&j){txPick=+el.value;$('#txBody').value=TEXTS[txPick][1](j);return}
   if(el.id==='repRange')return renderReports();
   if(el.id==='scopeFile'&&j&&el.files[0]){handleScope(el.files[0]);el.value='';return}
@@ -2018,6 +2150,9 @@ boot();
 /* test hook (only with ?test in the address) */
 if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
+
+/* Phone app: installable + opens offline (only when served from the team link, not a local file) */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
