@@ -516,6 +516,7 @@ const CUST={t:'Homeowner',f:[
  {k:'phone',l:'Phone',t:'text',r:true},{k:'email',l:'Email',t:'text',r:()=>!!db.settings.dsEnabled,h:'DocuSign sends the contract here'},
  {k:'addr',l:'Street address',t:'text',r:true},{k:'cityLine',l:'City, state',t:'text',r:true},{k:'zip',l:'ZIP',t:'text'},
  {k:'leadSrc',l:'Lead source',t:'sel',o:()=>[['','Choose…'],...LEADSRC.map(x=>[x,x])]},
+ {k:'hideFromMap',l:'Hide from website map',t:'chk',h:'Sold jobs show as a pin on the roofs-we\'ve-done map on empowerrestorations.com. Check this if the homeowner would rather not be on it.'},
  {k:'branch',l:'Branch',t:'sel',o:[['','Automatic (by location)'],['sgf','Springfield'],['kc','Kansas City']],h:'Sets the company on the contract'},
  {k:'rep',l:'Sales rep',t:'sel',o:()=>[['','Unassigned'],...teamOf(['owner','manager','rep']).map(t=>[t.email,t.name||t.email])],w:()=>canMoney()&&teamOf().length>0}]};
 const LEADSRC=['Door knocking','Storm canvass','Referral','Repeat customer','Google','Website','Facebook / Instagram','Yard sign','Home show / event','Insurance agent','Other'];
@@ -1690,7 +1691,7 @@ function commission(j,c){
   return Math.max(0,base*n(t.comm)/100);
 }
 /* Internal-only fields: changing them does not un-approve the job. */
-const NOAPP=new Set(['actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','dol','adjMeet','adjTime','suppSent','suppAsk','mortCo','checkStatus','checkAmt','checkSent','permitReq','permitNo','permitStatus','dumpCo','dumpDrop','dumpPick','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
+const NOAPP=new Set(['hideFromMap','actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','dol','adjMeet','adjTime','suppSent','suppAsk','mortCo','checkStatus','checkAmt','checkSent','permitReq','permitNo','permitStatus','dumpCo','dumpDrop','dumpPick','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
 const MONEYK=new Set(['metalLabor','flatLabor','a2labor','a2mat','soffitCost','otherCost','matMode','matPerSQ','matQuote','quoteTaxed','taxRate','disposal','permit','crewPayOnWO']);
 function renderTeam(){
   const T=db.settings.team||[];

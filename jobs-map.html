@@ -26,21 +26,18 @@
 <div id="map" role="img" aria-label="Map of roofs Empower Roofing and Restoration has done in Missouri"></div>
 <div class="box" id="box"><b id="count">Roofs we've done</b> <span id="sub"></span>
   <div class="btns"><button data-go="all" class="on">All</button><button data-go="kc">Kansas City</button><button data-go="sgf">Springfield</button></div></div>
-<div class="key"><span><span class="dot"></span>Roofs we've done (approximate spots, for privacy)</span><span><span class="hub"></span>Our offices</span></div>
+<div class="key"><span><span class="dot"></span>Roofs we've done. Tap a pin for directions to drive by.</span></div>
 <div class="hint" id="hint">Click the map to zoom in</div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (async()=>{
   const SB='https://qqkimnlhpqdgbxyqsruh.supabase.co',KEY='sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi';
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const HUBS=[{n:'Kansas City / Platte City',lat:39.3228,lng:-94.6514,ph:'(816) 678-9623',tel:'8166789623'},{n:'Springfield',lat:37.1828,lng:-93.2959,ph:'(417) 693-9046',tel:'4176939046'}];
   const map=L.map('map',{scrollWheelZoom:false,zoomControl:false,attributionControl:true}).setView([38.3,-93.9],7);
   L.control.zoom({position:'topright'}).addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(map);
   /* page keeps scrolling normally until someone clicks the map */
   map.on('click focus',()=>{map.scrollWheelZoom.enable();document.getElementById('hint').style.opacity=0});
-  const hubIcon=L.divIcon({className:'',html:'<span class="hub" style="width:16px;height:16px;display:block"></span>',iconSize:[20,20],iconAnchor:[10,10]});
-  HUBS.forEach(h=>L.marker([h.lat,h.lng],{icon:hubIcon,zIndexOffset:1000}).addTo(map).bindPopup(`<b>Empower Roofing &amp; Restoration</b>${esc(h.n)}<br><a href="tel:${h.tel}" target="_top">Call ${esc(h.ph)}</a>`));
   let P=[];
   try{
     const r=await fetch(SB+'/rest/v1/rpc/public_job_pins',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'});
@@ -50,12 +47,11 @@
   P.filter(p=>p.lat&&p.lng).forEach(p=>{
     pts.push([p.lat,p.lng]);
     L.circleMarker([p.lat,p.lng],{radius:8,weight:2,color:'#fff',fillColor:'#F26A21',fillOpacity:.95}).addTo(map)
-      .bindPopup(`<b>${esc(p.kind)}</b>${esc(p.town||'Missouri')} · ${esc(p.yr||'')}<br><a href="https://empowerrestorations.com/contact-us/" target="_top">Get a free inspection</a>`);
+      .bindPopup(`<b>${esc(p.kind)}</b>${esc(p.town||'Missouri')} · ${esc(p.yr||'')}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions to drive by</a><br><a href="https://empowerrestorations.com/contact-us/" target="_top">Get a free inspection</a>`);
   });
   const towns=new Set(P.map(p=>(p.town||'').split(',')[0]).filter(Boolean));
   document.getElementById('count').textContent=P.length?`${P.length} roofs`:'Roofs we\u2019ve done';
   document.getElementById('sub').textContent=P.length?`across ${towns.size} Missouri towns`:'';
-  HUBS.forEach(h=>pts.push([h.lat,h.lng]));
   const pad={paddingTopLeft:[20,80],paddingBottomRight:[20,50],maxZoom:11};
   const north=pts.filter(p=>p[0]>38.3),south=pts.filter(p=>p[0]<=38.3);
   const view=k=>{const set=k==='kc'?north:k==='sgf'?south:pts;if(set.length>1)map.fitBounds(set,pad);else if(set.length)map.setView(set[0],10);
