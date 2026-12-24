@@ -70,6 +70,12 @@ header{position:relative}.bell{position:relative;font-size:18px;padding:6px 12px
 .cj.ap{background:#f1ecfb;border-left-color:#7e57c2}
 .repdot span{display:inline-block;transform:translate(-50%,-50%);background:#7e57c2;color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:99px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap}
 </style>
+<style>
+#mkOv{position:fixed;inset:0;z-index:2000;background:rgba(10,10,10,.94);display:flex;flex-direction:column}
+.mkbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#111}
+.mkbar button.on{background:var(--o);color:#fff}.mkc{display:inline-flex;gap:4px;margin:0 6px}.mkc button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid #555}
+.mkwrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:8px}#mkCv{max-width:100%;max-height:100%;touch-action:none;background:#222}
+</style>
 <section id="v-loading"><h1>Loading…</h1><p class="sub">Connecting to the Empower server.</p></section>
 
 <section id="v-setup" hidden>
@@ -1298,7 +1304,7 @@ function renderFiles(){
   $('#files').innerHTML=`<h2>Files</h2>
    <div class="row" style="margin-bottom:10px"><select id="fileKind" style="max-width:280px">${FILEKINDS.map(k=>`<option value="${k[0]}">${k[1]}</option>`).join('')}</select>
    <button class="g" id="fileBtn">Upload</button><input type="file" id="fileIn" multiple hidden></div>
-   ${(j.files||[]).length?`<table class="l" style="font-size:14px">${j.files.map((f,i)=>`<tr><td><a href="#" data-fopen="${i}">${esc(f.name)}</a><br><span class="fine">${esc(FILEKINDS.find(k=>k[0]===f.kind)?.[1]||f.kind)} · ${esc((f.by||'').split('@')[0])}</span></td><td style="width:150px;white-space:nowrap;text-align:right"><button class="g" data-fshare="${i}" style="min-height:36px;padding:4px 12px;margin-right:6px">Share</button><button class="g" data-fdel="${i}" style="min-height:36px;padding:4px 10px" aria-label="Remove file">✕</button></td></tr>`).join('')}</table>`:'<p class="fine" style="color:var(--mut)">No files yet.</p>'}
+   ${(j.files||[]).length?`<table class="l" style="font-size:14px">${j.files.map((f,i)=>`<tr><td><a href="#" data-fopen="${i}">${esc(f.name)}</a><br><span class="fine">${esc(FILEKINDS.find(k=>k[0]===f.kind)?.[1]||f.kind)} · ${esc((f.by||'').split('@')[0])}</span></td><td style="width:240px;white-space:nowrap;text-align:right">${isImg(f)?`<button class="g" data-fmark="${i}" style="min-height:36px;padding:4px 12px;margin-right:6px">Mark up</button>`:''}<button class="g" data-fshare="${i}" style="min-height:36px;padding:4px 12px;margin-right:6px">Share</button><button class="g" data-fdel="${i}" style="min-height:36px;padding:4px 10px" aria-label="Remove file">✕</button></td></tr>`).join('')}</table>`:'<p class="fine" style="color:var(--mut)">No files yet.</p>'}
    ${(j.log||[]).length?`<h3 style="font-size:13px;color:var(--mut);margin:14px 0 4px">History</h3><div class="fine" style="color:var(--mut)">${j.log.slice(-8).reverse().map(l=>`${new Date(l.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${esc(l.t)}`).join('<br>')}</div>`:''}`;
 }
 async function uploadFiles(j,kind,files){
@@ -1825,6 +1831,7 @@ function extraCards(j){
   }
   if(st>=SI.measuring)out.push(`<div class="xc"><h3>Photos</h3><table class="l ph">${PHOTOS.map(([k,l,req])=>{const m=cnt(k);return `<tr><td><span class="${m?'ok':req?'need':''}">${m?'✓':req?'○':'·'}</span> ${l}${req?'':' <span class="fine">optional</span>'}</td><td class="n">${m?m+' photo'+(m>1?'s':''):''}</td><td style="text-align:right"><button class="g sm" data-up="${k}">Add</button></td></tr>`}).join('')}</table></div>`);
   if(!cr&&j.stage!=='lost'){out.push(apptCard(j));out.push(notesCard(j))}
+  if(!cr&&j.stage!=='lost'&&(st<=SI.sold||j.insp))out.push(inspCard(j));
   if(!cr&&j.stage!=='lost'&&(isIns(j)||st<=SI.proposal))out.push(stormCard(j));
   if(isIns(j)&&!cr&&st<SI.paid)out.push(claimCard(j));
   if(st>=SI.sold&&st<=SI.paid)out.push(returnsCard(j));
@@ -2266,7 +2273,7 @@ function suggestStart(j){
 
 
 /* ===================== Customer view links: see when the homeowner opens it ===================== */
-const SHARE_KINDS={estimate:'Estimate',contract:'Contract',invoice:'Invoice',co:'Change order',status:'Project status'};
+const SHARE_KINDS={estimate:'Estimate',contract:'Contract',invoice:'Invoice',co:'Change order',status:'Project status',inspection:'Inspection report'};
 let VIEWS={},viewsSeen=null;
 const newToken=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const viewUrl=t=>location.origin+location.pathname.replace(/[^/]*$/,'')+'view.html#t='+t;
@@ -2284,7 +2291,7 @@ async function makeShare(j,kind){
 }
 async function sendShare(btn,kind){
   const j=cur();if(!j||!sb)return;
-  if(!j.approved&&kind!=='invoice'){setSync('Approve the job first, so the customer never sees a draft.',1);return}
+  if(!j.approved&&!['invoice','status','inspection'].includes(kind)){setSync('Approve the job first, so the customer never sees a draft.',1);return}
   btn.disabled=true;const was=btn.textContent;btn.textContent='Making the link…';
   try{
     const url=await makeShare(j,kind),sg=kind==='contract'||kind==='co',msg=`Hi ${first(j)}, here's your ${SHARE_KINDS[kind].toLowerCase()} from Empower Roofing & Restoration${sg?'. You can read it and sign right on your phone':''}: ${url}`;
@@ -2682,7 +2689,7 @@ function ctaHtml(j,kind){
   return `<div class="paper cta" style="margin-top:12px;padding:16px 20px"><b style="font-size:15px">Next steps</b><div>${B.join('')}</div><p style="font-size:11px;color:#555;margin:8px 0 0">Payments and applications open on our provider's secure site. Enter the amount shown.</p></div>`;
 }
 function shareHtml(j,kind){
-  const D={estimate:docEstimate,contract:docContract,invoice:docInvoice,co:docCO,status:docStatus}[kind],c=calc(j);
+  const D={estimate:docEstimate,contract:docContract,invoice:docInvoice,co:docCO,status:docStatus,inspection:docInspection}[kind],c=calc(j);
   return `<style>${docCssVars()}${$('#docCss').textContent}</style>${D(j,c)}${ctaHtml(j,kind)}`;
 }
 /* ---- Homeowner status page (one link that stays current) ---- */
@@ -2895,27 +2902,27 @@ function branchReport(r){
 
 /* ===================== Layout: job tabs, pipeline list ===================== */
 let JTAB='overview';const OPENSEC=new Set(),CLOSEDSEC=new Set();const TFLAT=/[?&]test\b/.test(location.search)&&!/[?&]layout\b/.test(location.search);
-const SECMAP=[[/^Insurance (scope|claim)|^Depreciation|^Storm history/,'insurance'],[/^(Start date|Photos|Real costs|Change orders|Leftover materials|Calendar)/,'production'],[/^(Customer view links|Text the customer|Warranty and closeout)/,'customer']];
+const SECMAP=[[/^Roof inspection/,'inspect'],[/^Insurance (scope|claim)|^Depreciation|^Storm history/,'insurance'],[/^(Start date|Photos|Real costs|Change orders|Leftover materials|Calendar)/,'production'],[/^(Customer view links|Text the customer|Warranty and closeout)/,'customer']];
 function distributeCards(j,html){
   const tmp=document.createElement('div');tmp.innerHTML=html;
-  const P={overview:[],insurance:[],production:[],customer:[]};
+  const P={overview:[],inspect:[],insurance:[],production:[],customer:[]};
   [...tmp.children].forEach(el=>{const h=(el.querySelector('h3')?.textContent||'').trim();const m=TFLAT?null:SECMAP.find(([re])=>re.test(h));P[m?m[1]:'overview'].push(el)});
   const fx=$('#flowX');P.overview.forEach(el=>fx.appendChild(el));
   const T=todos().filter(t=>t[1].id===j.id);
   if(T.length)fx.insertAdjacentHTML('beforeend',`<div class="xc jtodo"><h3>To do on this job</h3>${todoHtml(T)}</div>`);
   const jp=$('#jpanel');jp.innerHTML='';
-  ['insurance','production','customer'].forEach(k=>{const w=document.createElement('div');w.dataset.sec=k;P[k].forEach(el=>w.appendChild(el));if(P[k].length)jp.appendChild(w)});
-  window.__jsec={insurance:P.insurance.length,production:P.production.length,customer:P.customer.length};
+  ['inspect','insurance','production','customer'].forEach(k=>{const w=document.createElement('div');w.dataset.sec=k;P[k].forEach(el=>w.appendChild(el));if(P[k].length)jp.appendChild(w)});
+  window.__jsec={inspect:P.inspect.length,insurance:P.insurance.length,production:P.production.length,customer:P.customer.length};
   renderJobTabs(j);
 }
 function renderJobTabs(j){
   const cr=role()==='crew',S=window.__jsec||{};
   if(cr||TFLAT){$('#jobTabs').hidden=true;$('#flow').hidden=false;$('#jpanel').hidden=true;$('#files').hidden=false;if(TFLAT&&!cr)$('#jobForm').hidden=false;return}
-  const tabs=[['overview','Next step'],['details','Details'],...(S.insurance?[['insurance','Insurance']]:[]),...(S.production?[['production','Production']]:[]),...(S.customer?[['customer','Customer']]:[]),['files','Files',(j.files||[]).length]];
+  const tabs=[['overview','Next step'],['details','Details'],...(S.inspect?[['inspect','Inspection']]:[]),...(S.insurance?[['insurance','Insurance']]:[]),...(S.production?[['production','Production']]:[]),...(S.customer?[['customer','Customer']]:[]),['files','Files',(j.files||[]).length]];
   if(!tabs.some(t=>t[0]===JTAB))JTAB='overview';
   $('#jobTabs').innerHTML=tabs.map(([k,l,c])=>`<button role="tab" aria-selected="${k===JTAB}" class="${k===JTAB?'on':''}" data-jtab="${k}">${l}${c?`<span class="bd" style="background:#999">${c}</span>`:''}</button>`).join('');
   $('#flow').hidden=JTAB!=='overview';$('#jobForm').hidden=JTAB!=='details';$('#files').hidden=JTAB!=='files';
-  const jp=$('#jpanel');jp.hidden=!['insurance','production','customer'].includes(JTAB);
+  const jp=$('#jpanel');jp.hidden=!['inspect','insurance','production','customer'].includes(JTAB);
   jp.querySelectorAll('[data-sec]').forEach(w=>w.hidden=w.dataset.sec!==JTAB);
   const ph=String(j.phone||'').replace(/[^\d+]/g,''),addr=jobAddr(j);
   $('#jobActs').innerHTML=`${ph?`<a href="tel:${ph}">Call</a><a href="${smsLink(j.phone,'')}">Text</a>`:''}${j.addr?`<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Directions</a>`:''}<button type="button" data-go="docs">Documents</button>`;
@@ -3179,6 +3186,117 @@ document.addEventListener('change',e=>{
   if(el.dataset.trep){const t=(db.settings.territories||[]).find(x=>x.id===el.dataset.trep);if(t){t.rep=el.value;saveSettings();drawTerr()}return}
 });
 setInterval(()=>{if(user&&document.visibilityState==='visible')renderBell()},30000);
+
+/* ===================== Round 2: roof inspection report, photo markup ===================== */
+const INSP_SLOPES=['Front','Back','Left','Right'];
+const INSP_SOFT=['Ridge or box vents','Pipe boots / jacks','Gutters','Downspouts','Window wraps / screens','AC unit fins','Siding','Fence'];
+const INSP_REC=[['','Choose…'],['replace','Full roof replacement recommended'],['claim','Storm damage found: recommend filing an insurance claim'],['repair','Repair recommended'],['none','No damage found today']];
+const isImg=f=>/\.(jpe?g|png|webp|gif)$/i.test(f.name||'')||/^(ph_|photo)/.test(f.kind||'');
+function inspCard(j){
+  const I=j.insp||{},v=k=>esc(I[k]??''),sel=(k,o)=>`<select data-insp="${k}">${o.map(([a,b])=>`<option value="${a}"${String(I[k]??'')===a?' selected':''}>${b}</option>`).join('')}</select>`;
+  const ph=(j.files||[]).filter(isImg).length;
+  return `<div class="xc"><h3>Roof inspection</h3><p class="fine">Fill this out on the roof. It turns into a branded inspection report with your photos for the homeowner or adjuster.</p>
+   <div class="grid">
+    <label class="fl"><span>Inspection date</span><input type="date" data-insp="date" value="${v('date')||todayISO()}"></label>
+    <label class="fl"><span>Roof age (years)</span><input type="number" inputmode="numeric" data-insp="age" value="${v('age')}"></label>
+    <label class="fl"><span>Layers</span>${sel('layers',[['','Choose…'],['1','1'],['2','2'],['3','3+']])}</label>
+    <label class="fl"><span>Current roof</span>${sel('kind',[['','Choose…'],['3tab','3-tab shingles'],['arch','Architectural shingles'],['metal','Metal'],['flat','Flat / low slope'],['other','Other']])}</label>
+    <label class="fl"><span>Decking (where visible)</span>${sel('deck',[['','Choose…'],['good','Solid'],['soft','Soft spots'],['rot','Rotted / delaminated']])}</label>
+    <label class="fl"><span>Ventilation</span>${sel('vent',[['','Choose…'],['ok','Adequate'],['poor','Poor / not enough intake or exhaust']])}</label>
+   </div>
+   <h4 style="margin:12px 0 4px;font-size:14px">Hail hits per 10×10 test square</h4>
+   <div class="grid">${INSP_SLOPES.map(s=>`<label class="fl"><span>${s} slope</span><input type="number" inputmode="numeric" data-insp="hits_${s}" value="${v('hits_'+s)}" placeholder="0"></label>`).join('')}</div>
+   <div class="grid" style="margin-top:8px">
+    <label class="fl"><span>Missing / creased shingles (wind)</span><input type="number" inputmode="numeric" data-insp="wind" value="${v('wind')}" placeholder="0"></label>
+    <label class="fl"><span>Granule loss</span>${sel('gran',[['','Choose…'],['none','None to light'],['mod','Moderate'],['heavy','Heavy']])}</label>
+    <label class="fl"><span>Leaks / interior damage</span>${sel('leak',[['','Choose…'],['no','No'],['yes','Yes']])}</label>
+   </div>
+   <h4 style="margin:12px 0 4px;font-size:14px">Soft metal and collateral damage</h4>
+   <div class="row" style="gap:6px 16px">${INSP_SOFT.map(x=>`<label class="row" style="gap:6px;font-size:14px"><input type="checkbox" data-inspc="${esc(x)}"${(I.soft||[]).includes(x)?' checked':''}> ${x}</label>`).join('')}</div>
+   <div class="grid" style="margin-top:8px"><label class="fl wide"><span>Recommendation</span>${sel('rec',INSP_REC)}</label><label class="fl wide"><span>Notes for the report</span><textarea data-insp="notes" rows="2">${v('notes')}</textarea></label></div>
+   <div class="row" style="margin-top:8px"><button class="o" id="inspPdf">Save the inspection report (PDF)</button><button class="g" id="inspShare">Text the report to the homeowner</button><span class="fine">${ph?`${ph} photo${ph===1?'':'s'} on this job will go in the report (up to 9).`:'Add photos under Production → Photos and they go in the report.'}</span></div></div>`;
+}
+async function inspImages(j,max=9){
+  const F=(j.files||[]).filter(isImg).sort((a,b)=>{const o=k=>['ph_slopes','ph_decking','ph_before','ph_flash','photo','ph_clean'].indexOf(k);return o(a.kind)-o(b.kind)}).slice(0,max),out=[];
+  for(const f of F){try{const r=await sb.storage.from('job-files').download(f.path);if(r.error||!r.data)continue;
+    const url=URL.createObjectURL(r.data);const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    const sc=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    out.push({src:c.toDataURL('image/jpeg',.78),cap:(FILEKINDS.find(k=>k[0]===f.kind)?.[1]||'').replace(/^Photos: /,'')})}catch(e){}}
+  return out;
+}
+let INSPIMG=[];
+function docInspection(j){
+  const I=j.insp||{},s=db.settings,hits=INSP_SLOPES.map(x=>[x,I['hits_'+x]]).filter(x=>String(x[1]??'')!=='');
+  const lab=(L,k)=>(L.find(x=>x[0]===I[k])||['',''])[1];
+  const row=(a,b)=>b?`<tr><td style="width:42%">${a}</td><td><b>${b}</b></td></tr>`:'';
+  const maxHit=Math.max(0,...hits.map(x=>n(x[1])));
+  return `<div class="paper">${hdr('ROOF INSPECTION REPORT',j,I.date?'<br>Inspected '+fmtD(I.date):'')}
+   <div class="two"><div><b>Property</b><br>${esc(j.name1||'')}<br>${esc(jobAddr(j))}</div><div><b>Inspected by</b><br>${esc(me().name||s.owner||'')}<br>${esc(s.bizName||'Empower Roofing & Restoration')}<br>${esc(s.phone||'')}</div></div>
+   ${I.rec?`<div class="tot" style="background:${I.rec==='none'?'#1f7a3a':'#111'}"><span>${esc(lab(INSP_REC,'rec'))}</span></div>`:''}
+   <h4>Roof</h4><table>${row('Roof age',I.age?esc(I.age)+' years':'')}${row('Layers',esc(I.layers||''))}${row('Current roof',esc(lab([['3tab','3-tab shingles'],['arch','Architectural shingles'],['metal','Metal'],['flat','Flat / low slope'],['other','Other']],'kind')))}${row('Pitch',j.pitch?esc(j.pitch)+'/12':'')}${row('Decking',esc(lab([['good','Solid'],['soft','Soft spots found'],['rot','Rotted or delaminated decking found']],'deck')))}${row('Ventilation',esc(lab([['ok','Adequate'],['poor','Not enough intake or exhaust']],'vent')))}</table>
+   ${hits.length||I.wind||I.gran?`<h4>Storm damage</h4><table>${hits.map(([x,h])=>row(`Hail hits, ${x.toLowerCase()} slope (10×10 ft test square)`,esc(h))).join('')}${row('Missing or creased shingles',I.wind?esc(I.wind):'')}${row('Granule loss',esc(lab([['none','None to light'],['mod','Moderate'],['heavy','Heavy']],'gran')))}${row('Leaks or interior damage',I.leak==='yes'?'Yes':I.leak==='no'?'None found':'')}</table>
+    ${maxHit>=8?'<p style="font-size:12px">Many insurance carriers consider 8 or more hail hits in a 10×10 foot test square enough to replace that slope. Your carrier makes the final decision.</p>':''}`:''}
+   ${(I.soft||[]).length?`<h4>Soft metal and collateral damage found</h4><ul>${I.soft.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   ${j.storms&&j.storms.list&&j.storms.list.length?`<h4>Recent storms near this address</h4><table>${j.storms.list.slice(0,5).map(x=>`<tr><td>${new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td>${x.type} ${esc(x.size)}</td><td class="n">${(x.d/1609).toFixed(1)} mi away</td></tr>`).join('')}</table><p class="fine">National Weather Service storm reports.</p>`:''}
+   ${I.notes?`<h4>Notes</h4><p>${esc(I.notes).replace(/\n/g,'<br>')}</p>`:''}
+   ${INSPIMG.length?`<h4>Photos</h4><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${INSPIMG.map(p=>`<figure style="margin:0;break-inside:avoid"><img src="${p.src}" style="width:100%;height:150px;object-fit:cover;border-radius:4px;display:block"><figcaption style="font-size:10px;color:#555;margin-top:2px">${esc(p.cap)}</figcaption></figure>`).join('')}</div>`:''}
+   <p class="fine" style="margin-top:14px">This report describes what our inspector saw on the date above. It is not an insurance determination; your insurance company decides coverage. Questions? Call or text ${esc(s.phone||'')}.</p></div>`;
+}
+/* ---- Photo markup ---- */
+let MK=null;
+async function openMarkup(j,f){
+  const r=await sb.storage.from('job-files').download(f.path);if(r.error||!r.data){setSync("Couldn't open that photo.",1);return}
+  const url=URL.createObjectURL(r.data),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url}).catch(()=>null);
+  if(!im){setSync("This photo type can't be marked up here (try a JPG or PNG).",1);return}
+  const sc=Math.min(1,1600/Math.max(im.width,im.height)),W=Math.round(im.width*sc),H=Math.round(im.height*sc);
+  const ov=document.createElement('div');ov.id='mkOv';ov.innerHTML=`<div class="mkbar"><button class="g sm" data-mkt="pen">✏️ Draw</button><button class="g sm" data-mkt="circle">◯ Circle</button><button class="g sm" data-mkt="arrow">➜ Arrow</button><button class="g sm" data-mkt="text">T Text</button>
+   <span class="mkc"><button data-mkc="#e53935" style="background:#e53935"></button><button data-mkc="#ffd600" style="background:#ffd600"></button><button data-mkc="#ffffff" style="background:#fff"></button></span>
+   <button class="g sm" id="mkUndo">Undo</button><span style="flex:1"></span><button class="g sm" id="mkCancel">Cancel</button><button class="o sm" id="mkSave">Save copy</button></div><div class="mkwrap"><canvas id="mkCv" width="${W}" height="${H}"></canvas></div>`;
+  document.body.appendChild(ov);document.body.style.overflow='hidden';
+  const cv=$('#mkCv'),cx=cv.getContext('2d');MK={j,f,cv,cx,im,ops:[],tool:'circle',color:'#e53935',W,H,url};
+  const redraw=(tmp)=>{cx.drawImage(im,0,0,W,H);[...MK.ops,...(tmp?[tmp]:[])].forEach(o=>{cx.strokeStyle=cx.fillStyle=o.c;cx.lineWidth=Math.max(4,W/220);cx.lineCap=cx.lineJoin='round';
+    if(o.t==='pen'){cx.beginPath();o.p.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));cx.stroke()}
+    else if(o.t==='circle'){cx.beginPath();cx.ellipse((o.a[0]+o.b[0])/2,(o.a[1]+o.b[1])/2,Math.abs(o.b[0]-o.a[0])/2+1,Math.abs(o.b[1]-o.a[1])/2+1,0,0,Math.PI*2);cx.stroke()}
+    else if(o.t==='arrow'){const[a,b]=[o.a,o.b],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),h=Math.max(18,W/45);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.beginPath();cx.moveTo(b[0],b[1]);cx.lineTo(b[0]-h*Math.cos(ang-.45),b[1]-h*Math.sin(ang-.45));cx.lineTo(b[0]-h*Math.cos(ang+.45),b[1]-h*Math.sin(ang+.45));cx.closePath();cx.fill()}
+    else if(o.t==='text'){const fs=Math.max(22,W/28);cx.font=`700 ${fs}px Inter,system-ui,sans-serif`;cx.lineWidth=fs/6;cx.strokeStyle='#000';cx.strokeText(o.s,o.a[0],o.a[1]);cx.fillStyle=o.c;cx.fillText(o.s,o.a[0],o.a[1])}})};
+  MK.redraw=redraw;redraw();
+  const pt=e=>{const r2=cv.getBoundingClientRect();return[(e.clientX-r2.left)*W/r2.width,(e.clientY-r2.top)*H/r2.height]};let cur2=null;
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const p=pt(e);
+    if(MK.tool==='text'){const s=(prompt('Text to add (for example "Hail hit")')||'').trim();if(s){MK.ops.push({t:'text',a:p,s,c:MK.color});redraw()}return}
+    cur2=MK.tool==='pen'?{t:'pen',p:[p],c:MK.color}:{t:MK.tool,a:p,b:p,c:MK.color}});
+  cv.addEventListener('pointermove',e=>{if(!cur2)return;const p=pt(e);if(cur2.t==='pen')cur2.p.push(p);else cur2.b=p;redraw(cur2)});
+  const up=()=>{if(!cur2)return;if(cur2.t==='pen'?cur2.p.length>1:Math.hypot(cur2.b[0]-cur2.a[0],cur2.b[1]-cur2.a[1])>6)MK.ops.push(cur2);cur2=null;redraw()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  ov.querySelectorAll('[data-mkt]').forEach(b=>b.classList.toggle('on',b.dataset.mkt===MK.tool));
+}
+function closeMarkup(){const o=$('#mkOv');if(o)o.remove();document.body.style.overflow='';if(MK)URL.revokeObjectURL(MK.url);MK=null}
+async function saveMarkup(btn){
+  if(!MK)return;btn.disabled=true;btn.textContent='Saving…';const{j,f,cv}=MK;
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.88));const nm=String(f.name||'photo').replace(/\.[^.]+$/,'')+' (marked up).jpg';
+  await uploadFiles(j,f.kind,[new File([blob],nm,{type:'image/jpeg'})]);closeMarkup();renderFiles();setSync('Marked-up copy saved next to the original');
+}
+
+/* ---------- handlers: round 2 ---------- */
+document.addEventListener('input',e=>{const el=e.target,j=cur();if(!j||!el.dataset||el.dataset.insp===undefined)return;(j.insp=j.insp||{})[el.dataset.insp]=el.value;j.updated=Date.now();save(j)});
+document.addEventListener('change',e=>{const el=e.target,j=cur();if(!j||!el.dataset)return;
+  if(el.dataset.insp!==undefined){(j.insp=j.insp||{})[el.dataset.insp]=el.value;save(j);return}
+  if(el.dataset.inspc!==undefined){const I=j.insp=j.insp||{},S=new Set(I.soft||[]);el.checked?S.add(el.dataset.inspc):S.delete(el.dataset.inspc);I.soft=[...S];save(j)}});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const j=cur();
+  if(b.id==='inspPdf'&&j){b.disabled=true;b.textContent='Gathering photos…';try{INSPIMG=await inspImages(j);b.textContent='Making the PDF…';const lib=await loadH2P();
+    const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.9},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','avoid-all']}}).from(`<div id="pdfStage">${docInspection(j)}</div>`,'string').outputPdf('blob');
+    const path=`${j.id}/inspection-${Date.now()}.pdf`,u=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});if(u.error)throw u.error;
+    (j.files=j.files||[]).push({kind:isIns(j)?'insurance':'other',name:`${jobNo(j)} Roof inspection report.pdf`,path,by:myEmail(),at:new Date().toISOString()});log(j,'Roof inspection report saved');save(j);setSync('Inspection report saved to Files')}
+    catch(x){setSync("Couldn't make the report. Try again.",1)}finally{b.disabled=false;b.textContent='Save the inspection report (PDF)';renderFiles()}return}
+  if(b.id==='inspShare'&&j){if(!String(j.phone||'').trim()&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){setSync('Add the homeowner phone first.',1);return}b.textContent='Gathering photos…';INSPIMG=await inspImages(j);b.textContent='Text the report to the homeowner';sendShare(b,'inspection');return}
+  if(b.dataset.fmark!==undefined&&j){const f=(j.files||[])[+b.dataset.fmark];if(f)openMarkup(j,f);return}
+  if(!MK)return;
+  if(b.dataset.mkt){MK.tool=b.dataset.mkt;document.querySelectorAll('[data-mkt]').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(b.dataset.mkc){MK.color=b.dataset.mkc;return}
+  if(b.id==='mkUndo'){MK.ops.pop();MK.redraw();return}
+  if(b.id==='mkCancel'){closeMarkup();return}
+  if(b.id==='mkSave'){saveMarkup(b);return}
+});
 
 /* ---------- views ---------- */
 let view='loading';
@@ -3714,7 +3832,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
 /* test hook (only with ?test in the address) */
-if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,allAppts,apptTodos,taskTodos,notifs,mentionsIn,stormHistory,routeUrl,inPoly,terrStats,branchOf,fixImportedAddr,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
+if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,docInspection,openMarkup,allAppts,apptTodos,taskTodos,notifs,mentionsIn,stormHistory,routeUrl,inPoly,terrStats,branchOf,fixImportedAddr,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
 
 /* Phone app: installable + opens offline (only when served from the team link, not a local file) */
