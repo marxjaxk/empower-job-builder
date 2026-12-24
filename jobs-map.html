@@ -57,7 +57,16 @@
   const view=k=>{const set=k==='kc'?north:k==='sgf'?south:pts;if(set.length>1)map.fitBounds(set,pad);else if(set.length)map.setView(set[0],10);
     document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===k))};
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();view(b.dataset.go)});
-  view('all');
+  /* town pages: ?lat=..&lng=..&z=..&name=Nixa centers the map on that town */
+  const q=new URLSearchParams(location.search),qa=parseFloat(q.get('lat')),qn=parseFloat(q.get('lng'));
+  if(isFinite(qa)&&isFinite(qn)){
+    const z=Math.min(13,Math.max(8,parseInt(q.get('z'))||11)),nm=(q.get('name')||'').slice(0,40);
+    const mi=(a,b)=>{const R=3959,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,s=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
+    const near=pts.filter(p=>mi(p,[qa,qn])<=30).length;
+    if(nm&&near){document.getElementById('count').textContent=`${near} roof${near>1?'s':''}`;document.getElementById('sub').textContent=`within 30 miles of ${nm}`;}
+    map.setView([qa,qn],z);
+    document.querySelectorAll('[data-go]').forEach(b=>b.classList.remove('on'));
+  } else view('all');
   const tell=()=>{try{parent.postMessage({empowerMapReady:1},'*')}catch(e){}};tell();
 })();
 </script>
