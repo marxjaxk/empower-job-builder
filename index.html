@@ -105,25 +105,57 @@ table.l th{font-size:13px;color:var(--mut);font-weight:600}
 .jc b{display:block;font-size:15px}.jc small{display:block;color:var(--mut);font-size:13px}.jc .amt{font-weight:700;margin-top:4px}
 .jc.lost{border-left-color:#999;opacity:.7}
 </style>
+<style>
+.ptop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}.ptop h1{margin:0}
+.ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ptools input[type=search]{width:240px;max-width:60vw}
+.mwrap{position:relative}.pmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:240px}
+.pmenu button{background:#fff;color:var(--ink);text-align:left;font-weight:500}.pmenu button:hover{background:#f3f3f1}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px;align-items:start}.dash>.card{margin:0}.dash>.card[hidden]+.card,.dash>.card:only-child{grid-column:1/-1}
+@media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
+.bbar{margin-bottom:10px;gap:8px}.seg{gap:0;background:#e6e6e2;border-radius:9px;padding:3px}.seg button{background:transparent;color:var(--ink);min-height:32px;padding:4px 14px}.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.board .col{max-height:72vh;overflow-y:auto}.col h3{position:sticky;top:-10px;background:#e9e9e5;padding:6px 0;margin-top:-4px;z-index:1}
+.jc{padding:8px 10px}.jc small{font-size:12.5px}
+ul.todo li.more{display:none}ul.todo.all li.more{display:block}
+table.pl td,table.pl th{padding:8px 6px;font-size:14px;border-bottom:1px solid var(--line);text-align:left}table.pl tr:hover td{background:#fafaf8}table.pl td.n{text-align:right}
+@media(max-width:700px){.hw{padding:10px 12px}nav{flex-wrap:nowrap;overflow-x:auto;width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav button{flex:none;padding:8px 11px}.ptools input[type=search]{width:100%;max-width:none;flex:1 1 100%;order:3}}
+/* job page */
+.jhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;justify-content:space-between;margin-bottom:10px}
+.jacts{display:flex;gap:6px;flex-wrap:wrap}.jacts a,.jacts button{display:inline-flex;align-items:center;min-height:38px;padding:6px 14px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none;background:#e6e6e2;color:var(--ink)}
+.jtabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:4px 0 16px;overflow-x:auto;scrollbar-width:none}
+.jtabs button{background:transparent;color:var(--mut);border-radius:8px 8px 0 0;padding:10px 16px;flex:none;border-bottom:3px solid transparent;margin-bottom:-2px}
+.jtabs button.on{color:var(--ink);border-bottom-color:var(--o)}.jtabs .bd{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:99px;background:var(--o);color:#fff;font-size:11px;line-height:18px;text-align:center}
+#jpanel [data-sec]>.xc:first-child,#jpanel [data-sec]>.scope:first-child{border-top:0;margin-top:0;padding-top:0}
+.jtodo{margin-top:14px}
+fieldset.cz>.grid,fieldset.cz>.fd{display:none}fieldset.cz{padding-bottom:6px}
+legend button.lg{background:none;color:var(--ink);padding:2px 4px;min-height:0;font-size:17px;font-weight:700}
+#sumMore{display:none}
+@media(max-width:900px){#sumMore{display:block}#summary:not(.open) table,#summary:not(.open) h3,#summary:not(.open) p.fine{display:none}}
+</style>
 <section id="v-jobs" hidden>
-  <h1>Pipeline</h1>
-  <p class="sub">Every job on the server, by stage. Tap a job to open it. Jobs move forward on their own as the paperwork comes in.</p>
-  <div class="row" style="margin-bottom:14px">
+  <div class="ptop"><h1>Pipeline</h1>
+   <div class="ptools">
     <button class="o" id="newJob">+ New lead</button>
-    <button class="g" id="pasteBtn">Paste a lead</button>
-    <input id="jobSearch" placeholder="Search name or address" style="max-width:260px">
-    <button class="g" id="impBtn">Import from JobNimbus</button><input type="file" id="impFile" accept=".csv,text/csv" hidden>
-    <button class="g" id="backup">Download backup</button>
-    <label class="row" style="gap:6px"><button class="g" id="restoreBtn" type="button">Restore backup</button><input type="file" id="restore" accept=".json,application/json" hidden></label>
-  </div>
+    <input id="jobSearch" type="search" placeholder="Search name or address" aria-label="Search jobs">
+    <div class="mwrap"><button class="g" id="moreBtn" aria-expanded="false" aria-haspopup="true">More ▾</button>
+     <div class="pmenu" id="pipeMenu" hidden>
+      <button class="g" id="pasteBtn">Paste a lead</button>
+      <button class="g" id="billShow">Add supplier or crew bills</button>
+      <button class="g" id="impBtn">Import from JobNimbus</button>
+      <button class="g" id="backup">Download backup</button>
+      <button class="g" id="restoreBtn" type="button">Restore backup</button>
+     </div></div>
+    <input type="file" id="impFile" accept=".csv,text/csv" hidden><input type="file" id="restore" accept=".json,application/json" hidden>
+   </div></div>
+  <p class="sub" id="pipeSub" hidden></p>
   <div class="billdrop" id="billPipe" data-billpipe="1" role="button" tabindex="0" style="margin-bottom:14px" hidden aria-label="Add bills"><b>Drop supplier and crew invoices here</b> <span class="fine">and I'll match each one to its job by the PO or address on the bill, then fill in the real costs.</span></div><input type="file" id="billFileP" accept="application/pdf,image/*" multiple hidden>
   <div class="card" id="billQ" style="margin-bottom:14px" hidden></div>
   <div class="card" id="pasteArea" style="margin-bottom:14px" hidden></div>
   <div class="card" id="impArea" style="margin-bottom:14px" hidden></div>
-  <div class="card" id="briefCard" style="margin-bottom:14px" hidden></div>
-  <div class="card" id="todoCard" style="margin-bottom:14px" hidden></div>
+  <div class="dash"><div class="card" id="briefCard" hidden></div><div class="card" id="todoCard" hidden></div></div>
   <div id="crewHome" hidden></div>
+  <div class="row bbar"><div class="row" id="branchBar" style="gap:6px"></div><span style="flex:1"></span><div class="row seg" id="viewBar"><button class="sm" data-pview="board">Board</button><button class="sm" data-pview="list">List</button></div></div>
   <div class="board" id="board"></div>
+  <div class="card" id="plist" hidden></div>
 </section>
 
 <style>
@@ -149,9 +181,7 @@ legend{font-weight:700;padding:0 6px;font-size:17px}
 .miss ul{margin:6px 0 0;padding-left:18px}
 </style>
 <section id="v-job" hidden>
-  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px">
-    <div><h1 id="jobTitle">Job</h1><p class="sub" id="jobSub" style="margin:0"></p></div>
-  </div>
+  <div class="jhead"><div><h1 id="jobTitle">Job</h1><p class="sub" id="jobSub" style="margin:0"></p></div><div class="jacts" id="jobActs"></div></div>
   <div id="reFlash" class="flash" hidden>You changed this job after approving it. Check the summary and approve again to update the documents.</div>
   <style>
   .stages{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
@@ -178,9 +208,9 @@ legend{font-weight:700;padding:0 6px;font-size:17px}
   .scope table.si td.n{text-align:right;white-space:nowrap}.scope tr.off td{color:#999}
   </style>
   <div class="stages" id="stageBar"></div>
-  <div class="card flow" id="flow"></div>
+  <div class="jtabs" id="jobTabs" role="tablist"></div>
   <div class="jl">
-    <div><form id="jobForm" autocomplete="off"></form>
+    <div id="jleft"><div class="card flow" id="flow"></div><div class="card" id="jpanel" hidden></div><form id="jobForm" autocomplete="off"></form>
     <div class="card files" id="files"></div></div>
     <aside class="card sum" id="summary"></aside>
   </div>
@@ -423,6 +453,7 @@ async function loadAll(){
     await mergeSignatures();
     mergeLinkSigns().then(a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()){renderFlow();renderSummary()}});
     if(role()!=='crew')loadKnocks();
+    fixImportedAddr();
     const rr=a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()&&!document.activeElement?.matches?.('input,textarea,select')){renderForm();renderFlow();renderSummary()}};
     mergePicks().then(rr);mergeWebLeads().then(rr);
     cacheLocal();if(!dirty.size)setSync('All changes saved');return true;
@@ -454,6 +485,7 @@ const CUST={t:'Homeowner',f:[
  {k:'phone',l:'Phone',t:'text',r:true},{k:'email',l:'Email',t:'text',r:()=>!!db.settings.dsEnabled,h:'DocuSign sends the contract here'},
  {k:'addr',l:'Street address',t:'text',r:true},{k:'cityLine',l:'City, state',t:'text',r:true},{k:'zip',l:'ZIP',t:'text'},
  {k:'leadSrc',l:'Lead source',t:'sel',o:()=>[['','Choose…'],...LEADSRC.map(x=>[x,x])]},
+ {k:'branch',l:'Branch',t:'sel',o:[['','Automatic (by location)'],['sgf','Springfield'],['kc','Kansas City']],h:'Sets the company on the contract'},
  {k:'rep',l:'Sales rep',t:'sel',o:()=>[['','Unassigned'],...teamOf(['owner','manager','rep']).map(t=>[t.email,t.name||t.email])],w:()=>canMoney()&&teamOf().length>0}]};
 const LEADSRC=['Door knocking','Storm canvass','Referral','Repeat customer','Google','Website','Facebook / Instagram','Yard sign','Home show / event','Insurance agent','Other'];
 const SECS=[CUST,
@@ -593,7 +625,8 @@ function fld(f,j){
 }
 function renderForm(){
   const j=cur();if(!j)return;
-  $('#jobForm').innerHTML=secsFor(j).map((s,i)=>`<fieldset data-s="${i}"><legend>${esc(s.t)}</legend>${s.d?`<p class="fd">${esc(s.d)}</p>`:''}<div class="grid">${s.f.map(f=>fld(f,j)).join('')}</div></fieldset>`).join('');
+  const S=secsFor(j),miss=k=>S[k].f.some(f=>isReq(f,j)&&String(j[f.k]??'').trim()==='');
+  $('#jobForm').innerHTML=`<div class="row" style="justify-content:flex-end;gap:6px;margin-bottom:8px"><button type="button" class="g sm" data-fsall="1">Open all</button><button type="button" class="g sm" data-fsall="0">Close all</button></div>`+S.map((s,i)=>{const open=TFLAT||OPENSEC.has(s.t)||(!CLOSEDSEC.has(s.t)&&(i===0||miss(i)));return `<fieldset data-s="${i}" class="${open?'':'cz'}"><legend><button type="button" class="lg" data-fs="${esc(s.t)}" aria-expanded="${open}">${open?'▾':'▸'} ${esc(s.t)}${miss(i)?' <span class="pill dr" style="font-size:11px">needs info</span>':''}</button></legend>${s.d?`<p class="fd">${esc(s.d)}</p>`:''}<div class="grid">${s.f.map(f=>fld(f,j)).join('')}</div></fieldset>`}).join('');
   updVis();
 }
 function updVis(){
@@ -776,6 +809,7 @@ function renderSummary(){
   if(m.length){el.innerHTML=`<h2>Before I build anything</h2><div class="miss">Answer these first:<ul>${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;return}
   const r=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   const ok=c.margin>=c.tgt-1e-9;
+  setTimeout(()=>{const el2=$('#summary');if(!el2||el2.querySelector('#sumMore'))return;const t=el2.querySelector('table');if(t)t.insertAdjacentHTML('beforebegin',`<button type="button" class="g sm" id="sumMore" style="width:100%;margin:6px 0">${el2.classList.contains('open')?'Hide breakdown ▴':'Full breakdown ▾'}</button>`)},0);
   const apBtn=j.approved?`<div class="mg ok" style="margin:0 0 10px">Approved. Documents are ready.</div><button class="o" style="width:100%" data-go="docs">Open documents</button>`
     :canMoney()?`<button class="o" style="width:100%" id="approve">Proofread. Approve and release the contract</button>`
     :j.approvalAsked?`<div class="mg ok" style="margin:0">Sent to the office for approval.</div>`:`<button class="o" style="width:100%" id="askApprove">Send to the office for approval</button>`;
@@ -815,17 +849,24 @@ function payRows(j,c){
 function renderJobs(){
   const crw=role()==='crew';
   ['newJob','pasteBtn','impBtn','backup','restoreBtn','jobSearch'].forEach(id=>{const e=$('#'+id);if(e&&crw)e.hidden=true});
-  document.querySelector('#v-jobs>h1').hidden=crw;document.querySelector('#v-jobs>p.sub').hidden=crw;
-  $('#crewHome').hidden=!crw;$('#board').hidden=crw;
+
+  $('#crewHome').hidden=!crw;$('#board').hidden=crw;$('#branchBar').hidden=crw;$('#viewBar').hidden=crw;$('#plist').hidden=true;document.querySelector('#v-jobs .ptools').hidden=crw;document.querySelector('#v-jobs .ptop h1').hidden=crw;
   if(crw){$('#crewHome').innerHTML=crewHome();$('#todoCard').hidden=true;$('#briefCard').hidden=true;return}
   const bc=$('#briefCard');if(bc){bc.hidden=false;bc.innerHTML=briefCard()}
   loadBriefHail().then(ch=>{if(ch&&view==='jobs'&&BHAIL&&BHAIL.length)renderJobs()});
   const q=($('#jobSearch')?.value||'').toLowerCase().trim();
-  const tc=$('#todoCard');if(tc){const T=role()==='crew'?[]:todos();tc.hidden=!T.length;tc.innerHTML=`<h2 class="todo-h">To do</h2>${todoHtml(T.slice(0,12))}${T.length>12?`<p class="fine">${T.length-12} more on the Reports page.</p>`:''}`}
-  const js=[...visibleJobs()].filter(j=>!q||[j.name1,j.addr,j.cityLine,jobNo(j)].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
+  const tc=$('#todoCard');if(tc){const T=role()==='crew'?[]:todos();tc.hidden=!T.length;tc.innerHTML=`<div class="row" style="justify-content:space-between"><h2 class="todo-h">To do <span class="fine" style="font-weight:500">${T.length}</span></h2>${T.length>6?`<button class="g sm" id="todoAll">${window.__todoAll?'Show less':'Show all '+T.length}</button>`:''}</div>${todoHtml(T).replace('<ul class="todo">',`<ul class="todo${window.__todoAll?' all':''}">`).replace(/<li class="p(\d)">/g,(m,p,o)=>m)}`;
+    tc.querySelectorAll('ul.todo>li').forEach((li,i)=>{if(i>=6)li.classList.add('more')})}
+  const js0=[...visibleJobs()].filter(j=>!q||[j.name1,j.addr,j.cityLine,jobNo(j)].join(' ').toLowerCase().includes(q));
+  $('#branchBar').innerHTML=branchBar(js0);
+  const js=js0.filter(j=>BRSEL==='all'||branchOf(j)===BRSEL).sort((a,b)=>b.updated-a.updated);
+  const PV=(()=>{try{return localStorage.getItem(KEY+'.pview')||'board'}catch(e){return 'board'}})();
+  document.querySelectorAll('#viewBar button').forEach(x=>x.classList.toggle('on',x.dataset.pview===PV));
+  $('#board').hidden=PV!=='board';$('#plist').hidden=PV!=='list';
+  if(PV==='list'){$('#plist').innerHTML=pipeList(js);return}
   $('#board').innerHTML=STAGES.map(([k,lab])=>{const L=js.filter(j=>(j.stage||'lead')===k);
     return `<div class="col"><h3>${lab}<span>${L.length}</span></h3>${L.map(j=>{const c=calc(j),m=missing(j).length;
-      return `<button class="jc${k==='lost'?' lost':''}" data-open="${j.id}"><b>${esc(j.name1||'(no name)')}</b><small>${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</small><small>${esc(isTpl(j)?tplOf(j)?.name||'Trade':'Roofing')} · ${isIns(j)?'Insurance':'Retail'}${j.sample?' · Sample':''}</small>${m||!c.total?'':`<div class="amt">${money(c.total)}</div>`}</button>`}).join('')}</div>`}).join('');
+      return `<button class="jc${k==='lost'?' lost':''}" data-open="${j.id}"><b>${esc(j.name1||'(no name)')}</b><small>${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</small><small>${branchOf(j)==='kc'?'KC':'SGF'} · ${esc(isTpl(j)?tplOf(j)?.name||'Trade':'Roofing')} · ${isIns(j)?'Insurance':'Retail'}${j.sample?' · Sample':''}</small>${m||!c.total?'':`<div class="amt">${money(c.total)}</div>`}</button>`}).join('')}</div>`}).join('');
 }
 
 /* ---------- documents ---------- */
@@ -1012,7 +1053,7 @@ function docWO(j,c){
 /* Which Empower company signs: KC-area jobs use Empower Restorations, LLC (Platte City); everything else Springfield. */
 function ent(j){
   const s=db.settings,z=String(j.zip||'').trim(),kc=String(s.kcZips||'640,641,644,645,660,661,662').split(',').map(x=>x.trim()).filter(Boolean);
-  const isKC=z&&kc.some(p=>z.startsWith(p))||/platte city|kansas city|liberty|parkville|gladstone|independence|lee's summit|blue springs|overland park|olathe/i.test(j.cityLine||'');
+  const isKC=branchOf(j)==='kc';
   return isKC?{name:s.kcName||'Empower Restorations, LLC',short:s.kcShort||'Empower Restorations',street:s.kcStreet||'21905 NW 164th St',city:s.kcCity||'Platte City, MO 64079'}
              :{name:s.bizName||'Empower Roofing & Restoration LLC',short:s.bizShort||'Empower Roofing & Restoration',street:s.addr||'514 E McArthur Dr',city:s.bizCity||'Springfield, MO 65810'};
 }
@@ -1175,7 +1216,7 @@ function renderStageBar(j){
 function renderFlow(){
   const j=cur();if(!j)return;renderStageBar(j);
   const el=$('#flow'),c=calc(j),m=missing(j);let h='';
-  if(role()==='crew'){el.innerHTML=crewFlow(j)+extraCards(j);renderFiles();return}
+  if(role()==='crew'){el.innerHTML=crewFlow(j)+extraCards(j);el.hidden=false;$('#jpanel').hidden=true;$('#files').hidden=false;$('#jobActs').innerHTML='';renderFiles();return}
   const mv=`<div class="row" style="margin-top:12px;gap:8px"><label class="fl" style="flex-direction:row;align-items:center;gap:8px;font-size:13px">Move to <select id="moveStage" style="width:auto;min-height:36px;padding:4px 8px">${STAGES.map(s=>`<option value="${s[0]}"${s[0]===j.stage?' selected':''}>${s[1]}</option>`).join('')}</select></label>
    <span style="flex:1"></span><button class="g" data-dup="${j.id}" style="min-height:36px;padding:6px 12px;font-size:14px">Copy job</button><button class="g" data-del="${j.id}" style="min-height:36px;padding:6px 12px;font-size:14px">Delete job</button></div>`;
   switch(j.stage){
@@ -1221,9 +1262,9 @@ function renderFlow(){
        <button class="o" data-go="docs" data-doc="invoice">Open invoice</button></div>`;break;}
     case'lost':h=`<h2>Lost</h2><p>This job is closed. Move it back to any stage to reopen it.</p>`;break;
   }
-  if(isIns(j)&&j.stage!=='lost'&&role()!=='crew')h+=scopeBlock(j);
-  h+=extraCards(j);
-  el.innerHTML=h+(role()==='crew'?'':mv);
+  const extra=(isIns(j)&&j.stage!=='lost'?scopeBlock(j):'')+extraCards(j);
+  el.innerHTML=h+'<div id="flowX"></div>'+mv;
+  distributeCards(j,extra);
   el.querySelectorAll('[data-mixed]').forEach(x=>x.indeterminate=true);
   renderFiles();
 }
@@ -1802,7 +1843,7 @@ function todos(){
     const nm=esc(j.name1||jobNo(j)),st=SI[j.stage]??0;
     if(canMoney()&&j.approvalAsked&&!j.approved)T.push([0,j,`${nm}: a rep asked you to approve the numbers`]);
     if(isIns(j)&&st>=SI.complete){const d=depInfo(j);if(d.left>0.5){const dl=d.days!=null&&d.days<=45;T.push([dl?0:2,j,`${nm}: ${money(d.left)} depreciation still owed${d.days!=null?` · deadline ${fmtD(j.depDeadline)} (${d.days} days)`:''}`])}}
-    if(isShingle(j)&&st>=SI.complete&&!j.ocReg)T.push([1,j,`${nm}: register the Owens Corning warranty`]);
+    if(isShingle(j)&&st>=SI.complete&&!j.ocReg&&!j.imported)T.push([1,j,`${nm}: register the Owens Corning warranty`]);
     (j.cos||[]).forEach((x,i)=>{if(x.status!=='signed')T.push([1,j,`${nm}: change order #${i+1} not signed (${money(x.price)})`])});
     if(j.stage==='paid'&&!j.reviewAsked)T.push([2,j,`${nm}: ask for a review`]);
     if(['sold','production'].includes(j.stage)&&!j.startDate)T.push([2,j,`${nm}: sold, no start date yet`]);
@@ -1869,6 +1910,7 @@ function renderReports(){
   <div class="card"><h2>Money owed to you</h2>${tb(['Job','Owed','Note'],[...owedInv.map(([j,b])=>tr([`<button class="lnk" data-open="${j.id}">${esc(j.name1)}</button>`,money(b),'Invoice balance'])),...owedDep.map(([j,d])=>tr([`<button class="lnk" data-open="${j.id}">${esc(j.name1)}</button>`,money(d.left),`Depreciation${j.depDeadline?' · deadline '+fmtD(j.depDeadline):''}`]))])}
    <p class="fine" style="margin-top:6px">Total: <b>${money(owedInv.reduce((a,x)=>a+x[1],0)+owedDep.reduce((a,x)=>a+x[1].left,0))}</b></p></div>
   ${claimsReport()}
+  ${branchReport(r)}
   ${leaderboard(r)}
   ${commReport(r)}
   <div class="card"><h2>QuickBooks</h2><p class="fine">Download this period's invoices in QuickBooks' import format (Settings, Import data, Invoices), and a payments list for your bookkeeper.</p><div class="row"><button class="g" id="qbInv">Export invoices</button><button class="g" id="qbPay">Export payments</button></div></div>
@@ -1990,7 +2032,7 @@ function doImport(){
     const rep=T.find(t=>x.rep&&String(t.name||'').toLowerCase().trim()===x.rep.toLowerCase().trim());
     const iso=(()=>{const d=new Date(x.created);return isNaN(d)?todayISO():`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`})();
     const src=LEADSRC.find(s=>x.source&&s.toLowerCase().startsWith(x.source.toLowerCase().slice(0,5)))||(x.source?'Other':'');
-    const j=newJob({name1:x.name,phone:x.phone,email:x.email,addr:x.addr,cityLine:[x.city,x.state].filter(Boolean).join(', ')||db.settings.cityState,zip:x.zip,
+    const j=newJob({name1:x.name,phone:x.phone,email:x.email,addr:x.addr,cityLine:[x.city,x.state].filter(Boolean).join(', ')||(x.addr?'':db.settings.cityState),zip:x.zip,
       type:x.ins?'insurance':'retail',carrier:x.carrier,claim:x.claim,leadSrc:src,rep:rep?rep.email:'',created:iso,stage:x.stage,imported:'JobNimbus',
       crewNotes:x.notes?('From JobNimbus: '+x.notes).slice(0,600):''});
     if(SI[x.stage]>=SI.sold&&!j.soldAt)j.soldAt=iso;
@@ -2774,6 +2816,91 @@ function webLeadCard(){
    <button class="g sm" id="copyEmbed">Copy website code</button></fieldset>`;
 }
 
+/* ===================== Branches: Springfield and Kansas City ===================== */
+const KC_TOWNS=/kansas city|platte city|liberty|parkville|park ?hill|gladstone|independence|lee'?s summit|blue springs|overland park|olathe|raytown|grandview|belton|smithville|kearney|riverside|lake waukomis|platte woods|weatherby lake|camden point|dearborn|tracy|edgerton|weston|leavenworth|lenexa|shawnee|merriam|mission|leawood|prairie village|grain valley|oak grove|peculiar|raymore|excelsior springs|lawson|holt|ferrelview|houston lake|sugar creek|claycomo|pleasant valley|st\.? joseph|faucett|agency|gower|trimble|plattsburg/i;
+const BR={sgf:'Springfield',kc:'Kansas City'};
+function branchOf(j){
+  if(j.branch==='kc'||j.branch==='sgf')return j.branch;
+  const s=db.settings,z=String(j.zip||'').trim(),kcz=String(s.kcZips||'640,641,644,645,660,661,662').split(',').map(x=>x.trim()).filter(Boolean);
+  if(z&&kcz.some(p=>z.startsWith(p)))return 'kc';
+  if(/^(65[4-8])/.test(z))return 'sgf';
+  if(KC_TOWNS.test(j.cityLine||'')||KC_TOWNS.test(j.addr||''))return 'kc';
+  if(j.geo&&j.geo.lat!=null&&typeof distM==='function'){const a=distM(j.geo,{lat:n(s.wxLat)||37.209,lng:n(s.wxLon)||-93.292}),b=distM(j.geo,{lat:n(s.kcLat)||39.368,lng:n(s.kcLon)||-94.779});if(a!=null&&b!=null)return b<a?'kc':'sgf'}
+  return 'sgf';
+}
+let BRSEL=(()=>{try{return localStorage.getItem(KEY+'.branch')||'all'}catch(e){return 'all'}})();
+function branchBar(js){
+  const c={all:js.length,sgf:js.filter(j=>branchOf(j)==='sgf').length,kc:js.filter(j=>branchOf(j)==='kc').length};
+  return [['all','All'],['sgf','Springfield'],['kc','Kansas City']].map(([k,l])=>`<button class="${BRSEL===k?'o':'g'} sm" data-branch="${k}">${l} <span style="opacity:.75">${c[k]}</span></button>`).join('');
+}
+/* JobNimbus imports with the whole address in the street line, or map coordinates */
+function fixImportedAddr(){
+  if(!canMoney())return;
+  db.jobs.forEach(j=>{
+    if(j.imported!=='JobNimbus'||j.addrFixed)return;
+    const a=String(j.addr||'').trim();let ch=false;
+    const co=a.match(/^(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)$/);
+    if(co){j.geo={lat:+co[1],lng:+co[2],q:geoQ(j)};ch=true}
+    else{const m=a.match(/^(.+?),\s*([A-Za-z .']+?),\s*([A-Z]{2})(?:,?\s*(\d{5}))?(?:,\s*(?:USA|United States))?$/);
+      if(m&&(!j.cityLine||j.cityLine===db.settings.cityState||String(j.cityLine).toLowerCase().trim()===m[2].trim().toLowerCase())){j.addr=m[1].trim();j.cityLine=`${m[2].trim()}, ${m[3]}`;if(m[4]&&!j.zip)j.zip=m[4];ch=true}}
+    if(j.cityLine&&!/,\s*[A-Za-z]{2}\b/.test(j.cityLine)){j.cityLine=j.cityLine.trim().replace(/\b\w/g,c=>c.toUpperCase())+', '+(/^kansas city$/i.test(j.cityLine.trim())&&/^66/.test(String(j.zip||''))?'KS':'MO');ch=true}
+    j.addrFixed=1;if(ch)log(j,'Address split into street and city after the JobNimbus import');save(j);
+  });
+}
+function branchReport(r){
+  const all=db.jobs.filter(j=>!j.sample);
+  const row=b=>{const L=all.filter(j=>branchOf(j)===b),S=L.filter(j=>j.stage!=='lost'&&inRange(soldDate(j),r));return `<tr><td>${BR[b]}</td><td class="n">${L.filter(j=>!['paid','lost'].includes(j.stage)).length}</td><td class="n">${L.filter(j=>inRange(j.created,r)).length}</td><td class="n">${S.length}</td><td class="n">${money(S.reduce((a,j)=>a+calc(j).total,0))}</td></tr>`};
+  return `<div class="card"><h2>By branch</h2><div class="scroll"><table class="l rep"><thead><tr><th>Branch</th><th class="n">Open jobs</th><th class="n">New leads</th><th class="n">Sold</th><th class="n">Revenue</th></tr></thead><tbody>${row('sgf')}${row('kc')}</tbody></table></div></div>`;
+}
+
+
+/* ===================== Layout: job tabs, pipeline list ===================== */
+let JTAB='overview';const OPENSEC=new Set(),CLOSEDSEC=new Set();const TFLAT=/[?&]test\b/.test(location.search)&&!/[?&]layout\b/.test(location.search);
+const SECMAP=[[/^Insurance (scope|claim)|^Depreciation/,'insurance'],[/^(Start date|Photos|Real costs|Change orders|Leftover materials|Calendar)/,'production'],[/^(Customer view links|Text the customer|Warranty and closeout)/,'customer']];
+function distributeCards(j,html){
+  const tmp=document.createElement('div');tmp.innerHTML=html;
+  const P={overview:[],insurance:[],production:[],customer:[]};
+  [...tmp.children].forEach(el=>{const h=(el.querySelector('h3')?.textContent||'').trim();const m=TFLAT?null:SECMAP.find(([re])=>re.test(h));P[m?m[1]:'overview'].push(el)});
+  const fx=$('#flowX');P.overview.forEach(el=>fx.appendChild(el));
+  const T=todos().filter(t=>t[1].id===j.id);
+  if(T.length)fx.insertAdjacentHTML('beforeend',`<div class="xc jtodo"><h3>To do on this job</h3>${todoHtml(T)}</div>`);
+  const jp=$('#jpanel');jp.innerHTML='';
+  ['insurance','production','customer'].forEach(k=>{const w=document.createElement('div');w.dataset.sec=k;P[k].forEach(el=>w.appendChild(el));if(P[k].length)jp.appendChild(w)});
+  window.__jsec={insurance:P.insurance.length,production:P.production.length,customer:P.customer.length};
+  renderJobTabs(j);
+}
+function renderJobTabs(j){
+  const cr=role()==='crew',S=window.__jsec||{};
+  if(cr||TFLAT){$('#jobTabs').hidden=true;$('#flow').hidden=false;$('#jpanel').hidden=true;$('#files').hidden=false;if(TFLAT&&!cr)$('#jobForm').hidden=false;return}
+  const tabs=[['overview','Next step'],['details','Details'],...(S.insurance?[['insurance','Insurance']]:[]),...(S.production?[['production','Production']]:[]),...(S.customer?[['customer','Customer']]:[]),['files','Files',(j.files||[]).length]];
+  if(!tabs.some(t=>t[0]===JTAB))JTAB='overview';
+  $('#jobTabs').innerHTML=tabs.map(([k,l,c])=>`<button role="tab" aria-selected="${k===JTAB}" class="${k===JTAB?'on':''}" data-jtab="${k}">${l}${c?`<span class="bd" style="background:#999">${c}</span>`:''}</button>`).join('');
+  $('#flow').hidden=JTAB!=='overview';$('#jobForm').hidden=JTAB!=='details';$('#files').hidden=JTAB!=='files';
+  const jp=$('#jpanel');jp.hidden=!['insurance','production','customer'].includes(JTAB);
+  jp.querySelectorAll('[data-sec]').forEach(w=>w.hidden=w.dataset.sec!==JTAB);
+  const ph=String(j.phone||'').replace(/[^\d+]/g,''),addr=jobAddr(j);
+  $('#jobActs').innerHTML=`${ph?`<a href="tel:${ph}">Call</a><a href="${smsLink(j.phone,'')}">Text</a>`:''}${j.addr?`<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Directions</a>`:''}<button type="button" data-go="docs">Documents</button>`;
+}
+function pipeList(js){
+  const L=[...js].sort((a,b)=>(SI[a.stage]??0)-(SI[b.stage]??0)||b.updated-a.updated);
+  return `<div class="scroll"><table class="pl" style="width:100%;border-collapse:collapse"><thead><tr><th>Customer</th><th>Address</th><th>Branch</th><th>Stage</th><th>Type</th><th>Rep</th>${canMoney()?'<th class="n">Price</th>':''}</tr></thead><tbody>
+   ${L.map(j=>{const c=canMoney()?calc(j):null;return `<tr><td><button class="lnk" data-open="${j.id}"><b>${esc(j.name1||'(no name)')}</b></button></td><td>${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</td><td>${branchOf(j)==='kc'?'Kansas City':'Springfield'}</td><td>${esc(STAGES[SI[j.stage]]?.[1]||'')}</td><td>${isIns(j)?'Insurance':'Retail'}</td><td>${esc(j.rep?repName(j):(j.jnRep||''))}</td>${c?`<td class="n">${missing(j).length||!c.total?'':money(c.total)}</td>`:''}</tr>`}).join('')}</tbody></table></div><p class="fine" style="margin-top:6px">${L.length} job${L.length===1?'':'s'}</p>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b){if(!e.target.closest('#pipeMenu')){const m=$('#pipeMenu');if(m&&!m.hidden){m.hidden=true;$('#moreBtn').setAttribute('aria-expanded','false')}}return}
+  if(b.dataset.jtab){JTAB=b.dataset.jtab;const j=cur();if(j)renderJobTabs(j);return}
+  if(b.dataset.fs!==undefined){e.preventDefault();const fs=b.closest('fieldset'),t=b.dataset.fs,open=fs.classList.toggle('cz')===false;if(open){OPENSEC.add(t);CLOSEDSEC.delete(t)}else{OPENSEC.delete(t);CLOSEDSEC.add(t)}b.setAttribute('aria-expanded',open);b.firstChild.textContent=(open?'▾':'▸')+' '+t;return}
+  if(b.dataset.fsall!==undefined){e.preventDefault();const o=b.dataset.fsall==='1';document.querySelectorAll('#jobForm fieldset').forEach(fs=>{const t=fs.querySelector('[data-fs]')?.dataset.fs;if(!t)return;fs.classList.toggle('cz',!o);(o?OPENSEC:CLOSEDSEC).add(t);(o?CLOSEDSEC:OPENSEC).delete(t);const lb=fs.querySelector('[data-fs]');lb.setAttribute('aria-expanded',o);lb.firstChild.textContent=(o?'▾':'▸')+' '+t});return}
+  if(b.id==='sumMore'){$('#summary').classList.toggle('open');b.textContent=$('#summary').classList.contains('open')?'Hide breakdown ▴':'Full breakdown ▾';return}
+  if(b.dataset.pview){try{localStorage.setItem(KEY+'.pview',b.dataset.pview)}catch(x){}renderJobs();return}
+  if(b.id==='moreBtn'){const m=$('#pipeMenu');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));return}
+  if(b.closest('#pipeMenu')){$('#pipeMenu').hidden=true;$('#moreBtn').setAttribute('aria-expanded','false')}
+  if(b.id==='billShow'){window.__billOpen=!window.__billOpen;const bp=$('#billPipe');bp.hidden=!window.__billOpen;if(window.__billOpen)bp.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(b.id==='todoAll'){window.__todoAll=!window.__todoAll;renderJobs();return}
+  if(b.id!=='moreBtn'){const m=$('#pipeMenu');if(m&&!m.hidden&&!b.closest('#pipeMenu')){m.hidden=true}}
+},true);
+
 /* ---------- views ---------- */
 let view='loading';
 function show(v){
@@ -2782,10 +2909,10 @@ function show(v){
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#nav').hidden=['loading','setup','login'].includes(v);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney();const bp=$('#billPipe');if(bp)bp.hidden=!canMoney()}
+  if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney();const bs=$('#billShow');if(bs)bs.hidden=!canMoney();const bp=$('#billPipe');if(bp)bp.hidden=!canMoney()||!window.__billOpen}
   if(v==='cal'){renderCal();loadWx().then(()=>{if(view==='cal')renderCal()})}
   if(v==='reports'){renderReports();loadWx().then(()=>{if(view==='reports')renderReports()})}
-  if(v==='job'){const cr=role()==='crew';$('#jobForm').hidden=cr;$('#summary').hidden=cr}
+  if(v==='job'){const cr=role()==='crew';$('#jobForm').hidden=cr;$('#summary').hidden=cr;$('#jobTabs').hidden=cr}
   if(v==='setup'){$('#sqlText').textContent=SQL;$('#cfgUrl').value=conf.url||'';$('#cfgKey').value=conf.key||''}
   if(v==='jobs'){renderJobs();loadWx().then(()=>{if(view==='jobs')renderJobs()});loadAll().then(ok=>{if(ok&&view==='jobs')renderJobs()})}
   if(v==='job'){if(!cur())return show('jobs');renderForm();renderSummary();renderFlow();autoDocs(cur())}
@@ -2802,7 +2929,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.v)return show(b.dataset.v);
   if(b.dataset.go){if(b.dataset.doc)curDoc=b.dataset.doc;return show(b.dataset.go)}
   if(b.id==='newJob'){const j=newJob(role()==='rep'?{rep:me().email}:{});log(j,'Lead created');db.jobs.push(j);db.cur=j.id;save(j);return show('job')}
-  if(b.dataset.open){db.cur=b.dataset.open;cacheLocal();return show('job')}
+  if(b.dataset.open){db.cur=b.dataset.open;JTAB='overview';cacheLocal();return show('job')}
   if(b.dataset.dup){const o=db.jobs.find(x=>x.id===b.dataset.dup);const{_by,_at,id,files,payments,invoice,log:lg,crewSignoff,contractReleased,measOrdered,matOrdered,approvedAt,...rest}=JSON.parse(JSON.stringify(o));
     const j=newJob({...rest,created:todayISO(),approved:false,reapprove:false,sample:false,stage:'lead'});j.name1=(o.name1||'')+' (copy)';automate(j);log(j,'Copied from '+jobNo(o));db.jobs.push(j);db.cur=j.id;save(j);return show('job')}
   if(b.dataset.del){if(b.dataset.armed){delJob(b.dataset.del);return show('jobs')}b.dataset.armed=1;b.textContent='Tap to confirm';b.style.background='var(--red)';b.style.color='#fff';return}
@@ -3034,6 +3161,7 @@ document.addEventListener('change',e=>{const id=e.target.id;if(!MAP)return;if(id
 /* ---------- handlers: batch 3 ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const j=cur();
+  if(b.dataset.branch){BRSEL=b.dataset.branch;try{localStorage.setItem(KEY+'.branch',BRSEL)}catch(x){}renderJobs();return}
   if(b.id==='rtnAdd'&&j){const d=($('#rtnDesc').value||'').trim();if(!d){$('#rtnDesc').focus();return}(j.returns=j.returns||[]).push({desc:d,qty:$('#rtnQty').value||'',status:'to return',at:new Date().toISOString(),by:user?.email||''});log(j,'Leftover material logged: '+d);j.updated=Date.now();save(j);renderFlow();return}
   if(b.dataset.rtn&&j){const[i,stt]=b.dataset.rtn.split('|'),r=(j.returns||[])[+i];if(!r)return;
     if(stt==='credited'){const a=n($('#rtnAmt'+i)?.value);if(!a){$('#rtnAmt'+i)?.focus();return}r.credit=a;(j.bills=j.bills||[]).push({id:Date.now().toString(36),cat:'mat',amount:-a,vendor:(j.supplier||'Supplier')+' return credit',name:'Return: '+r.desc,date:todayISO(),found:true,how:'return credit'});applyBills(j)}
@@ -3280,7 +3408,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
 /* test hook (only with ?test in the address) */
-if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
+if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,branchOf,fixImportedAddr,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
 
 /* Phone app: installable + opens offline (only when served from the team link, not a local file) */
