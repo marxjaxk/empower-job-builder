@@ -66,6 +66,7 @@ pre.sql{background:#111;color:#eee;padding:14px;border-radius:10px;font-size:12.
 <style>
 header{position:relative}.bell{position:relative;font-size:18px;padding:6px 12px!important}.bell .bd{position:absolute;top:0;right:0;background:var(--o);color:#fff;border-radius:99px;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;font-weight:700}
 .bellp{position:absolute;right:12px;top:100%;z-index:1200;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:12px}
+.pushc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;background:#fafafa;font-size:14px;line-height:1.45}#pushNudge .pushc{margin:0 0 12px;background:#fff4ec;border-color:#f6c6a8}
 .nitem{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);font-weight:400;border-bottom:1px solid #eee;border-radius:0;padding:9px 4px;min-height:0}.nitem small{display:block;color:var(--mut);font-size:12px}.nitem.new{background:#fff4ec}
 .cj.ap{background:#f1ecfb;border-left-color:#7e57c2}
 .repdot span{display:inline-block;transform:translate(-50%,-50%);background:#7e57c2;color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:99px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap}
@@ -882,7 +883,7 @@ function renderJobs(){
   $('#crewHome').hidden=!crw;$('#board').hidden=crw;$('#branchBar').hidden=crw;$('#viewBar').hidden=crw;$('#plist').hidden=true;document.querySelector('#v-jobs .ptools').hidden=crw;document.querySelector('#v-jobs .ptop h1').hidden=crw;
   if(crw){$('#crewHome').innerHTML=crewHome();$('#todoCard').hidden=true;$('#briefCard').hidden=true;return}
   const bc=$('#briefCard');if(bc){bc.hidden=false;bc.innerHTML=briefCard()}
-  renderBell();
+  renderBell();renderPushNudge();
   loadBriefHail().then(ch=>{if(ch&&view==='jobs'&&BHAIL&&BHAIL.length)renderJobs()});
   const q=($('#jobSearch')?.value||'').toLowerCase().trim();
   const tc=$('#todoCard');if(tc){const T=role()==='crew'?[]:todos();tc.hidden=!T.length;tc.innerHTML=`<div class="row" style="justify-content:space-between"><h2 class="todo-h">To do <span class="fine" style="font-weight:500">${T.length}</span></h2>${T.length>6?`<button class="g sm" id="todoAll">${window.__todoAll?'Show less':'Show all '+T.length}</button>`:''}</div>${todoHtml(T).replace('<ul class="todo">',`<ul class="todo${window.__todoAll?' all':''}">`).replace(/<li class="p(\d)">/g,(m,p,o)=>m)}`;
@@ -3070,8 +3071,82 @@ function notifs(){
 function renderBell(){
   const b=$('#bellBtn');if(!b||!user)return;const N=notifs(),u=N.filter(x=>Date.parse(x.at)>NSEEN).length;
   b.innerHTML=`🔔${u?`<span class="bd">${u>99?'99+':u}</span>`:''}`;b.setAttribute('aria-label',`Notifications${u?', '+u+' new':''}`);
-  const p=$('#bellPanel');if(p&&!p.hidden)p.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Notifications</b><button class="g sm" id="bellClose">Close</button></div>${N.length?N.map(x=>`<button class="nitem${Date.parse(x.at)>NSEEN?' new':''}" data-open="${x.j.id}"><span>${esc(x.t)}</span><small>${tShort(x.at)}</small></button>`).join(''):'<p class="fine">Nothing new in the last two weeks.</p>'}`;
+  const p=$('#bellPanel');if(p&&!p.hidden)p.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Notifications</b><button class="g sm" id="bellClose">Close</button></div>${N.length?N.map(x=>`<button class="nitem${Date.parse(x.at)>NSEEN?' new':''}" data-open="${x.j.id}"><span>${esc(x.t)}</span><small>${tShort(x.at)}</small></button>`).join(''):'<p class="fine">Nothing new in the last two weeks.</p>'}${pushCard()}`;
 }
+/* ---- Phone alerts (web push: lead alerts arrive like any app notification) ---- */
+const PUSHFN='https://qqkimnlhpqdgbxyqsruh.supabase.co/functions/v1/push';
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:';
+const deviceName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android phone':/Mac/.test(u)?'Mac':/Windows/.test(u)?'computer':'device'};
+const b64uKey=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const keyB64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let PUSH={state:'unknown',busy:false,msg:''};
+async function pushSave(sub){const j=sub.toJSON();const r=await sb.rpc('push_subscribe',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_device:deviceName()+(isStandalone()?' (app)':'')});if(r.error)throw r.error;return r.data}
+async function pushCheck(){
+  if(!pushSupported()){PUSH.state=isIOS()&&!isStandalone()?'ios-home':'unsupported';return PUSH.state}
+  if(Notification.permission==='denied'){PUSH.state='blocked';return PUSH.state}
+  try{
+    const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+    if(!sub||Notification.permission!=='granted'){PUSH.state='off';return PUSH.state}
+    let on=true;try{const r=await sb.rpc('push_is_on',{p_endpoint:sub.endpoint});if(!r.error)on=!!r.data}catch(e){}
+    if(!on)await pushSave(sub); /* this phone is subscribed but linked to someone else (or was cleaned up): link it to whoever is signed in now */
+    PUSH.state='on';
+  }catch(e){PUSH.state='off'}
+  return PUSH.state;
+}
+async function pushOn(){
+  if(!pushSupported())return pushCheck();
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){PUSH.state=perm==='denied'?'blocked':'off';return}
+  const r=await fetch(PUSHFN,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"action":"key"}'});const key=(await r.json()).key;
+  if(!key)throw new Error('no key');
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(sub){try{const k=sub.options&&sub.options.applicationServerKey;if(k&&keyB64u(k)!==key){await sub.unsubscribe();sub=null}}catch(e){}}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uKey(key)});
+  await pushSave(sub);PUSH.state='on';
+}
+async function pushOff(){
+  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){try{await sb.rpc('push_unsubscribe',{p_endpoint:sub.endpoint})}catch(e){}await sub.unsubscribe()}}catch(e){}
+  PUSH.state='off';
+}
+function pushCard(){
+  const st=PUSH.state,what=canMoney()?'Get an alert on this phone the moment a new lead comes in from the website.':'Get alerts on this phone from the Empower app.';
+  const msg=PUSH.msg?`<p class="fine" style="margin:6px 0 0">${esc(PUSH.msg)}</p>`:'';
+  if(st==='unknown')return '';
+  if(st==='on')return `<div class="pushc"><b>📱 Phone alerts are on</b> for this ${esc(deviceName())}.${canMoney()?' New website leads will show up here.':''}<div class="row" style="gap:6px;margin-top:8px"><button class="g sm" id="pushTest"${PUSH.busy?' disabled':''}>Send me a test</button><button class="g sm" id="pushOff"${PUSH.busy?' disabled':''}>Turn off</button></div>${msg}</div>`;
+  if(st==='ios-home')return `<div class="pushc"><b>📱 Phone alerts</b><br>${what}<br><span class="fine">On iPhone, add the app to your Home Screen first: in Safari tap the <b>Share</b> button, then <b>Add to Home Screen</b>. Open Empower from that new icon, sign in, and tap the bell again.</span>${msg}</div>`;
+  if(st==='blocked')return `<div class="pushc"><b>📱 Phone alerts are blocked</b><br><span class="fine">Notifications for this app are turned off in your ${isIOS()?'iPhone Settings (Settings, Notifications, Empower)':'browser or phone settings'}. Turn them back on there, then reload the app.</span>${msg}</div>`;
+  if(st==='unsupported')return `<div class="pushc"><b>📱 Phone alerts</b><br><span class="fine">This browser can't show app alerts. Use Chrome on Android or a computer, or open Empower from your iPhone's Home Screen.</span>${msg}</div>`;
+  return `<div class="pushc"><b>📱 Phone alerts</b><br>${what}<div class="row" style="gap:6px;margin-top:8px"><button class="o sm" id="pushOn"${PUSH.busy?' disabled':''}>${PUSH.busy?'Turning on…':'Turn on alerts'}</button></div>${msg}</div>`;
+}
+function renderPushNudge(){
+  const bc=$('#briefCard');if(!bc)return;let pn=$('#pushNudge');
+  if(!pn){pn=document.createElement('div');pn.id='pushNudge';bc.parentNode.insertBefore(pn,bc)}
+  let later=0;try{later=+localStorage.getItem(KEY+'.pushLater')||0}catch(e){}
+  const show1=user&&canMoney()&&['off','ios-home'].includes(PUSH.state)&&Date.now()-later>7*864e5;
+  pn.hidden=!show1;pn.style.gridColumn='1/-1';
+  if(show1)pn.innerHTML=pushCard().replace('</div></div>',`<button class="g sm" id="pushLater">Not now</button></div></div>`).replace(/<span class="fine">On iPhone/,'<span class="fine">On iPhone');
+}
+async function pushAct(id){
+  if(PUSH.busy)return;PUSH.busy=true;PUSH.msg='';const rr=()=>{renderBell();renderPushNudge()};rr();
+  try{
+    if(id==='pushOn'){await pushOn();PUSH.msg=PUSH.state==='on'?'Done. Sending a test alert now.':PUSH.state==='blocked'?'Alerts were blocked. You can allow them in your settings.':'Alerts were not allowed.';if(PUSH.state==='on'){try{await sb.rpc('push_test')}catch(e){}}}
+    else if(id==='pushOff'){await pushOff();PUSH.msg='Alerts are off for this phone.'}
+    else if(id==='pushTest'){const r=await sb.rpc('push_test');PUSH.msg=r.error?(/slow/.test(r.error.message||'')?'Give it a minute before the next test.':'The test did not go out. Try again.'):'Test sent. It should pop up in a few seconds.'}
+  }catch(e){PUSH.msg="That didn't work. Check your signal and try again."}
+  PUSH.busy=false;rr();
+}
+async function openFromLink(u){
+  const m=String(u||'').match(/[?&]lead=(\d+)/);if(!m||!sb||!user)return;
+  try{if(/[?&]lead=/.test(location.search))history.replaceState(null,'',location.pathname)}catch(e){}
+  await mergeWebLeads();
+  let jid=null;try{const r=await sb.from('web_leads').select('job_id').eq('id',+m[1]).maybeSingle();jid=r.data&&r.data.job_id}catch(e){}
+  for(let i=0;jid&&i<6&&!db.jobs.find(j=>j.id===jid);i++)await new Promise(r=>setTimeout(r,500));
+  if(jid&&!db.jobs.find(j=>j.id===jid))await loadAll();
+  if(jid&&db.jobs.find(j=>j.id===jid)){db.cur=jid;JTAB='overview';cacheLocal();show('job')}
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.empowerOpen)openFromLink(e.data.empowerOpen)});
 /* ---- Territories ---- */
 const TCOLORS=['#1e6fd9','#8e24aa','#00897b','#f4511e','#6d4c41','#3949ab','#c0ca33','#d81b60'];
 let TDRAW=null;
@@ -3157,6 +3232,8 @@ function finMonthly(amount){const s=db.settings,apr=n(s.finApr),m=n(s.finMonths)
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const j=cur();
   if(b.id==='bellBtn'){const p=$('#bellPanel');p.hidden=!p.hidden;if(!p.hidden){renderBell();NSEEN=Date.now();try{localStorage.setItem(KEY+'.nseen',NSEEN)}catch(x){}setTimeout(()=>{const bb=$('#bellBtn');if(bb)bb.innerHTML='🔔'},50)}return}
+  if(['pushOn','pushOff','pushTest'].includes(b.id)){pushAct(b.id);return}
+  if(b.id==='pushLater'){try{localStorage.setItem(KEY+'.pushLater',Date.now())}catch(x){}renderPushNudge();return}
   if(b.id==='bellClose'||b.closest('#bellPanel')){$('#bellPanel').hidden=true;if(b.id==='bellClose')return}
   if(b.dataset.route){openRoute(b.dataset.route);return}
   if(b.id==='aptAdd'&&j){const d=$('#aptDate').value;if(!d){$('#aptDate').focus();return}addAppt(j,{type:$('#aptType').value,date:d,time:$('#aptTime').value||'',rep:$('#aptRep').value||myEmail(),notes:($('#aptNotes').value||'').trim()});j.updated=Date.now();save(j);renderFlow();renderForm();setSync('Appointment booked');return}
@@ -3412,7 +3489,7 @@ document.addEventListener('click',e=>{
 $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();$('#lgMsg').textContent='';
   try{const{data,error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});
-    if(error)throw error;user=data.user;$('#lgPass').value='';show('loading');await loadAll();show('jobs')}
+    if(error)throw error;user=data.user;$('#lgPass').value='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
   catch(err){$('#lgMsg').textContent=err.message==='Invalid login credentials'?'Wrong email or password.':("Couldn't sign in: "+(err.message||'check your connection'))}
 });
 
@@ -3822,6 +3899,8 @@ async function boot(){
   user=session.user;
   await loadAll();
   show('jobs');
+  pushCheck().then(()=>{if(view==='jobs')renderJobs()});
+  if(/[?&]lead=\d/.test(location.search))openFromLink(location.search);
 }
 setInterval(()=>{const j=cur();if(view==='job'&&j&&j.stage==='sent'&&j.docusign&&!dirty.size)loadAll().then(ok=>{if(ok&&view==='job'&&cur())renderFlow()})},30000);
 setInterval(()=>{if(document.visibilityState!=='visible'||!user||!sb)return;const rr=a=>{if(a&&view==='jobs')renderJobs()};mergePicks().then(rr);mergeWebLeads().then(rr)},50000);
@@ -3831,7 +3910,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
 /* test hook (only with ?test in the address) */
-if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,docInspection,openMarkup,allAppts,apptTodos,taskTodos,notifs,mentionsIn,stormHistory,routeUrl,inPoly,terrStats,branchOf,fixImportedAddr,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
+if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),push:()=>PUSH,renderPushNudge,renderBell,renderJobs,setRpc:f=>{sb.rpc=f},openFromLink,db:()=>db,docInspection,openMarkup,allAppts,apptTodos,taskTodos,notifs,mentionsIn,stormHistory,routeUrl,inPoly,terrStats,branchOf,fixImportedAddr,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
 
 /* Phone app: installable + opens offline (only when served from the team link, not a local file) */
