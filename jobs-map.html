@@ -36,7 +36,7 @@
   const HUBS=[{n:'Kansas City / Platte City',lat:39.3703,lng:-94.7824,ph:'(816) 678-9623',tel:'8166789623'},{n:'Springfield',lat:37.1170,lng:-93.2960,ph:'(417) 693-9046',tel:'4176939046'}];
   const map=L.map('map',{scrollWheelZoom:false,zoomControl:false,attributionControl:true}).setView([38.3,-93.9],7);
   L.control.zoom({position:'topright'}).addTo(map);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap'}).addTo(map);
   /* page keeps scrolling normally until someone clicks the map */
   map.on('click focus',()=>{map.scrollWheelZoom.enable();document.getElementById('hint').style.opacity=0});
   const hubIcon=L.divIcon({className:'',html:'<span class="hub" style="width:16px;height:16px;display:block"></span>',iconSize:[20,20],iconAnchor:[10,10]});
