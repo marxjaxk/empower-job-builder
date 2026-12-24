@@ -427,7 +427,7 @@ function ev(expr,vars){
 }
 const tplVars=(j,t)=>Object.fromEntries((t?.meas||[]).map(m=>[m.k,n(j['m_'+m.k])]));
 
-const SYS={economy:'Economy: OC Oakridge',standard:'Standard: OC Duration',elite:'Elite: OC Duration FLEX (Class 4)',rpanel:'R-panel metal',standing:'Standing seam metal',tpo:'Flat roof: TPO 60 mil',epdm:'Flat roof: EPDM 60 mil',modbit:'Flat roof: Modified bitumen (2-ply)',none:'No roof (gutters / other only)'};
+const SYS={economy:'Economy: OC Oakridge',standard:'Standard: OC Duration',elite:'Elite: OC Duration FLEX (Class 4)',rpanel:'R-panel metal',standing:'Standing seam metal',tpo:'Flat roof: TPO 60 mil',epdm:'Flat roof: EPDM 60 mil',modbit:'Flat roof: Modified bitumen (2-ply self-adhered)',none:'No roof (gutters / other only)'};
 const FLAT={tpo:'TPO',epdm:'EPDM',modbit:'Modified bitumen'},METAL={rpanel:'R-panel',standing:'Standing seam'};
 const SHING={economy:'Owens Corning Oakridge',standard:'Owens Corning TruDefinition Duration',elite:'Owens Corning Duration FLEX (Class 4 impact rated)'};
 
@@ -570,7 +570,7 @@ const SECS=[CUST,
  {k:'deckInc',l:'Include expected decking in the price',t:'chk',w:j=>roofOn(j)&&n(j.deckExp)>0},
  {k:'showTiers',l:'Show Economy / Standard / Elite options on the estimate',t:'chk',w:j=>isShingle(j)&&!isIns(j)}]},
 {t:'Second roof area (flat or metal)',d:'For houses with more than one kind of roof, like a shingle house with a flat porch or a metal lean-to. It gets its own measurements and its own lines on the material order.',w:j=>!isTpl(j),f:[
- {k:'a2type',l:'Type',t:'sel',o:[['none','None'],['tpo','Flat: TPO 60 mil'],['epdm','Flat: EPDM 60 mil'],['modbit','Flat: Modified bitumen (2-ply)'],['rpanel','Metal: R-panel'],['standing','Metal: Standing seam']]},
+ {k:'a2type',l:'Type',t:'sel',o:[['none','None'],['tpo','Flat: TPO 60 mil'],['epdm','Flat: EPDM 60 mil'],['modbit','Flat: Modified bitumen (2-ply self-adhered)'],['rpanel','Metal: R-panel'],['standing','Metal: Standing seam']]},
  {k:'a2name',l:'Where (e.g. back porch)',t:'text',w:hasA2},
  {k:'a2sq',l:'Squares (measured)',t:'num',w:hasA2,r:hasA2},
  {k:'a2waste',l:'Waste %',t:'num',w:hasA2,h:'Blank uses 10%'},
@@ -749,10 +749,9 @@ function flatOrder(A,add,prefix=''){
     add(`${P}Drip edge / edge metal${col}`,pcs(A.perim),'10 ft pcs');
   }else{
     const sqx=A.osq+extra/100;
-    add(`${P}SBS modified base sheet (about 2 SQ/roll)`,Math.ceil(sqx*1.05/2),'rolls');
-    add(`${P}SBS modified granulated cap sheet${col} (about 1 SQ/roll)`,Math.ceil(sqx*1.05),'rolls');
-    add(`${P}Asphalt primer, 5 gal`,Math.max(1,Math.ceil(extra/400)),'pails');
-    add(`${P}Base sheet cap nails, 2,000/box`,Math.max(1,Math.ceil(A.osq/15)),'boxes');
+    add(`${P}SBS self-adhered base sheet (peel & stick, about 2 SQ/roll)`,Math.ceil(sqx*1.05/2),'rolls');
+    add(`${P}SBS self-adhered granulated cap sheet${col} (peel & stick, about 1 SQ/roll)`,Math.ceil(sqx*1.05),'rolls');
+    add(`${P}Asphalt primer for self-adhered sheets, 5 gal`,Math.max(1,Math.ceil(sqx/10)),'pails');
     add(`${P}Modified bitumen mastic / flashing cement`,Math.max(2,Math.ceil((A.perim+A.wall)/25)),'tubes');
     add(`${P}Pipe flashings (lead or mod bit boots)`,A.pipes,'each');
     add(`${P}Drip edge / edge metal${col}`,pcs(A.perim),'10 ft pcs');
@@ -768,7 +767,7 @@ function areaScope(A){
   if(A.flat){
     const ins={cover:'1/2" high-density cover board',iso1:'1" polyiso insulation board',iso2:'2" polyiso insulation board'}[A.insul];
     if(ins)a.push(`Install ${ins}, mechanically fastened`);
-    a.push(A.type==='modbit'?'Install a 2-ply modified bitumen system (base sheet and granulated cap sheet)':`Install a 60 mil ${nm} membrane${A.color?', color: '+esc(A.color):''}, seams sealed per manufacturer specs`);
+    a.push(A.type==='modbit'?'Install a 2-ply self-adhered modified bitumen system (peel-and-stick base sheet and granulated cap sheet)':`Install a 60 mil ${nm} membrane${A.color?', color: '+esc(A.color):''}, seams sealed per manufacturer specs`);
     if(A.perim)a.push(`Install new edge metal at ${A.perim} LF of roof edge`);
     if(A.wall)a.push(`Flash ${A.wall} LF of walls and curbs with termination bar and sealant`);
     if(A.pipes||A.drains)a.push(`Flash ${[A.pipes?A.pipes+' pipe'+(A.pipes>1?'s':''):'',A.drains?A.drains+' drain'+(A.drains>1?'s':''):''].filter(Boolean).join(' and ')}`);
