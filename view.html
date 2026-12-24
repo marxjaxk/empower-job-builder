@@ -16,6 +16,17 @@
   .msg{max-width:480px;margin:70px auto;padding:0 20px;text-align:center;line-height:1.5}
   #doc .paper{box-sizing:border-box;max-width:8.5in;width:100%!important;overflow-wrap:anywhere}
   @media (max-width:700px){.bar{padding:8px 12px}.bar a,.bar button{padding:8px 10px;font-size:13px}#doc .dh{flex-wrap:wrap;gap:6px}#doc .dh .dt{text-align:left}#doc table{font-size:12px}#doc{padding:8px}#doc .paper{padding:18px!important}#doc .dh{margin:-18px -18px 14px!important;padding:14px 18px!important}#doc .two,#doc .sig,#doc .ctr .boxes{grid-template-columns:1fr!important;display:grid}}
+  .sign{max-width:8.5in;margin:16px auto 40px;background:#fff;border:2px solid #F26A21;border-radius:12px;padding:18px;box-sizing:border-box}
+  .sign h2{margin:0 0 6px;font-size:20px}.sign p{margin:6px 0;line-height:1.45}
+  .sign label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+  .sign input[type=text]{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px;border:1px solid #bbb;border-radius:8px}
+  .pad{position:relative;border:1px dashed #888;border-radius:8px;background:#fafafa;touch-action:none;height:160px}
+  .pad canvas{width:100%;height:100%;display:block;border-radius:8px}.pad span{position:absolute;left:12px;bottom:10px;color:#999;font-size:13px;pointer-events:none}
+  .agree{display:flex;gap:10px;align-items:flex-start;font-weight:400!important;line-height:1.45}.agree input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:#F26A21}
+  .sign .go{font:inherit;font-weight:700;font-size:17px;background:#F26A21;color:#111;border:0;border-radius:10px;padding:13px 20px;cursor:pointer;margin-top:14px;width:100%}
+  .sign .go:disabled{opacity:.45;cursor:not-allowed}.sign .clr{font:inherit;font-size:13px;background:#e6e6e2;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;margin-top:6px}
+  .sign .err{color:#c62828;font-weight:600}.done{max-width:8.5in;margin:12px auto 0;background:#e3f4e8;color:#1f7a3a;border-radius:10px;padding:12px 16px;font-weight:600;box-sizing:border-box}
+  @media print{.sign,.done{display:none}}
   @media print{.bar{display:none}#doc{padding:0}body{background:#fff}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
@@ -39,6 +50,35 @@
     document.getElementById('sub').textContent=r.title||'Roofing & Restoration';
     const ph=String(r.contact||'').replace(/[^\d+]/g,'');if(ph)document.getElementById('call').href='tel:'+ph;
     doc.innerHTML=r.html;
+    const paper=()=>{const P=doc.querySelectorAll('.paper');return P[P.length-1]||doc};
+    const sigBlock=g=>{const d=new Date(g.at);const w=d.toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+      const el=document.createElement('div');el.className='esig';el.style.cssText='border:1.5px solid #111;border-radius:6px;padding:12px 14px;margin:18px 0 0;font-size:12px;line-height:1.45;background:#fff';
+      el.innerHTML='<div style="font-weight:700;font-size:13px;margin-bottom:6px">Electronic signature</div>';const im=new Image();im.src=g.sig;im.alt='Signature';im.style.cssText='max-width:260px;max-height:90px;display:block;border-bottom:1px solid #111;margin-bottom:4px';el.appendChild(im);
+      const t=document.createElement('div');t.textContent='Signed by '+g.name+' on '+w+'.';el.appendChild(t);paper().appendChild(el)};
+    const kindWord={contract:'contract',co:'change order'}[r.kind]||'document';
+    if(r.signed_name){sigBlock({name:r.signed_name,at:r.signed_at,sig:r.signature});const b=document.createElement('div');b.className='done';b.textContent='Signed by '+r.signed_name+' on '+new Date(r.signed_at).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+'. Use Print / Save to keep a copy.';doc.prepend(b);return}
+    if(!r.signable)return;
+    const CONSENT='I agree to sign this agreement electronically. I have read the whole document, and I understand my electronic signature is legally binding, the same as signing on paper. I can ask Empower for a paper copy at any time.';
+    const box=document.createElement('div');box.className='sign';
+    box.innerHTML='<h2>Sign your '+kindWord+'</h2><p>Read the whole '+kindWord+' above first. Questions? Tap Call us before you sign.</p>'+
+      '<label for="sgName">Your full name</label><input type="text" id="sgName" autocomplete="name" maxlength="120">'+
+      '<label>Sign with your finger or mouse</label><div class="pad"><canvas id="sgPad" aria-label="Signature pad"></canvas><span id="sgHint">Sign here</span></div><button type="button" class="clr" id="sgClear">Clear signature</button>'+
+      '<label class="agree"><input type="checkbox" id="sgAgree"><span></span></label><p class="err" id="sgErr" role="alert"></p><button type="button" class="go" id="sgGo" disabled>Sign and send to Empower</button>';
+    box.querySelector('.agree span').textContent=CONSENT;doc.appendChild(box);
+    const cv=document.getElementById('sgPad'),ctx=cv.getContext('2d');let ink=0,drawing=false,last=null;
+    const size=()=>{const r2=cv.getBoundingClientRect();cv.width=900;cv.height=Math.round(900*r2.height/Math.max(1,r2.width));ctx.lineWidth=4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#111';ink=0;document.getElementById('sgHint').hidden=false;upd()};
+    const pt=e=>{const r2=cv.getBoundingClientRect();return[(e.clientX-r2.left)*cv.width/r2.width,(e.clientY-r2.top)*cv.height/r2.height]};
+    cv.addEventListener('pointerdown',e=>{drawing=true;last=pt(e);cv.setPointerCapture(e.pointerId);e.preventDefault()});
+    cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();ink+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;document.getElementById('sgHint').hidden=true;e.preventDefault()});
+    const end=()=>{drawing=false;upd()};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+    const nm=document.getElementById('sgName'),ag=document.getElementById('sgAgree'),go=document.getElementById('sgGo'),er=document.getElementById('sgErr');
+    function upd(){go.disabled=!(nm.value.trim().length>=2&&ag.checked&&ink>60)}
+    nm.addEventListener('input',upd);ag.addEventListener('change',upd);document.getElementById('sgClear').onclick=size;size();
+    go.onclick=async()=>{go.disabled=true;go.textContent='Sending…';er.textContent='';
+      try{const sig=cv.toDataURL('image/png');const{data:at,error:e2}=await sb.rpc('sign_share',{p_token:t,p_name:nm.value.trim(),p_signature:sig,p_consent:CONSENT,p_device:dev,p_ua:navigator.userAgent.slice(0,300)});
+        if(e2)throw e2;box.remove();sigBlock({name:nm.value.trim(),at:at||new Date().toISOString(),sig});
+        const b=document.createElement('div');b.className='done';b.textContent='Thank you, '+nm.value.trim().split(/\s+/)[0]+'! Your signed '+kindWord+' was sent to Empower. Use Print / Save to keep a copy.';doc.prepend(b);scrollTo(0,0)}
+      catch(x){go.textContent='Sign and send to Empower';upd();er.textContent=/already signed/i.test(x.message||'')?'This was already signed. Refresh the page to see it.':'That did not go through. Check your connection and try again, or call us.'}};
   }catch(e){doc.innerHTML='<p class="msg">We could not open this right now. Please try again in a minute, or call us at 417-693-9046.</p>'}
 })();
 </script>
