@@ -51,17 +51,25 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
     <button data-v="map">Map</button>
     <button data-v="reports">Reports</button>
     <button data-v="settings">Settings</button>
+    <button id="bellBtn" type="button" class="bell" aria-label="Notifications">🔔</button>
     <button id="helpBtn" type="button" title="Open the training guide">Help</button>
     <span id="sync" class="sync"></span>
     <button id="signOut" class="g" style="background:#2a2a2a;color:#ddd">Sign out</button>
   </nav>
-</div></header>
+</div><div id="bellPanel" class="bellp" hidden></div></header>
 <style>.sync{align-self:center;font-size:12px;color:#aaa;padding:0 6px}.sync.bad{color:#ff8a80;font-weight:600}
 pre.sql{background:#111;color:#eee;padding:14px;border-radius:10px;font-size:12.5px;max-height:320px;overflow:auto;white-space:pre}
 .narrow{max-width:520px}</style>
 
 <main>
 
+<style>
+header{position:relative}.bell{position:relative;font-size:18px;padding:6px 12px!important}.bell .bd{position:absolute;top:0;right:0;background:var(--o);color:#fff;border-radius:99px;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;font-weight:700}
+.bellp{position:absolute;right:12px;top:100%;z-index:1200;width:min(420px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.2);padding:12px}
+.nitem{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);font-weight:400;border-bottom:1px solid #eee;border-radius:0;padding:9px 4px;min-height:0}.nitem small{display:block;color:var(--mut);font-size:12px}.nitem.new{background:#fff4ec}
+.cj.ap{background:#f1ecfb;border-left-color:#7e57c2}
+.repdot span{display:inline-block;transform:translate(-50%,-50%);background:#7e57c2;color:#fff;font:600 12px/1 Inter,system-ui,sans-serif;padding:5px 8px;border-radius:99px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap}
+</style>
 <section id="v-loading"><h1>Loading…</h1><p class="sub">Connecting to the Empower server.</p></section>
 
 <section id="v-setup" hidden>
@@ -340,6 +348,7 @@ body.kmon{overflow:hidden}body.kmon header{visibility:hidden}
   <div class="kmui" id="kmBar"><button data-kq="nh" style="background:#8d8d8d">Not home</button><button data-kq="ni" style="background:#c62828">No</button><button data-kq="cb" style="background:#e0a100;color:#111">Come back</button><button data-kq="int" style="background:#1e6fd9">Interested</button><button data-kq="appt" style="background:#1f7a3a">Appt set</button></div>
   <div class="mapcols nocrew"><div class="card" id="hailList"></div><div class="card" id="knockStats"></div></div>
   <div class="card nocrew" id="hailNear"></div>
+  <div class="card nocrew" id="terrCard"></div>
   <p class="fine nocrew">Job colors: <b style="color:#121212">●</b> lead to contract sent · <b style="color:#F26A21">●</b> sold and in production · <b style="color:#1f7a3a">●</b> complete and paid. Map data from OpenStreetMap; hail reports from the National Weather Service through Iowa State's Mesonet.</p>
 </section>
 
@@ -524,7 +533,7 @@ const SECS=[CUST,
  {k:'supp',l:'Approved supplements',t:'num',w:isIns},
  {k:'adjName',l:'Adjuster name',t:'text',w:isIns},{k:'adjEmail',l:'Adjuster email',t:'text',w:isIns},{k:'adjPhone',l:'Adjuster phone',t:'text',w:isIns},
  {k:'claimStatus',l:'Claim status',t:'sel',o:()=>CLAIMST,w:isIns,h:'Leave on Choose and it is worked out from the dates below'},
- {k:'claimFiled',l:'Claim filed',t:'date',w:isIns},{k:'adjMeet',l:'Adjuster meeting',t:'date',w:isIns},{k:'adjTime',l:'Meeting time',t:'text',w:j=>isIns(j)&&!!j.adjMeet,h:'Example: 10:30 AM'},
+ {k:'claimFiled',l:'Claim filed',t:'date',w:isIns},{k:'dol',l:'Date of loss',t:'date',w:isIns,h:'Storm history on the Insurance tab can fill this in'},{k:'adjMeet',l:'Adjuster meeting',t:'date',w:isIns},{k:'adjTime',l:'Meeting time',t:'text',w:j=>isIns(j)&&!!j.adjMeet,h:'Example: 10:30 AM'},
  {k:'suppSent',l:'Supplement sent',t:'date',w:isIns},{k:'suppAsk',l:'Supplement amount asked',t:'num',w:isIns},
  {k:'mortCo',l:'Mortgage company (if on the check)',t:'text',w:isIns},{k:'checkStatus',l:'Insurance check',t:'sel',o:()=>CHECKST,w:isIns},{k:'checkAmt',l:'Check amount',t:'num',w:j=>isIns(j)&&!!j.checkStatus},{k:'checkSent',l:'Sent to mortgage company on',t:'date',w:j=>isIns(j)&&['sent','endorsed','released'].includes(j.checkStatus)},
  {k:'depDeadline',l:'Deadline to recover depreciation',t:'date',w:isIns,h:'From the policy or the carrier letter'},
@@ -868,6 +877,7 @@ function renderJobs(){
   $('#crewHome').hidden=!crw;$('#board').hidden=crw;$('#branchBar').hidden=crw;$('#viewBar').hidden=crw;$('#plist').hidden=true;document.querySelector('#v-jobs .ptools').hidden=crw;document.querySelector('#v-jobs .ptop h1').hidden=crw;
   if(crw){$('#crewHome').innerHTML=crewHome();$('#todoCard').hidden=true;$('#briefCard').hidden=true;return}
   const bc=$('#briefCard');if(bc){bc.hidden=false;bc.innerHTML=briefCard()}
+  renderBell();
   loadBriefHail().then(ch=>{if(ch&&view==='jobs'&&BHAIL&&BHAIL.length)renderJobs()});
   const q=($('#jobSearch')?.value||'').toLowerCase().trim();
   const tc=$('#todoCard');if(tc){const T=role()==='crew'?[]:todos();tc.hidden=!T.length;tc.innerHTML=`<div class="row" style="justify-content:space-between"><h2 class="todo-h">To do <span class="fine" style="font-weight:500">${T.length}</span></h2>${T.length>6?`<button class="g sm" id="todoAll">${window.__todoAll?'Show less':'Show all '+T.length}</button>`:''}</div>${todoHtml(T).replace('<ul class="todo">',`<ul class="todo${window.__todoAll?' all':''}">`).replace(/<li class="p(\d)">/g,(m,p,o)=>m)}`;
@@ -1274,7 +1284,7 @@ function renderFlow(){
        <table class="l" style="font-size:14px;margin-bottom:10px">${(j.payments||[]).map((p,i)=>`<tr><td>${fmtD(p.date)}</td><td>${esc(p.method)}</td><td style="text-align:right">${money(p.amt)}</td><td><button class="g" data-payx="${i}" style="min-height:32px;padding:4px 10px" aria-label="Remove payment">✕</button></td></tr>`).join('')}</table>
        <div class="row"><input id="payAmt" type="number" inputmode="decimal" placeholder="Amount" style="max-width:130px"><input id="payDate" type="date" value="${todayISO()}" style="max-width:170px">
        <select id="payMethod" style="max-width:190px"><option>Check</option><option>Insurance check</option><option>Depreciation check</option><option>Supplement check</option><option>Card</option><option>ACH / transfer</option><option>Financing payout</option><option>Cash</option></select><button class="g" id="addPay">Record payment</button>
-       <button class="o" data-go="docs" data-doc="invoice">Open invoice</button></div>`;break;}
+       <button class="o" data-go="docs" data-doc="invoice">Open invoice</button>${okUrl(db.settings.payLink)&&String(j.phone||'').trim()&&tot-paid>0.5?'<button class="g" id="payText">Text a payment link</button>':''}</div>`;break;}
     case'lost':h=`<h2>Lost</h2><p>This job is closed. Move it back to any stage to reopen it.</p>`;break;
   }
   const extra=(isIns(j)&&j.stage!=='lost'?scopeBlock(j):'')+extraCards(j);
@@ -1641,7 +1651,7 @@ const SETF=[
  ['Companies on contracts',[['bizShort','Springfield company short name','text','Used in the contract wording'],['addr','Springfield street address','text'],['bizCity','Springfield city, state, ZIP','text'],['kcName','KC company legal name','text'],['kcShort','KC company short name','text'],['kcStreet','KC street address','text'],['kcCity','KC city, state, ZIP','text'],['kcZips','ZIP codes that use the KC company','text','Starts of ZIP codes, separated by commas']]],
  ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['abcRep','ABC rep email','text','Orders go here when you tap Send order to supplier'],['srsRep','SRS rep email','text'],['qxoRep','QXO rep email','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
  ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['helpLink','Training guide link (Help button)','text','Share the guide with your team so the link opens for them'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num']]],
- ['Getting paid online',[['payLink','Online payment link (Stripe or Square)','text','Make a payment link where the customer types the amount, then paste it here. A Pay button shows on the links you text.'],['finLink','Financing application link','text','From your financing company. Shows an Apply button on retail estimates and contracts.'],['finName','Financing company name','text']]],
+ ['Getting paid online',[['payLink','Online payment link (Stripe or Square)','text','Make a payment link where the customer types the amount, then paste it here. A Pay button shows on the links you text.'],['finLink','Financing application link','text','From your financing company. Shows an Apply button on retail estimates and contracts.'],['finName','Financing company name','text'],['finApr','Financing APR % (for the monthly payment example)','num'],['finMonths','Financing term in months','num'],['finShow','Show a monthly payment example on retail estimates','chk','Check the exact wording with your lender before turning this on.']]],
  ['DocuSign',[['dsEnabled','Send contracts through DocuSign as soon as I approve','chk','Turn on after the DocuSign server function is set up']]],
  ['Materials',[['ecoUnderlay','Economy underlayment','text'],['premUnderlay','Standard / Elite underlayment','text']]]];
 function renderSettings(){
@@ -1674,7 +1684,7 @@ function commission(j,c){
   return Math.max(0,base*n(t.comm)/100);
 }
 /* Internal-only fields: changing them does not un-approve the job. */
-const NOAPP=new Set(['actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','adjMeet','adjTime','suppSent','suppAsk','mortCo','checkStatus','checkAmt','checkSent','permitReq','permitNo','permitStatus','dumpCo','dumpDrop','dumpPick','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
+const NOAPP=new Set(['actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','dol','adjMeet','adjTime','suppSent','suppAsk','mortCo','checkStatus','checkAmt','checkSent','permitReq','permitNo','permitStatus','dumpCo','dumpDrop','dumpPick','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
 const MONEYK=new Set(['metalLabor','flatLabor','a2labor','a2mat','soffitCost','otherCost','matMode','matPerSQ','matQuote','quoteTaxed','taxRate','disposal','permit','crewPayOnWO']);
 function renderTeam(){
   const T=db.settings.team||[];
@@ -1814,6 +1824,8 @@ function extraCards(j){
     out.push(`<div class="xc"><h3>Start date</h3>${sg?`<p>First open day with good weather${j.delDate?' after delivery':''}: <b>${fmtD(sg.date)}</b> (${Math.round(sg.w.hi)}°, ${sg.w.rain}% rain${sg.w.wind>=15?', '+Math.round(sg.w.wind)+' mph wind':''}). No other crew starts that day.</p><div class="row"><button class="o" data-setstart="${sg.date}">Use ${fmtD(sg.date)}</button></div>`:`<p class="fine">${WX.sgf?'No good-weather day open in the next two weeks. Pick a date under Production.':window.__wxTried?'The forecast isn\'t available right now. Pick a date under Production.':'Checking the forecast…'}</p>`}</div>`);
   }
   if(st>=SI.measuring)out.push(`<div class="xc"><h3>Photos</h3><table class="l ph">${PHOTOS.map(([k,l,req])=>{const m=cnt(k);return `<tr><td><span class="${m?'ok':req?'need':''}">${m?'✓':req?'○':'·'}</span> ${l}${req?'':' <span class="fine">optional</span>'}</td><td class="n">${m?m+' photo'+(m>1?'s':''):''}</td><td style="text-align:right"><button class="g sm" data-up="${k}">Add</button></td></tr>`}).join('')}</table></div>`);
+  if(!cr&&j.stage!=='lost'){out.push(apptCard(j));out.push(notesCard(j))}
+  if(!cr&&j.stage!=='lost'&&(isIns(j)||st<=SI.proposal))out.push(stormCard(j));
   if(isIns(j)&&!cr&&st<SI.paid)out.push(claimCard(j));
   if(st>=SI.sold&&st<=SI.paid)out.push(returnsCard(j));
   if(!cr)out.push(officeCrewCard(j));
@@ -1864,7 +1876,7 @@ function todos(){
     if(['sold','production'].includes(j.stage)&&!j.startDate)T.push([2,j,`${nm}: sold, no start date yet`]);
     if(j.startDate&&j.stage==='sold'){const w=wxFor(j,j.startDate);if(badDay(w))T.push([0,j,`${nm}: bad weather on start day ${fmtD(j.startDate)} (${w.rain}% rain, ${Math.round(w.wind)} mph wind)`])}
   });
-  if(role()!=='crew')T.push(...followUps(js),...viewFollowUps(js),...claimTodos(js),...crewTodos(js),...pickTodos(js),...officeTodos(js));
+  if(role()!=='crew')T.push(...followUps(js),...viewFollowUps(js),...claimTodos(js),...crewTodos(js),...pickTodos(js),...officeTodos(js),...apptTodos(js),...taskTodos(js));
   return T.sort((a,b)=>a[0]-b[0]);
 }
 const todoHtml=T=>T.length?`<ul class="todo">${T.map(([p,j,t,tx])=>`<li class="p${p}"><button class="lnk" data-open="${j.id}">${t}</button>${tx!=null?` <button class="g sm" data-fu="${j.id}|${tx}" style="margin-left:6px">Text ${esc(first(j))}</button>`:''}</li>`).join('')}</ul>`:'<p class="fine">Nothing waiting. Nice.</p>';
@@ -1892,7 +1904,9 @@ function renderCal(){
     const w=W[ds],st=js.filter(j=>j.startDate===ds),dl=js.filter(j=>j.delDate===ds),dn=+ds.slice(8);
     return `<div class="cald${ds===today?' today':''}${ds<today?' past':''}${badDay(w)?' wet':''}"><div class="cdn"><b>${dn}${dn===1||i===0?' '+new Date(ds+'T12:00:00').toLocaleString('en-US',{month:'short'}):''}</b>${w?`<span class="wx">${Math.round(w.hi)}° · ${w.rain}% rain${w.wind>=20?' · '+Math.round(w.wind)+' mph':''}</span>`:''}</div>
      ${st.map(j=>`<button class="cj${badDay(wxFor(j,ds))?' bad':''}" data-open="${j.id}"><b>Start</b> ${esc(j.name1||'')}${j.crew?' · '+esc(j.crew):''}</button>`).join('')}
-     ${dl.map(j=>`<button class="cj dl" data-open="${j.id}"><b>Delivery</b> ${esc(j.name1||'')}</button>`).join('')}</div>`}).join('')}</div></div>`;
+     ${dl.map(j=>`<button class="cj dl" data-open="${j.id}"><b>Delivery</b> ${esc(j.name1||'')}</button>`).join('')}
+     ${allAppts(js).filter(a=>a.date===ds).map(a=>`<button class="cj ap" data-open="${a.j.id}"${a.done?' style="opacity:.5"':''}><b>${a.time?t12(a.time):''} ${esc(a.type)}</b> ${esc(a.j.name1||'')}${a.rep?' · '+esc(teamName(a.rep).split(' ')[0]):''}</button>`).join('')}
+     ${ds>=today&&allAppts(js).some(a=>a.date===ds&&!a.done)?`<button class="g sm" data-route="${ds}" style="min-height:28px;font-size:12px;padding:2px 8px;margin-top:4px">Route</button>`:''}</div>`}).join('')}</div></div>`;
   const un=js.filter(j=>['sold','production'].includes(j.stage)&&!j.startDate);
   $('#calUn').innerHTML=`<h2>Sold, no start date yet</h2>${un.length?un.map(j=>`<button class="jc" data-open="${j.id}"><b>${esc(j.name1||'')}</b><small>${esc(jobAddr(j))}</small></button>`).join(''):'<p class="fine">Every sold job has a start date.</p>'}`;
   $('#calWx').textContent=WX.sgf?'Forecast from Open-Meteo, up to 16 days out. Red days have a 50%+ chance of rain or wind over 25 mph. KC-area jobs use the Platte City forecast.':'Loading the forecast…';
@@ -2553,7 +2567,8 @@ function renderKnockPanel(){
    <div class="row" style="gap:6px">${KST.filter(s=>s[0]!=='lead').map(s=>`<button class="${k.status===s[0]?'o':'g'} sm" data-kst="${s[0]}" style="${k.status===s[0]?`background:${s[2]};color:#fff`:''}">${s[1]}</button>`).join('')}</div>
    <div class="grid" style="margin-top:10px"><label class="fl"><span>Name</span><input id="knName" value="${esc(k.name||'')}"></label><label class="fl"><span>Phone</span><input id="knPhone" type="tel" value="${esc(k.phone||'')}"></label><label class="fl"><span>Address</span><input id="knAddr" value="${esc(k.addr||'')}"></label></div>
    <label class="fl" style="margin-top:8px"><span>Notes</span><textarea id="knNote" rows="2">${esc(k.note||'')}</textarea></label>
-   <div class="row" style="margin-top:8px;gap:6px">${LASTNEW&&LASTNEW.id===k.id&&Date.now()-LASTNEW.at<180000?'<button class="g" id="knUndo">Undo pin</button>':''}<button class="g" id="knSave">Save</button>${k.job_id?`<button class="o" data-open="${k.job_id}">Open the lead</button>`:`<button class="o" id="knLead">Make it a lead</button>`}<span style="flex:1"></span><button class="g sm" id="knDel">Delete pin</button></div>`;
+   ${!k.job_id&&['appt','int','cb'].includes(k.status)?`<div class="row" style="margin-top:8px;gap:6px;align-items:flex-end"><label class="fl" style="flex:1"><span>${k.status==='cb'?'Come back on':'Inspection date'}</span><input id="knDate" type="date" value="${addDays(todayISO(),1)}"></label><label class="fl" style="flex:1"><span>Time</span><input id="knTime" type="time" value="${k.status==='cb'?'17:00':'10:00'}"></label></div>`:''}
+   <div class="row" style="margin-top:8px;gap:6px">${LASTNEW&&LASTNEW.id===k.id&&!k.job_id&&Date.now()-LASTNEW.at<180000?'<button class="g" id="knUndo">Undo pin</button>':''}<button class="g" id="knSave">Save</button>${k.job_id?`<button class="o" data-open="${k.job_id}">Open the lead</button>`:`<button class="o" id="knLead">${['appt','int','cb'].includes(k.status)?'Make it a lead + book it':'Make it a lead'}</button>`}<span style="flex:1"></span><button class="g sm" id="knDel">Delete pin</button></div>`;
 }
 async function saveKnock(k,patch){
   Object.assign(k,patch,{updated_at:new Date().toISOString()});drawKnocks();renderKnockPanel();$('#knockStats')&&($('#knockStats').innerHTML=knockStats());
@@ -2571,7 +2586,8 @@ async function addKnock(lat,lng,status='nh'){
 function knockToLead(k){
   const j=newJob({name1:k.name||'',phone:k.phone||'',addr:k.addr&&!/not found|Looking/.test(k.addr)?k.addr:'',cityLine:k.city||db.settings.cityState,zip:k.zip||'',leadSrc:HAILNEAR(k)?'Storm canvass':'Door knocking',rep:role()==='rep'||role()==='owner'?user?.email||'':''});
   j.geo={lat:k.lat,lng:k.lng,q:geoQ(j)};j.leadNote=k.note||'';log(j,'Lead created from a door-knocking pin');db.jobs.push(j);save(j);
-  saveKnock(k,{status:'lead',job_id:j.id});db.cur=j.id;show('job');setSync('Lead created. Fill in the rest.');
+  const dt=$('#knDate')?.value,tm=$('#knTime')?.value;if(dt){addAppt(j,{type:k.status==='cb'?'Follow-up':'Inspection',date:dt,time:tm||'',rep:myEmail(),notes:k.note||''});save(j)}
+  saveKnock(k,{status:'lead',job_id:j.id});if(KMODE)stopKnock();db.cur=j.id;JTAB='overview';show('job');setSync(dt?'Lead created and appointment booked.':'Lead created. Fill in the rest.');
 }
 const HAILNEAR=k=>{const H=HAIL['30']?.f||HAIL['90']?.f||[];return H.some(h=>h.mag>=1&&distM(h,k)<8000)};
 async function renderMap(){
@@ -2585,12 +2601,12 @@ async function renderMap(){
     const sat=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:19,attribution:'Imagery: USGS'});
     L.control.layers({'Street map':osm,'Satellite':sat},null,{position:'topright',collapsed:innerWidth<700}).addTo(MAP);
     ML={hail:L.layerGroup().addTo(MAP),jobs:L.layerGroup().addTo(MAP),knock:L.layerGroup().addTo(MAP),me:L.layerGroup().addTo(MAP)};
-    MAP.on('click',e=>{if(cr)return;if(KMODE||$('#knockTap').checked)addKnock(e.latlng.lat,e.latlng.lng,'nh')});
+    MAP.on('click',e=>{if(cr)return;if(TDRAW){TDRAW.pts.push([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);drawTerr();$('#terrCard').innerHTML=terrCard();return}if(KMODE||$('#knockTap').checked)addKnock(e.latlng.lat,e.latlng.lng,'nh')});
   }
   setTimeout(()=>MAP.invalidateSize(),60);
   drawJobs();geoJobs();
   if(!cr){drawHail();await loadKnocks();drawKnocks();$('#knockStats').innerHTML=KNOCKS.err?'<p class="fine">Door-knocking pins need the one-time database update.</p>':knockStats();renderKnockPanel()}
-  if(!cr)knockLive();
+  if(!cr){knockLive();locLive();loadLocs().then(drawLocs);drawTerr();$('#terrCard').innerHTML=terrCard()}
   clearInterval(mapTimer);mapTimer=setInterval(async()=>{if(view!=='map'||document.visibilityState!=='visible'||cr)return;if(document.activeElement?.closest?.('#knockPanel'))return;await loadKnocks();drawKnocks();$('#knockStats').innerHTML=knockStats();kmInfo()},KLIVE?90000:20000);
 }
 function locateMe(then){
@@ -2610,6 +2626,8 @@ function briefData(){
     const I=[];
     js.filter(j=>j.startDate===iso).forEach(j=>{const x=wxFor(j,iso);I.push({j,t:`Install: ${j.name1||jobNo(j)}, ${j.addr||''}${j.crew?' · crew '+j.crew:''}${x?' · '+wxTxt(x):''}${badDay(x)?' · BAD WEATHER':''}`})});
     js.filter(j=>j.delDate===iso).forEach(j=>I.push({j,t:`Delivery: ${j.supplier||'materials'} to ${j.name1||jobNo(j)}`}));
+    allAppts(js).filter(a=>a.date===iso&&!a.done).forEach(a=>I.push({j:a.j,t:`${a.time?t12(a.time)+' ':''}${a.type}: ${a.j.name1||jobNo(a.j)}${a.rep?' · '+teamName(a.rep):''}`}));
+    if(allAppts(js).some(a=>a.date===iso&&!a.done))I.push({t:'Plan the driving route for these appointments',rt:iso});
     js.filter(j=>j.dumpDrop===iso).forEach(j=>I.push({j,t:`Dumpster drop: ${j.name1||jobNo(j)}${j.dumpCo?' ('+j.dumpCo+')':''}`}));
     js.filter(j=>isIns(j)&&j.adjMeet===iso).forEach(j=>I.push({j,t:`Adjuster: ${j.name1||jobNo(j)}${j.adjTime?' at '+j.adjTime:''}${j.adjName?' with '+j.adjName:''}${j.carrier?' ('+j.carrier+')':''}`}));
     add(lab,I);
@@ -2642,7 +2660,7 @@ function briefCard(){
   const b=briefData(),d=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),hr=new Date().getHours();
   return `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 class="todo-h" style="margin-bottom:2px">Good ${hr<12?'morning':hr<17?'afternoon':'evening'}${me().name?', '+esc(me().name.split(/\s+/)[0]):''}</h2><p class="fine" style="margin:0">${d}${b.wx.length?' · '+b.wx.map(esc).join(' · '):''}</p></div>
    <div class="row" style="gap:6px"><button class="g sm" id="briefCopy">Copy</button><button class="g sm" id="briefText">Text it</button></div></div>
-   ${b.S.length?b.S.map(s=>`<h3 class="bh">${s.h}</h3><ul class="brief">${s.items.map(i=>`<li>${i.j?`<button class="lnk" data-open="${i.j.id}">${esc(i.t)}</button>`:i.v?`<button class="lnk" data-v="${i.v}">${esc(i.t)}</button>`:esc(i.t)}</li>`).join('')}</ul>`).join(''):'<p class="fine">Nothing scheduled today or tomorrow.</p>'}
+   ${b.S.length?b.S.map(s=>`<h3 class="bh">${s.h}</h3><ul class="brief">${s.items.map(i=>`<li>${i.rt?`<button class="lnk" data-route="${i.rt}">${esc(i.t)}</button>`:i.j?`<button class="lnk" data-open="${i.j.id}">${esc(i.t)}</button>`:i.v?`<button class="lnk" data-v="${i.v}">${esc(i.t)}</button>`:esc(i.t)}</li>`).join('')}</ul>`).join(''):'<p class="fine">Nothing scheduled today or tomorrow.</p>'}
    <p class="fine" style="margin-top:8px">${b.todo?`${b.todo} item${b.todo===1?'':'s'} on the to-do list below${b.urgent?`, <b style="color:var(--red)">${b.urgent} urgent</b>`:''}.`:'To-do list is clear.'}</p>`;
 }
 
@@ -2658,7 +2676,9 @@ function ctaHtml(j,kind){
     else if(['estimate','contract','status'].includes(kind)&&!isIns(j)&&j.fin!=='yes'&&st<SI.production&&!paidTotal(j))B.push(btn(s.payLink,`Pay your ${n(s.deposit)}% deposit (${money(calc(j).dep)})`,1));
   }
   if(okUrl(s.finLink)&&!isIns(j)&&j.fin!=='yes'&&['estimate','contract'].includes(kind))B.push(btn(s.finLink,`Apply for financing${s.finName?' with '+esc(s.finName):''}`,0));
-  if(!B.length)return '';
+  const mo=s.finShow&&!isIns(j)&&j.fin!=='yes'&&kind==='estimate'?finMonthly(calc(j).total):0;
+  if(!B.length&&!mo)return '';
+  if(mo)B.push(`<p style="margin:10px 0 0;font-size:14px"><b>Or about ${money(mo)}/month*</b><br><span style="font-size:11px;color:#555">*Example only: ${money(calc(j).total)} financed for ${n(s.finMonths)} months at ${n(s.finApr)}% APR, with no down payment. Subject to credit approval${s.finName?' through '+esc(s.finName):''}. Your actual rate, payment and terms may differ.</span></p>`);
   return `<div class="paper cta" style="margin-top:12px;padding:16px 20px"><b style="font-size:15px">Next steps</b><div>${B.join('')}</div><p style="font-size:11px;color:#555;margin:8px 0 0">Payments and applications open on our provider's secure site. Enter the amount shown.</p></div>`;
 }
 function shareHtml(j,kind){
@@ -2875,7 +2895,7 @@ function branchReport(r){
 
 /* ===================== Layout: job tabs, pipeline list ===================== */
 let JTAB='overview';const OPENSEC=new Set(),CLOSEDSEC=new Set();const TFLAT=/[?&]test\b/.test(location.search)&&!/[?&]layout\b/.test(location.search);
-const SECMAP=[[/^Insurance (scope|claim)|^Depreciation/,'insurance'],[/^(Start date|Photos|Real costs|Change orders|Leftover materials|Calendar)/,'production'],[/^(Customer view links|Text the customer|Warranty and closeout)/,'customer']];
+const SECMAP=[[/^Insurance (scope|claim)|^Depreciation|^Storm history/,'insurance'],[/^(Start date|Photos|Real costs|Change orders|Leftover materials|Calendar)/,'production'],[/^(Customer view links|Text the customer|Warranty and closeout)/,'customer']];
 function distributeCards(j,html){
   const tmp=document.createElement('div');tmp.innerHTML=html;
   const P={overview:[],insurance:[],production:[],customer:[]};
@@ -2929,7 +2949,7 @@ function kmInfo(){
   const mine=KNOCKS.filter(k=>String(k.rep).toLowerCase()===me2&&new Date(k.created_at).toDateString()===today);
   const team={};KNOCKS.forEach(k=>{if(String(k.rep).toLowerCase()===me2)return;const t=Date.parse(k.updated_at||k.created_at);if(Date.now()-t<45*60e3&&(!team[k.rep]||team[k.rep]<t))team[k.rep]=t});
   const T=Object.entries(team).map(([e,t])=>`${esc(repShort(e))} ${Math.max(1,Math.round((Date.now()-t)/60e3))}m ago`);
-  el.innerHTML=`<b style="color:#fff">${mine.length} door${mine.length===1?'':'s'} today · ${mine.filter(k=>k.status!=='nh').length} talked · ${mine.filter(k=>['appt','lead'].includes(k.status)).length} appts</b><br>${KPOS?`GPS ±${Math.round(KPOS.acc)} m`:'Finding your location…'}${T.length?' · Out now: '+T.join(', '):''}${KLIVE?' · live':''}`;
+  el.innerHTML=`<b style="color:#fff">${mine.length} door${mine.length===1?'':'s'} today · ${mine.filter(k=>k.status!=='nh').length} talked · ${mine.filter(k=>['appt','lead'].includes(k.status)).length} appts</b><br>${KPOS?`GPS ±${Math.round(KPOS.acc)} m`:'Finding your location…'}${T.length?' · Out now: '+T.join(', '):''}${KLIVE?' · live':''}<br><span style="font-size:11px;color:#bbb">Your location shows on the team map while you knock.</span>`;
 }
 function knockLive(){
   if(KCH||!sb||typeof sb.channel!=='function')return;
@@ -2949,12 +2969,12 @@ async function startKnock(){
   KMODE=true;KFOLLOW=true;$('#v-map').classList.add('km');document.body.classList.add('kmon');setTimeout(()=>MAP.invalidateSize(),60);
   $('#mlKnock').checked=true;drawKnocks();kmInfo();
   try{KLOCK=await navigator.wakeLock?.request('screen')}catch(e){}
-  if(navigator.geolocation){KWATCH=navigator.geolocation.watchPosition(p=>{KPOS={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};const ll=[KPOS.lat,KPOS.lng];meDot(ll,KPOS.acc);if(KFOLLOW)MAP.setView(ll,Math.max(MAP.getZoom(),18));kmInfo()},
+  if(navigator.geolocation){KWATCH=navigator.geolocation.watchPosition(p=>{KPOS={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};shareLoc(KPOS);const ll=[KPOS.lat,KPOS.lng];meDot(ll,KPOS.acc);if(KFOLLOW)MAP.setView(ll,Math.max(MAP.getZoom(),18));kmInfo()},
     ()=>{$('#kmInfo').textContent='Location is off. Turn it on for this app, or tap the map to drop pins.'},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
   MAP.once('dragstart',()=>{KFOLLOW=false});
 }
 function stopKnock(){
-  KMODE=false;$('#v-map').classList.remove('km');document.body.classList.remove('kmon');if(KWATCH!=null)navigator.geolocation.clearWatch(KWATCH);KWATCH=null;
+  KMODE=false;endLoc();$('#v-map').classList.remove('km');document.body.classList.remove('kmon');if(KWATCH!=null)navigator.geolocation.clearWatch(KWATCH);KWATCH=null;
   try{KLOCK&&KLOCK.release()}catch(e){}KLOCK=null;knockSel=null;renderKnockPanel();setTimeout(()=>MAP&&MAP.invalidateSize(),60);
 }
 document.addEventListener('click',async e=>{
@@ -2971,6 +2991,194 @@ document.addEventListener('click',async e=>{
   if(b.id==='knUndo'){const k=KNOCKS.find(x=>x.id===knockSel);if(!k)return;KNOCKS=KNOCKS.filter(x=>x!==k);LASTNEW=null;knockSel=null;renderKnockPanel();drawKnocks();kmInfo();try{await sb.from('knocks').delete().eq('id',k.id)}catch(x){}setSync('Pin removed');return}
 },true);
 if(/[?&]knock\b/.test(location.search))window.__wantKnock=1;
+
+/* ===================== Round 1: appointments, tasks, notes, notifications, territories, live reps, routes, storm history, pay ===================== */
+const APPTYPES=['Inspection','Adjuster meeting','Estimate / proposal','Contract signing','Follow-up','Other'];
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const t12=t=>{if(!t)return '';const[h,m]=String(t).split(':').map(Number);if(isNaN(h))return esc(t);return `${(h%12)||12}:${pad(m||0)} ${h<12?'AM':'PM'}`};
+const myEmail=()=>String(user?.email||'').toLowerCase().trim();
+const teamName=e=>{const t=teamOf().find(x=>String(x.email).toLowerCase().trim()===String(e||'').toLowerCase().trim());return t?(t.name||t.email):(e?String(e).split('@')[0]:'')};
+/* ---- Appointments ---- */
+function allAppts(js){const A=[];(js||visibleJobs()).forEach(j=>(j.appts||[]).forEach(a=>A.push({...a,j})));return A.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))}
+function apptText(j,a){return `Hi ${first(j)}, this is ${(teamName(a.rep)||me().name||db.settings.owner||'').split(' ')[0]} with Empower Roofing & Restoration. Confirming your ${a.type.toLowerCase()} at ${j.addr||'your home'} on ${new Date(a.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}${a.time?' at '+t12(a.time):''}. Reply here if you need to change it. Thank you!`}
+function apptCard(j){
+  const A=(j.appts||[]).slice().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),today=todayISO();
+  const reps=teamOf(['owner','manager','rep']);
+  return `<div class="xc"><h3>Appointments</h3>${A.length?`<table class="l" style="font-size:14px">${A.map(a=>`<tr${a.done?' style="opacity:.55"':''}><td><b>${esc(a.type)}</b>${a.notes?`<div class="fine">${esc(a.notes)}</div>`:''}</td><td>${fmtD(a.date)}${a.time?'<br>'+t12(a.time):''}${a.date===today&&!a.done?' <span class="pill dr">Today</span>':''}</td><td>${esc(teamName(a.rep))}</td>
+    <td style="text-align:right;white-space:nowrap">${a.done?'<span class="pill ok">Done</span>':`${String(j.phone||'').trim()?`<button class="g sm" data-aptx="${a.id}">Text</button> `:''}<button class="g sm" data-aptics="${a.id}">Calendar</button> <button class="g sm" data-aptdone="${a.id}">Done</button>`} <button class="g sm" data-aptdel="${a.id}" aria-label="Remove">✕</button></td></tr>`).join('')}</table>`:'<p class="fine">Book inspections, adjuster meetings and estimate appointments here. They show on the Calendar, the briefing and the rep\'s to-do list.</p>'}
+   <div class="row" style="margin-top:8px;gap:6px"><select id="aptType" style="max-width:190px" aria-label="Type">${APPTYPES.map(t=>`<option>${t}</option>`).join('')}</select><input id="aptDate" type="date" value="${addDays(today,1)}" style="max-width:165px" aria-label="Date"><input id="aptTime" type="time" value="10:00" style="max-width:120px" aria-label="Time">
+   <select id="aptRep" style="max-width:170px" aria-label="Rep">${(reps.length?reps:[{email:myEmail(),name:me().name||'Me'}]).map(t=>`<option value="${esc(t.email)}"${String(t.email).toLowerCase()===String(j.rep||myEmail()).toLowerCase()?' selected':''}>${esc(t.name||t.email)}</option>`).join('')}</select>
+   <input id="aptNotes" placeholder="Notes (optional)" style="flex:1;min-width:160px"><button class="o" id="aptAdd">Book</button></div></div>`;
+}
+function addAppt(j,a){
+  (j.appts=j.appts||[]).push({id:nid(),done:false,by:myEmail(),at:new Date().toISOString(),...a});
+  if(a.type==='Adjuster meeting'){j.adjMeet=a.date;j.adjTime=t12(a.time);if(!j.claimStatus||j.claimStatus==='filed')j.claimStatus='meeting'}
+  log(j,`${a.type} booked for ${fmtD(a.date)}${a.time?' at '+t12(a.time):''}${a.rep?' with '+teamName(a.rep):''}`);
+}
+function apptTodos(js){
+  const T=[],today=todayISO(),tom=addDays(today,1),mine=a=>!a.rep||String(a.rep).toLowerCase()===myEmail()||canMoney(),reminderIx=FOLLOW.findIndex(x=>x[0]==='Appointment reminder');
+  allAppts(js).forEach(a=>{if(a.done||!mine(a))return;const nm=esc(a.j.name1||jobNo(a.j)),who=a.rep&&String(a.rep).toLowerCase()!==myEmail()?' ('+esc(teamName(a.rep))+')':'';
+    if(a.date===today)T.push([0,a.j,`${nm}: ${esc(a.type.toLowerCase())} today${a.time?' at '+t12(a.time):''}${who}`]);
+    else if(a.date===tom)T.push([1,a.j,`${nm}: ${esc(a.type.toLowerCase())} tomorrow${a.time?' at '+t12(a.time):''}${who}. Send a reminder`,String(a.j.phone||'').trim()&&reminderIx>=0?reminderIx:null]);
+    else if(a.date<today&&dSince(a.date)<=14)T.push([1,a.j,`${nm}: how did the ${esc(a.type.toLowerCase())} on ${fmtD(a.date)} go? Mark it done and move the job along`])});
+  return T;
+}
+FOLLOW.push(['Appointment reminder',j=>{const a=(j.appts||[]).filter(x=>!x.done&&x.date>=todayISO()).sort((x,y)=>(x.date+(x.time||'')).localeCompare(y.date+(y.time||'')))[0];return a?apptText(j,a).replace('Confirming your','Reminder: your'):`Hi ${first(j)}, just a reminder about your appointment with Empower Roofing & Restoration. Reply here if you need to change it.`}]);
+function apptIcs(j,a){
+  const st=new Date(`${a.date}T${a.time||'09:00'}:00`),en=new Date(st.getTime()+60*60e3),f=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+  const e=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Empower Roofing//Job Builder//EN','BEGIN:VEVENT',`UID:${a.id}@empower-job-builder`,`DTSTAMP:${f(new Date())}`,`DTSTART:${f(st)}`,`DTEND:${f(en)}`,`SUMMARY:${e(a.type+': '+(j.name1||''))}`,`LOCATION:${e(jobAddr(j))}`,`DESCRIPTION:${e((a.notes||'')+' Phone '+(j.phone||'')+'. Job '+jobNo(j))}`,'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:Reminder','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const blob=new Blob([txt],{type:'text/calendar'}),u=URL.createObjectURL(blob),x=document.createElement('a');x.href=u;x.download=`${a.type} ${j.name1||''}.ics`;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);
+}
+/* ---- Notes, tasks, @mentions ---- */
+function mentionsIn(t){const out=new Set();const T=teamOf();String(t).replace(/@([A-Za-z][\w.'-]*(?:\s[A-Z][\w'-]*)?)/g,(m,nm)=>{const n=nm.toLowerCase();const hit=T.find(x=>String(x.name||'').toLowerCase()===n)||T.find(x=>String(x.name||'').toLowerCase().split(/\s+/)[0]===n.split(/\s+/)[0])||T.find(x=>String(x.email).toLowerCase().startsWith(n));if(hit)out.add(String(hit.email).toLowerCase());return m});return [...out]}
+function notesCard(j){
+  const N=(j.notes||[]).slice().reverse(),K=(j.tasks||[]),reps=teamOf();
+  const tk=x=>`<li style="list-style:none;padding:6px 0;border-bottom:1px solid #eee"><label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-tkdone="${x.id}"${x.done?' checked':''}${String(x.to||'').toLowerCase()===myEmail()||canMoney()||!x.to?'':' disabled'}><span style="${x.done?'text-decoration:line-through;color:#888':''}"><b>${esc(x.t)}</b><br><span class="fine">${x.to?'For '+esc(teamName(x.to)):'Anyone'}${x.due?' · due '+fmtD(x.due):''}${x.done?' · done by '+esc(teamName(x.doneBy)):''}</span></span></label></li>`;
+  return `<div class="xc"><h3>Tasks</h3>${K.length?`<ul style="padding:0;margin:0">${K.filter(x=>!x.done).map(tk).join('')}${K.filter(x=>x.done).slice(-3).map(tk).join('')}</ul>`:'<p class="fine">Assign follow-ups to anyone on the team. Each person checks off only their own.</p>'}
+   <div class="row" style="margin-top:8px;gap:6px"><input id="tkT" placeholder="Task, e.g. Order gutter guards" style="flex:2;min-width:180px"><select id="tkTo" style="max-width:170px" aria-label="Assign to"><option value="">Anyone</option>${reps.map(t=>`<option value="${esc(t.email)}">${esc(t.name||t.email)}</option>`).join('')}</select><input id="tkDue" type="date" style="max-width:160px" aria-label="Due"><button class="g" id="tkAdd">Add task</button></div></div>
+   <div class="xc"><h3>Notes</h3><textarea id="ntT" rows="2" style="width:100%" placeholder="Add a note. Type @ and a teammate's name to notify them."></textarea><div class="row" style="margin-top:6px"><button class="g" id="ntAdd">Add note</button></div>
+   ${N.slice(0,12).map(n=>`<div class="co"><div>${esc(n.t).replace(/@([A-Za-z][\w.'-]*)/g,'<b style="color:var(--o2)">@$1</b>')}</div><div class="fine">${esc(teamName(n.by))} · ${tShort(n.at)}</div></div>`).join('')}</div>`;
+}
+function taskTodos(js){
+  const T=[],today=todayISO();
+  js.forEach(j=>(j.tasks||[]).forEach(x=>{if(x.done)return;const mine=String(x.to||'').toLowerCase()===myEmail()||(!x.to&&canMoney());if(!mine)return;
+    const od=x.due&&x.due<today;T.push([x.due&&x.due<=today?0:x.due&&x.due<=addDays(today,2)?1:2,j,`${esc(j.name1||jobNo(j))}: ${esc(x.t)}${x.due?(od?` (was due ${fmtD(x.due)})`:` (due ${fmtD(x.due)})`):''}`])}));
+  return T;
+}
+/* ---- Notification center ---- */
+let NSEEN=(()=>{try{return +localStorage.getItem(KEY+'.nseen')||0}catch(e){return 0}})();
+function notifs(){
+  const me2=myEmail(),N=[],since=Date.now()-14*864e5,cm=canMoney();
+  visibleJobs().forEach(j=>{
+    const nm=j.name1||jobNo(j);
+    (j.notes||[]).forEach(n=>{if((n.mentions||[]).includes(me2)&&String(n.by).toLowerCase()!==me2&&Date.parse(n.at)>since)N.push({at:n.at,j,t:`${teamName(n.by)} mentioned you on ${nm}: "${String(n.t).slice(0,80)}"`})});
+    (j.tasks||[]).forEach(x=>{if(String(x.to||'').toLowerCase()===me2&&String(x.by).toLowerCase()!==me2&&Date.parse(x.at)>since)N.push({at:x.at,j,t:`${teamName(x.by)} assigned you a task on ${nm}: ${x.t}`})});
+    (j.log||[]).forEach(l=>{if(Date.parse(l.at)<since)return;const m=String(l.t);
+      if(/signed online|picked .* on their phone|Lead came in from|Crew message|Crew checked in|Moved to Sold/.test(m)&&(cm||String(j.rep||'').toLowerCase()===me2)&&String(l.by||'').toLowerCase()!==me2)N.push({at:l.at,j,t:`${nm}: ${m}`})});
+    (VIEWS[j.id]||[]).forEach(v=>{if(Date.parse(v.viewed_at)>since&&(cm||String(j.rep||'').toLowerCase()===me2))N.push({at:v.viewed_at,j,t:`${nm} opened the ${(SHARE_KINDS[v.kind]||v.kind).toLowerCase()}`})});
+    (j.appts||[]).forEach(a=>{if(String(a.rep||'').toLowerCase()===me2&&String(a.by).toLowerCase()!==me2&&Date.parse(a.at)>since)N.push({at:a.at,j,t:`${teamName(a.by)} booked you: ${a.type} with ${nm} on ${fmtD(a.date)}${a.time?' at '+t12(a.time):''}`})});
+  });
+  return N.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,60);
+}
+function renderBell(){
+  const b=$('#bellBtn');if(!b||!user)return;const N=notifs(),u=N.filter(x=>Date.parse(x.at)>NSEEN).length;
+  b.innerHTML=`🔔${u?`<span class="bd">${u>99?'99+':u}</span>`:''}`;b.setAttribute('aria-label',`Notifications${u?', '+u+' new':''}`);
+  const p=$('#bellPanel');if(p&&!p.hidden)p.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Notifications</b><button class="g sm" id="bellClose">Close</button></div>${N.length?N.map(x=>`<button class="nitem${Date.parse(x.at)>NSEEN?' new':''}" data-open="${x.j.id}"><span>${esc(x.t)}</span><small>${tShort(x.at)}</small></button>`).join(''):'<p class="fine">Nothing new in the last two weeks.</p>'}`;
+}
+/* ---- Territories ---- */
+const TCOLORS=['#1e6fd9','#8e24aa','#00897b','#f4511e','#6d4c41','#3949ab','#c0ca33','#d81b60'];
+let TDRAW=null;
+function inPoly(p,poly){let c=false;for(let i=0,k=poly.length-1;i<poly.length;k=i++){const[a1,b1]=poly[i],[a2,b2]=poly[k];if(((b1>p.lng)!==(b2>p.lng))&&(p.lat<(a2-a1)*(p.lng-b1)/(b2-b1)+a1))c=!c}return c}
+function terrStats(t){const K=KNOCKS.filter(k=>k.lat!=null&&inPoly(k,t.pts));const last=K.map(k=>k.updated_at||k.created_at).sort().pop();const m30=K.filter(k=>Date.now()-Date.parse(k.created_at)<30*864e5);return{n:K.length,n30:m30.length,appts:K.filter(k=>['appt','lead'].includes(k.status)).length,last,jobs:db.jobs.filter(j=>j.geo&&j.geo.lat!=null&&inPoly(j.geo,t.pts)).length}}
+function drawTerr(){
+  if(!MAP)return;const L=window.L;if(!ML.terr)ML.terr=L.layerGroup().addTo(MAP);ML.terr.clearLayers();
+  (db.settings.territories||[]).forEach((t,i)=>{const mine=String(t.rep||'').toLowerCase()===myEmail();const c=t.color||TCOLORS[i%TCOLORS.length];
+    L.polygon(t.pts,{color:c,weight:mine?4:2,fillOpacity:mine?.12:.06,dashArray:mine?null:'6 6',interactive:!KMODE&&!TDRAW}).addTo(ML.terr).bindTooltip(`${esc(t.name)}${t.rep?' · '+esc(teamName(t.rep)):''}`,{sticky:true})});
+  if(TDRAW&&TDRAW.pts.length){L.polyline(TDRAW.pts,{color:'#111',weight:3,dashArray:'4 6'}).addTo(ML.terr);TDRAW.pts.forEach(p=>L.circleMarker(p,{radius:5,color:'#111',fillColor:'#fff',fillOpacity:1}).addTo(ML.terr))}
+}
+function terrCard(){
+  const T=db.settings.territories||[],cm=canMoney();
+  return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Territories</h2>${cm?(TDRAW?`<div class="row" style="gap:6px"><span class="fine">Tap the map to outline the area (${TDRAW.pts.length} points)</span><button class="o sm" id="tdFinish"${TDRAW.pts.length<3?' disabled':''}>Finish</button><button class="g sm" id="tdCancel">Cancel</button></div>`:'<button class="g sm" id="tdStart">Draw a territory</button>'):''}</div>
+   ${T.length?`<table class="l" style="font-size:14px;margin-top:8px"><thead><tr><th>Area</th><th>Rep</th><th class="n">Doors</th><th class="n">Last 30 days</th><th class="n">Appts</th><th>Last worked</th><th></th></tr></thead>${T.map((t,i)=>{const s=terrStats(t);return `<tr><td><b style="color:${t.color||TCOLORS[i%TCOLORS.length]}">■</b> ${esc(t.name)}</td><td>${cm?`<select data-trep="${t.id}" style="min-height:32px;padding:2px 6px;font-size:13px"><option value="">Unassigned</option>${teamOf(['owner','manager','rep']).map(m=>`<option value="${esc(m.email)}"${String(m.email).toLowerCase()===String(t.rep||'').toLowerCase()?' selected':''}>${esc(m.name||m.email)}</option>`).join('')}</select>`:esc(teamName(t.rep))}</td><td class="n">${s.n}</td><td class="n">${s.n30}</td><td class="n">${s.appts}</td><td>${s.last?tShort(s.last):'<span class="fine">Not yet</span>'}</td><td style="white-space:nowrap"><button class="g sm" data-tgo="${t.id}">Show</button>${cm?` <button class="g sm" data-tdel="${t.id}">✕</button>`:''}</td></tr>`}).join('')}</table>`:`<p class="fine">${cm?'Draw areas on the map (a neighborhood that got hail, for example), assign each to a rep, and see how many doors have been knocked inside it.':'No territories yet. Your manager can draw them.'}</p>`}`;
+}
+/* ---- Live rep locations (only while knocking) ---- */
+let RLOC={},RLCH=null,RLLAST=null;
+async function shareLoc(p){
+  if(!sb||!user)return;const now=Date.now();if(RLLAST&&now-RLLAST.t<45000&&distM(RLLAST,p)<40)return;RLLAST={...p,t:now};
+  try{await sb.from('rep_locations').upsert({email:myEmail(),name:me().name||'',lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6),acc:Math.round(p.acc||0),active:true,updated_at:new Date().toISOString()})}catch(e){}
+}
+async function endLoc(){RLLAST=null;if(!sb||!user)return;try{await sb.from('rep_locations').upsert({email:myEmail(),name:me().name||'',active:false,updated_at:new Date().toISOString()})}catch(e){}}
+async function loadLocs(){if(!sb)return;try{const r=await sb.from('rep_locations').select('*');if(!r.error&&r.data){RLOC={};r.data.forEach(x=>RLOC[x.email]=x)}}catch(e){}}
+function drawLocs(){
+  if(!MAP)return;const L=window.L;if(!ML.reps)ML.reps=L.layerGroup().addTo(MAP);ML.reps.clearLayers();
+  Object.values(RLOC).forEach(x=>{if(!x.active||x.email===myEmail()||x.lat==null||Date.now()-Date.parse(x.updated_at)>20*60e3)return;
+    const nm=(x.name||x.email).split(/[\s@]/)[0];L.marker([x.lat,x.lng],{icon:L.divIcon({className:'repdot',html:`<span>${esc(nm)}</span>`,iconSize:null})}).addTo(ML.reps)});
+}
+function locLive(){
+  if(RLCH||!sb||typeof sb.channel!=='function')return;
+  try{RLCH=sb.channel('reps-live').on('postgres_changes',{event:'*',schema:'public',table:'rep_locations'},p=>{const r=p.new;if(r&&r.email){RLOC[r.email]=r;if(view==='map'){drawLocs();kmInfo()}}}).subscribe()}catch(e){RLCH=null}
+}
+/* ---- Route planner ---- */
+function routeUrl(stops,origin){
+  if(!stops.length)return null;let rest=[...stops],cur=origin||rest[0].pt,ord=[];
+  if(!origin){ord.push(rest.shift());cur=ord[0].pt}
+  while(rest.length){let bi=0,bd=Infinity;rest.forEach((s,i)=>{const d=s.pt&&cur?distM(s.pt,cur):1e9;if(d<bd){bd=d;bi=i}});const s=rest.splice(bi,1)[0];ord.push(s);cur=s.pt||cur}
+  ord=ord.slice(0,10);const dest=ord[ord.length-1],way=ord.slice(0,-1);
+  return{url:`https://www.google.com/maps/dir/?api=1${origin?`&origin=${origin.lat},${origin.lng}`:''}&destination=${encodeURIComponent(dest.addr)}${way.length?'&waypoints='+way.map(s=>encodeURIComponent(s.addr)).join('%7C'):''}&travelmode=driving`,ord};
+}
+function todayStops(iso){
+  const S=[];allAppts().filter(a=>a.date===iso&&!a.done&&(!a.rep||String(a.rep).toLowerCase()===myEmail()||canMoney())).forEach(a=>S.push({addr:jobAddr(a.j),pt:a.j.geo&&a.j.geo.lat!=null?a.j.geo:null,label:`${t12(a.time)} ${a.type}: ${a.j.name1||''}`}));
+  return S;
+}
+async function openRoute(iso){
+  const S=todayStops(iso||todayISO());if(!S.length){setSync('No appointments to route today.',1);return}
+  const pos=await new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude}),()=>ok(null),{timeout:6000,maximumAge:120000})});
+  const r=routeUrl(S,pos);window.open(r.url,'_blank','noopener');setSync(`Route: ${r.ord.map(s=>s.label).join(' → ')}`);
+}
+/* ---- Storm history by address ---- */
+const STORMY={};
+async function stormHistory(j,years=3){
+  let g=j.geo&&j.geo.lat!=null?j.geo:null;
+  if(!g){try{g=await geocode(geoQ(j));if(g){j.geo={...g,q:geoQ(j)};save(j)}}catch(e){}}
+  if(!g)throw new Error('address');
+  const wf=branchOf(j)==='kc'?'EAX':'SGF',now=new Date(),out=[];
+  for(let y=0;y<years;y++){
+    const e=new Date(now.getTime()-y*365*864e5),s=new Date(e.getTime()-365*864e5),f=d=>`${d.getUTCFullYear()}${pad(d.getUTCMonth()+1)}${pad(d.getUTCDate())}0000`,k=wf+f(s);
+    if(!STORMY[k]){const r=await fetch(`https://mesonet.agron.iastate.edu/geojson/lsr.geojson?sts=${f(s)}&ets=${f(e)}&wfos=${wf}`);STORMY[k]=(await r.json()).features||[]}
+    STORMY[k].forEach(x=>{const p=x.properties||{};if(!['H','G','D'].includes(p.type))return;const d=distM({lat:+p.lat,lng:+p.lon},g);const mag=+p.magnitude||0;
+      if(p.type==='H'&&d<=8047)out.push({type:'Hail',size:mag?mag+'"':'',mag,d,at:p.valid,city:[p.city,p.st||p.state].filter(Boolean).join(', '),remark:p.remark||''});
+      else if(p.type!=='H'&&d<=8047&&(p.type==='D'||mag>=58))out.push({type:'Wind',size:mag?Math.round(mag)+' mph':'damage',mag,d,at:p.valid,city:[p.city,p.st||p.state].filter(Boolean).join(', '),remark:p.remark||''});});
+  }
+  const seen=new Set();return out.filter(x=>{const k=x.type+x.at+x.city+x.size;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>b.at.localeCompare(a.at));
+}
+function stormCard(j){
+  const H=j.storms;
+  return `<div class="xc"><h3>Storm history at this address</h3><p class="fine">Hail and damaging-wind reports within 5 miles from the National Weather Service, last ${j.stormYears||3} years. Useful for picking the date of loss and backing up the claim.</p>
+   ${H?(H.list.length?`<div class="scroll"><table class="l" style="font-size:13.5px"><thead><tr><th>Date</th><th>Type</th><th>Size</th><th>Distance</th><th>Where</th><th></th></tr></thead>${H.list.slice(0,40).map((x,i)=>`<tr><td>${new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td>${x.type}</td><td><b>${esc(x.size)}</b></td><td>${(x.d/1609).toFixed(1)} mi</td><td>${esc(x.city)}</td><td>${isIns(j)?`<button class="g sm" data-dol="${String(x.at).slice(0,10)}">Use as date of loss</button>`:''}</td></tr>`).join('')}</table></div>`:'<p>No hail or damaging wind reported within 5 miles in that window.</p>')+`<p class="fine">Checked ${tShort(H.at)}.</p>`:''}
+   <div class="row" style="margin-top:6px"><button class="g" id="stormGo">${H?'Check again':'Check storm history'}</button>${H&&H.list.length?'<button class="g" id="stormPdf">Save as a PDF report</button>':''}</div></div>`;
+}
+function stormDoc(j){
+  const H=j.storms||{list:[]};
+  return `<div class="paper">${hdr('STORM HISTORY REPORT',j,'')}<div class="two"><div><b>Property</b><br>${esc(j.name1||'')}<br>${esc(jobAddr(j))}</div><div><b>Search</b><br>Hail and damaging wind reports within 5 miles<br>${j.stormYears||3} years ending ${fmtD(todayISO())}</div></div>
+   <table><tr><th>Date</th><th>Type</th><th>Size</th><th class="n">Distance</th><th>Location</th><th>Remarks</th></tr>${H.list.map(x=>`<tr><td>${new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td>${x.type}</td><td>${esc(x.size)}</td><td class="n">${(x.d/1609).toFixed(1)} mi</td><td>${esc(x.city)}</td><td style="font-size:11px">${esc(String(x.remark).slice(0,140))}</td></tr>`).join('')}</table>
+   <p class="fine" style="margin-top:12px">Source: National Weather Service local storm reports (spotter, public and official observations), retrieved through the Iowa Environmental Mesonet. Reports are point observations; hail and wind often affect a wider area around each report. Distances are measured from the property to each report.</p></div>`;
+}
+/* ---- Pay and finance ---- */
+function finMonthly(amount){const s=db.settings,apr=n(s.finApr),m=n(s.finMonths);if(!m||!amount)return 0;const r=apr/100/12;return r?amount*r/(1-Math.pow(1+r,-m)):amount/m}
+
+/* ---------- handlers: round 1 ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const j=cur();
+  if(b.id==='bellBtn'){const p=$('#bellPanel');p.hidden=!p.hidden;if(!p.hidden){renderBell();NSEEN=Date.now();try{localStorage.setItem(KEY+'.nseen',NSEEN)}catch(x){}setTimeout(()=>{const bb=$('#bellBtn');if(bb)bb.innerHTML='🔔'},50)}return}
+  if(b.id==='bellClose'||b.closest('#bellPanel')){$('#bellPanel').hidden=true;if(b.id==='bellClose')return}
+  if(b.dataset.route){openRoute(b.dataset.route);return}
+  if(b.id==='aptAdd'&&j){const d=$('#aptDate').value;if(!d){$('#aptDate').focus();return}addAppt(j,{type:$('#aptType').value,date:d,time:$('#aptTime').value||'',rep:$('#aptRep').value||myEmail(),notes:($('#aptNotes').value||'').trim()});j.updated=Date.now();save(j);renderFlow();renderForm();setSync('Appointment booked');return}
+  const A=k=>j&&(j.appts||[]).find(x=>x.id===b.dataset[k]);
+  if(b.dataset.aptx&&j){const a=A('aptx');if(!a)return;log(j,'Appointment confirmation texted');save(j);location.href=smsLink(j.phone,apptText(j,a));return}
+  if(b.dataset.aptics&&j){const a=A('aptics');if(a)apptIcs(j,a);return}
+  if(b.dataset.aptdone&&j){const a=A('aptdone');if(!a)return;a.done=true;a.doneAt=new Date().toISOString();log(j,`${a.type} on ${fmtD(a.date)} done`);if(a.type==='Adjuster meeting'&&j.claimStatus==='meeting')j.claimStatus='inspected';save(j);renderFlow();return}
+  if(b.dataset.aptdel&&j){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Remove?';return}const a=A('aptdel');j.appts=(j.appts||[]).filter(x=>x!==a);log(j,`${a?.type||'Appointment'} removed`);save(j);renderFlow();return}
+  if(b.id==='tkAdd'&&j){const t=($('#tkT').value||'').trim();if(!t){$('#tkT').focus();return}(j.tasks=j.tasks||[]).push({id:nid(),t,to:$('#tkTo').value||'',due:$('#tkDue').value||'',done:false,by:myEmail(),at:new Date().toISOString()});log(j,`Task added${$('#tkTo').value?' for '+teamName($('#tkTo').value):''}: ${t}`);save(j);renderFlow();return}
+  if(b.id==='ntAdd'&&j){const t=($('#ntT').value||'').trim();if(!t){$('#ntT').focus();return}const m=mentionsIn(t);(j.notes=j.notes||[]).push({id:nid(),t,by:myEmail(),at:new Date().toISOString(),mentions:m});save(j);renderFlow();setSync(m.length?`Note added. ${m.map(teamName).join(', ')} will see it.`:'Note added');return}
+  if(b.id==='tdStart'){TDRAW={pts:[]};$('#knockTap').checked=false;$('#terrCard').innerHTML=terrCard();setSync('Tap the map around the area. Tap Finish when done.');$('#mapBox').scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(b.id==='tdCancel'){TDRAW=null;drawTerr();$('#terrCard').innerHTML=terrCard();return}
+  if(b.id==='tdFinish'&&TDRAW&&TDRAW.pts.length>=3){const nm=(prompt('Name this territory (for example "Nixa hail, Dec 10")')||'').trim()||'Territory '+((db.settings.territories||[]).length+1);
+    const T=db.settings.territories=[...(db.settings.territories||[])];T.push({id:nid(),name:nm,rep:'',color:TCOLORS[T.length%TCOLORS.length],pts:TDRAW.pts,at:new Date().toISOString()});TDRAW=null;saveSettings();drawTerr();$('#terrCard').innerHTML=terrCard();setSync('Territory saved. Assign a rep in the list.');return}
+  if(b.dataset.tgo){const t=(db.settings.territories||[]).find(x=>x.id===b.dataset.tgo);if(t&&MAP){MAP.fitBounds(t.pts);$('#mapBox').scrollIntoView({behavior:'smooth',block:'center'})}return}
+  if(b.dataset.tdel){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Delete?';return}db.settings.territories=(db.settings.territories||[]).filter(x=>x.id!==b.dataset.tdel);saveSettings();drawTerr();$('#terrCard').innerHTML=terrCard();return}
+  if(b.id==='stormGo'&&j){b.disabled=true;b.textContent='Checking 3 years of reports…';try{const L=await stormHistory(j,3);j.storms={at:new Date().toISOString(),list:L};j.stormYears=3;log(j,`Storm history checked: ${L.filter(x=>x.type==='Hail').length} hail and ${L.filter(x=>x.type==='Wind').length} wind reports within 5 miles`);save(j)}catch(x){setSync(x.message==='address'?"I couldn't place this address on the map. Check the street and city.":"Storm reports aren't available right now. Try again in a few minutes.",1)}renderFlow();return}
+  if(b.id==='stormPdf'&&j){b.disabled=true;b.textContent='Making the PDF…';try{const lib=await loadH2P();const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.93},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'in',format:'letter',orientation:'portrait'}}).from(`<div id="pdfStage">${stormDoc(j)}</div>`,'string').outputPdf('blob');
+    const path=`${j.id}/storm-history-${Date.now()}.pdf`,u=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});if(u.error)throw u.error;(j.files=j.files||[]).push({kind:'insurance',name:`${jobNo(j)} Storm history report.pdf`,path,by:myEmail(),at:new Date().toISOString()});log(j,'Storm history report saved to Files');save(j);setSync('Storm history report saved to Files')}catch(x){setSync("Couldn't make the PDF. Try again.",1)}renderFlow();return}
+  if(b.dataset.dol&&j){j.dol=b.dataset.dol;log(j,'Date of loss set to '+fmtD(j.dol)+' from storm history');save(j);renderForm();setSync('Date of loss set to '+fmtD(j.dol));return}
+  if(b.id==='payText'&&j){const bal=Math.max(0,n(j.invoice?.total)-paidTotal(j));log(j,'Payment link texted');save(j);location.href=smsLink(j.phone,`Hi ${first(j)}, thank you for choosing Empower Roofing & Restoration! Your balance for the roof at ${j.addr} is ${money(bal)}. You can pay securely here: ${String(db.settings.payLink).trim()}`);return}
+});
+document.addEventListener('change',e=>{
+  const el=e.target,j=cur();
+  if(el.dataset.tkdone&&j){const x=(j.tasks||[]).find(t=>t.id===el.dataset.tkdone);if(!x)return;x.done=el.checked;x.doneBy=el.checked?myEmail():'';x.doneAt=el.checked?new Date().toISOString():'';if(el.checked)log(j,'Task done: '+x.t);save(j);renderFlow();return}
+  if(el.dataset.trep){const t=(db.settings.territories||[]).find(x=>x.id===el.dataset.trep);if(t){t.rep=el.value;saveSettings();drawTerr()}return}
+});
+setInterval(()=>{if(user&&document.visibilityState==='visible')renderBell()},30000);
 
 /* ---------- views ---------- */
 let view='loading';
@@ -3465,6 +3673,25 @@ do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'knocks') then
     alter publication supabase_realtime add table public.knocks;
   end if;
+end $$;
+
+-- Live rep locations on the team map (only while a rep is in knock mode)
+create table if not exists public.rep_locations(
+  email text primary key,
+  name text,
+  lat double precision,
+  lng double precision,
+  acc integer,
+  active boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.rep_locations enable row level security;
+drop policy if exists "team rep locations" on public.rep_locations;
+create policy "team rep locations" on public.rep_locations for all to authenticated using (true) with check (true);
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'rep_locations') then
+    alter publication supabase_realtime add table public.rep_locations;
+  end if;
 end $$;`;
 
 async function boot(){
@@ -3487,7 +3714,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
 /* test hook (only with ?test in the address) */
-if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,branchOf,fixImportedAddr,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
+if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,allAppts,apptTodos,taskTodos,notifs,mentionsIn,stormHistory,routeUrl,inPoly,terrStats,branchOf,fixImportedAddr,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
 
 /* Phone app: installable + opens offline (only when served from the team link, not a local file) */
