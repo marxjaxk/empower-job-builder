@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storm Log &amp; Free Roof Inspection · Empower Roofing &amp; Restoration</title>
+<meta name="description" content="Live hail and wind reports for Springfield and Kansas City, Missouri from the National Weather Service. Check storms near your address and request a free roof inspection from Empower Roofing & Restoration.">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f3f0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111}
+  .bar{background:#111;color:#fff;padding:14px 18px;border-bottom:4px solid #F26A21;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .bar b{font-size:18px}.bar b i{font-style:normal;color:#F26A21}
+  .bar a{color:#111;background:#F26A21;font-weight:700;text-decoration:none;padding:9px 14px;border-radius:8px;font-size:14px}
+  .embed .bar{display:none}
+  main{max-width:880px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:30px;line-height:1.15;margin:6px 0 6px}
+  h2{font-size:22px;margin:0 0 6px}
+  p.sub{color:#555;margin:0 0 16px;line-height:1.45}
+  .card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:18px;margin:0 0 18px}
+  .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1f7a3a;background:#e3f4e8;border-radius:999px;padding:3px 10px;vertical-align:middle;margin-left:6px}
+  .live:before{content:"";width:8px;height:8px;border-radius:50%;background:#1f9d4c;box-shadow:0 0 0 0 rgba(31,157,76,.6);animation:p 1.8s infinite}
+  @keyframes p{70%{box-shadow:0 0 0 8px rgba(31,157,76,0)}100%{box-shadow:0 0 0 0 rgba(31,157,76,0)}}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0 14px}
+  .stat{background:#faf7f2;border:1px solid #eee;border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:24px}.stat span{font-size:13px;color:#555}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .filters select,.chip{font:inherit;font-size:14px;padding:7px 12px;border:1px solid #ccc;border-radius:999px;background:#fff;cursor:pointer}
+  .chip.on{background:#111;color:#fff;border-color:#111}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#666;border-bottom:2px solid #eee;padding:8px 6px}
+  td{border-bottom:1px solid #eee;padding:9px 6px;vertical-align:top}
+  td.ev{white-space:nowrap;font-weight:600}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px}
+  .t-hail{background:#e8f0fe;color:#1a56b8}.t-wind{background:#fff3e0;color:#b35400}.t-torn{background:#fde7e7;color:#b3261e}
+  .src{color:#777;font-size:13px}
+  .more{margin-top:10px;font:inherit;font-weight:700;background:#fff;border:1px solid #ccc;border-radius:8px;padding:9px 14px;cursor:pointer}
+  .cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#111;color:#fff;border-radius:12px;padding:16px 18px;margin:0 0 18px}
+  .cta b{font-size:18px}.cta a{background:#F26A21;color:#111;font-weight:700;text-decoration:none;padding:11px 16px;border-radius:8px}
+  .row{display:flex;gap:8px}.row input{flex:1}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}label:first-child{margin-top:0}
+  input,select,textarea{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid #bbb;border-radius:8px;background:#fff}
+  .two{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  button.main{width:100%;font:inherit;font-weight:700;font-size:18px;background:#F26A21;color:#111;border:0;border-radius:10px;padding:14px;margin-top:16px;cursor:pointer}
+  button.go{font:inherit;font-weight:700;background:#111;color:#fff;border:0;border-radius:8px;padding:0 16px;cursor:pointer}
+  button:disabled{opacity:.5}
+  .err{color:#c62828;font-weight:600;min-height:1em;margin:8px 0 0}
+  .ok{background:#e3f4e8;color:#1f7a3a;border-radius:12px;padding:20px;font-size:17px;line-height:1.5}
+  .res{margin-top:12px;line-height:1.5}
+  .res .big{font-size:20px;font-weight:700}
+  .fine{font-size:12px;color:#666;margin-top:10px;line-height:1.4}
+  .muted{color:#777}
+  @media(max-width:620px){
+    table thead{display:none}table,tbody,tr,td{display:block;width:100%}
+    tr{border-bottom:1px solid #eee;padding:8px 0}td{border:0;padding:2px 0}
+    td.src{font-size:12px}
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="bar"><b>EMPOWER <i>ROOFING</i></b><a href="tel:4176939046">Call 417-693-9046</a></div>
+<main>
+  <h1>Storm log <span class="live">Live</span></h1>
+  <p class="sub">Hail and wind reports for the areas we serve, straight from the National Weather Service offices in Springfield and Kansas City. Updated automatically as new reports come in.</p>
+
+  <section class="card" aria-labelledby="logh">
+    <h2 id="logh">Recent storms near you</h2>
+    <div class="stats" id="stats"><div class="stat"><b>…</b><span>Loading storm reports</span></div></div>
+    <div class="filters">
+      <select id="area" aria-label="Area">
+        <option value="ours">All our service areas</option>
+        <option value="sgf">Springfield &amp; Southwest MO</option>
+        <option value="kc">Kansas City &amp; Platte City</option>
+      </select>
+      <select id="county" aria-label="County"><option value="">Every county</option></select>
+      <button class="chip on" data-k="all">All</button><button class="chip" data-k="hail">Hail</button><button class="chip" data-k="wind">Wind</button><button class="chip" data-k="torn">Tornado</button>
+    </div>
+    <table>
+      <thead><tr><th>Date</th><th>Event</th><th>Area hit</th><th>Size or speed</th><th>Source</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5" class="muted">Loading the latest reports…</td></tr></tbody>
+    </table>
+    <button class="more" id="more" hidden>Show more storms</button>
+  </section>
+
+  <div class="cta"><b>Was your neighborhood on this list?</b><a href="#inspect">Get my free inspection</a></div>
+
+  <section class="card" aria-labelledby="chkh">
+    <h2 id="chkh">Check storms at my address</h2>
+    <p class="sub" style="margin-bottom:10px">See hail and wind reported within 5 miles of your home over the last two years.</p>
+    <form id="chk" class="row"><input id="caddr" placeholder="123 Main St, Springfield, MO" autocomplete="street-address" aria-label="Your address" maxlength="200"><button class="go" id="cgo">Check</button></form>
+    <div class="res" id="cres" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="inspect" aria-labelledby="insh">
+    <h2 id="insh">Get a free roof inspection</h2>
+    <p class="sub">Tell us a little about your home and we'll call or text to set a time. We'll look for hail and wind damage, take photos, and give you an honest answer.</p>
+    <form id="f" novalidate>
+      <label for="name">Your name</label><input id="name" autocomplete="name" required maxlength="120">
+      <label for="phone">Phone</label><input id="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40">
+      <label for="email">Email (optional)</label><input id="email" type="email" autocomplete="email" maxlength="160">
+      <label for="addr">Street address</label><input id="addr" autocomplete="street-address" maxlength="200">
+      <div class="two"><div><label for="city">City</label><input id="city" autocomplete="address-level2" maxlength="80"></div><div><label for="zip">ZIP</label><input id="zip" inputmode="numeric" autocomplete="postal-code" maxlength="12"></div></div>
+      <label for="need">What do you need?</label>
+      <select id="need"><option>Hail or storm damage</option><option>Free roof inspection</option><option>Roof replacement</option><option>Leak or repair</option><option>Gutters</option><option>Something else</option></select>
+      <label for="msg">Anything else we should know? (optional)</label><textarea id="msg" rows="3" maxlength="2000"></textarea>
+      <div class="hp" aria-hidden="true"><label for="company">Company</label><input id="company" tabindex="-1" autocomplete="off"></div>
+      <p class="err" id="err" role="alert"></p>
+      <button type="submit" class="main" id="go">Get my free inspection</button>
+      <p class="fine">We'll only use your info to contact you about your roof. No spam.</p>
+    </form>
+  </section>
+
+  <p class="fine">Storm reports are preliminary Local Storm Reports from the National Weather Service (Springfield and Kansas City/Pleasant Hill offices), via the Iowa Environmental Mesonet. A report near you doesn't mean your roof was damaged, and no report doesn't mean it wasn't. That's what the free inspection is for.</p>
+</main>
+<script>
+(()=>{
+  const Q=new URLSearchParams(location.search);
+  if(Q.get('embed'))document.body.classList.add('embed');
+  const src=(Q.get('src')||'Website storm log').slice(0,40);
+  const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* Counties we serve */
+  const SGF=['Greene','Christian','Lawrence','Jasper','Newton','Barry','Stone','Taney','Webster','Polk','Dade','Dallas','Laclede','Wright','Douglas'];
+  const KC=['Platte','Clay','Jackson','Cass','Buchanan','Clinton','Ray','Johnson'];
+  const OFF={SGF:'NWS Springfield',EAX:'NWS Kansas City'};
+
+  const pad=n=>String(n).padStart(2,'0'),stamp=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+pad(d.getUTCHours())+pad(d.getUTCMinutes());
+  const kindOf=p=>{const t=p.typetext||'';if(t==='HAIL')return'hail';if(t==='TORNADO'||t==='FUNNEL CLOUD')return t==='TORNADO'?'torn':'';if(/WND/.test(t))return'wind';return''};
+  const keep=p=>{const k=kindOf(p);if(!k)return false;if(k==='wind'&&/GST/.test(p.typetext)&&+p.magnitude&&+p.magnitude<50)return false;return p.state==='MO'||p.st==='MO'};
+  const size=p=>{const k=kindOf(p),m=+p.magnitude;
+    if(k==='hail')return m?(m.toFixed(2).replace(/0$/,'')+'" hail'+(m>=1.75?' (golf ball+)':m>=1?' (quarter+)':'')):'Hail';
+    if(k==='wind')return m?(Math.round(m)+' mph gust'):'Wind damage';
+    if(k==='torn')return 'Tornado';return''};
+  const evName=p=>({hail:'Hail',wind:/GST/.test(p.typetext)?'High wind':'Wind damage',torn:'Tornado'}[kindOf(p)]);
+  const area=p=>{const c=String(p.city||'').replace(/^\d+(\.\d+)?\s+[NSEW]{1,3}\s+/,'near ').trim();return (c?(/^near /.test(c)?c:c)+', ':'')+(p.county||'')+' Co.'};
+  const fmt=v=>new Date(v).toLocaleDateString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric'});
+  const ymd=v=>new Date(v).toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+
+  async function lsr(months){
+    const now=new Date(),chunks=[],step=6;
+    for(let i=0;i<months;i+=step){const e=new Date(now);e.setUTCMonth(e.getUTCMonth()-i);const s=new Date(now);s.setUTCMonth(s.getUTCMonth()-Math.min(i+step,months));chunks.push([s,e])}
+    const res=await Promise.all(chunks.map(([s,e])=>fetch(`https://mesonet.agron.iastate.edu/geojson/lsr.geojson?sts=${stamp(s)}&ets=${stamp(e)}&wfos=SGF,EAX`).then(r=>r.ok?r.json():{features:[]}).catch(()=>({features:[]}))));
+    const seen=new Set(),out=[];
+    res.forEach(r=>(r.features||[]).forEach(f=>{const p=f.properties;const key=p.valid+p.lat+p.lon+p.typetext;if(seen.has(key)||!keep(p))return;seen.add(key);out.push(p)}));
+    return out.sort((a,b)=>b.valid<a.valid?-1:1);
+  }
+
+  /* ---------- Storm log (last 12 months) ---------- */
+  let ALL=[],shown=15,kind='all';
+  const inArea=p=>{const a=$('area').value,c=$('county').value;if(c)return p.county===c;if(a==='sgf')return SGF.includes(p.county);if(a==='kc')return KC.includes(p.county);return SGF.includes(p.county)||KC.includes(p.county)};
+  function render(){
+    const L=ALL.filter(p=>inArea(p)&&(kind==='all'||kindOf(p)===kind));
+    const days=new Set(L.map(p=>ymd(p.valid))).size,hail=L.filter(p=>kindOf(p)==='hail'),big=hail.reduce((m,p)=>Math.max(m,+p.magnitude||0),0),gust=L.filter(p=>kindOf(p)==='wind').reduce((m,p)=>Math.max(m,+p.magnitude||0),0);
+    const last=L[0];
+    $('stats').innerHTML=`<div class="stat"><b>${days}</b><span>storm days in the last 12 months</span></div><div class="stat"><b>${hail.length}</b><span>hail reports</span></div><div class="stat"><b>${big?big.toFixed(2).replace(/0$/,'')+'"':'–'}</b><span>largest hail reported</span></div><div class="stat"><b>${gust?Math.round(gust)+' mph':'–'}</b><span>strongest gust</span></div>`+(last?`<div class="stat"><b>${fmt(last.valid)}</b><span>most recent report</span></div>`:'');
+    $('rows').innerHTML=L.length?L.slice(0,shown).map(p=>{const k=kindOf(p);return`<tr><td>${fmt(p.valid)}</td><td class="ev"><span class="tag t-${k}">${evName(p)}</span></td><td>${esc(area(p))}</td><td>${esc(size(p))}</td><td class="src">${OFF[p.wfo]||'NWS'}</td></tr>`}).join(''):'<tr><td colspan="5" class="muted">No reports for this filter in the last 12 months.</td></tr>';
+    $('more').hidden=L.length<=shown;post();
+  }
+  $('area').onchange=()=>{shown=15;$('county').value='';render()};
+  $('county').onchange=()=>{shown=15;render()};
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));kind=b.dataset.k;shown=15;render()});
+  $('more').onclick=()=>{shown+=20;render()};
+  lsr(12).then(L=>{ALL=L;const cs=[...new Set(L.filter(p=>SGF.includes(p.county)||KC.includes(p.county)).map(p=>p.county))].sort();$('county').innerHTML='<option value="">Every county</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');render()})
+    .catch(()=>{$('rows').innerHTML='<tr><td colspan="5" class="muted">Storm reports are not loading right now. Please try again in a minute.</td></tr>';$('stats').innerHTML=''});
+
+  /* ---------- Address check (last 24 months, 5 miles) ---------- */
+  let L24=null;const mi=(a,b,c,d)=>{const R=3958.8,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+  $('chk').addEventListener('submit',async e=>{
+    e.preventDefault();const q=$('caddr').value.trim();if(q.length<5){$('cres').textContent='Type your street address and city.';return}
+    $('cgo').disabled=true;$('cres').textContent='Looking up storms near you…';
+    try{
+      const g=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&addressdetails=1&q='+encodeURIComponent(/\bMO\b|missouri|KS\b|kansas/i.test(q)?q:q+', Missouri')).then(r=>r.json());
+      if(!g[0])throw new Error('nf');
+      const lat=+g[0].lat,lon=+g[0].lon,ad=g[0].address||{};
+      if(!L24)L24=await lsr(24);
+      const near=L24.filter(p=>mi(lat,lon,+p.lat,+p.lon)<=5).map(p=>({...p,d:mi(lat,lon,+p.lat,+p.lon)}));
+      const hail=near.filter(p=>kindOf(p)==='hail'),big=hail.reduce((m,p)=>Math.max(m,+p.magnitude||0),0),days=[...new Set(near.map(p=>ymd(p.valid)))];
+      const top=near.slice(0,8).map(p=>`<li>${fmt(p.valid)}: ${esc(evName(p))}${size(p)&&size(p)!==evName(p)?', '+esc(size(p)):''}, ${p.d.toFixed(1)} mi away (${esc(area(p))})</li>`).join('');
+      $('cres').innerHTML=near.length?`<div class="big">${days.length} storm day${days.length>1?'s':''} within 5 miles in the last 2 years</div>${big?`<div>Largest hail reported nearby: <b>${big.toFixed(2).replace(/0$/,'')}"</b></div>`:''}<ul>${top}</ul><a href="#inspect" class="more" style="display:inline-block;text-decoration:none;color:#111">Get a free inspection for this address</a>`
+        :`<div class="big">No hail or wind reports within 5 miles in the last 2 years.</div><div class="muted">Storms aren't always reported, and older damage still shows up. A free inspection is the only way to know for sure.</div><a href="#inspect" class="more" style="display:inline-block;text-decoration:none;color:#111">Get a free inspection</a>`;
+      $('addr').value=[ad.house_number,ad.road].filter(Boolean).join(' ')||q.split(',')[0];
+      $('city').value=ad.city||ad.town||ad.village||ad.hamlet||'';$('zip').value=ad.postcode||'';
+      $('msg').value=near.length?`Storm check: ${days.length} storm day(s) within 5 mi in 2 yrs${big?', largest hail '+big+'"':''}${days[0]?', most recent '+days[0]:''}.`:'';
+    }catch(x){$('cres').textContent=x.message==='nf'?'We could not find that address. Try adding the city and ZIP.':'The storm lookup is not working right now. You can still request a free inspection below.'}
+    $('cgo').disabled=false;post();
+  });
+
+  /* ---------- Free inspection form ---------- */
+  const f=$('f'),err=$('err'),go=$('go'),v=id=>$(id).value.trim();
+  f.addEventListener('submit',async e=>{
+    e.preventDefault();err.textContent='';
+    if(v('name').length<2){err.textContent='Please enter your name.';$('name').focus();return}
+    if(v('phone').replace(/\D/g,'').length<10&&!v('email').includes('@')){err.textContent='Please enter a phone number (or an email) so we can reach you.';$('phone').focus();return}
+    go.disabled=true;go.textContent='Sending…';
+    try{
+      const sb=supabase.createClient('https://qqkimnlhpqdgbxyqsruh.supabase.co','sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi',{auth:{persistSession:false,autoRefreshToken:false}});
+      const {error}=await sb.rpc('submit_lead',{p_name:v('name'),p_phone:v('phone'),p_email:v('email'),p_addr:v('addr'),p_city:v('city'),p_zip:v('zip'),p_need:v('need'),p_message:v('msg'),p_source:src,p_hp:v('company')});
+      if(error)throw error;
+      const first=esc(v('name').split(/\s+/)[0]);
+      f.outerHTML='<div class="ok"><b>Thank you, '+first+'!</b><br>We got your request and will call or text you soon, usually the same day. Need us sooner? Call <a href="tel:4176939046">417-693-9046</a>.</div>';post();
+    }catch(x){go.disabled=false;go.textContent='Get my free inspection';err.textContent=/busy/i.test(x.message||'')?'We are getting a lot of requests right now. Please call us at 417-693-9046.':'That did not go through. Please try again, or call us at 417-693-9046.'}
+  });
+
+  /* Tell a parent page (when embedded) how tall we are */
+  function post(){try{parent!==window&&parent.postMessage({empowerStormHeight:document.documentElement.scrollHeight},'*')}catch(e){}}
+  addEventListener('load',post);addEventListener('resize',post);
+})();
+</script>
+</body>
+</html>

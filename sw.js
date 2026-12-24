@@ -9,7 +9,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);
   if(u.origin===location.origin){
-    if(/\/(view|lead)\.html$/.test(u.pathname))return; /* customer pages always go to the network and are never stored as the app */
+    if(/\/(view|lead|storms)\.html$/.test(u.pathname))return; /* customer pages always go to the network and are never stored as the app */
     if(r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html')){
       e.respondWith(fetch(r).then(res=>{const cp=res.clone();if(res.ok)caches.open(CACHE).then(c=>c.put('./index.html',cp));return res}).catch(()=>caches.match('./index.html')));
       return;
