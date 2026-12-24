@@ -134,7 +134,7 @@ legend button.lg{background:none;color:var(--ink);padding:2px 4px;min-height:0;f
 <section id="v-jobs" hidden>
   <div class="ptop"><h1>Pipeline</h1>
    <div class="ptools">
-    <button class="o" id="newJob">+ New lead</button>
+    <button class="o" id="newJob">+ New lead</button><button class="g" id="knockGo">Knock doors</button>
     <input id="jobSearch" type="search" placeholder="Search name or address" aria-label="Search jobs">
     <div class="mwrap"><button class="g" id="moreBtn" aria-expanded="false" aria-haspopup="true">More ▾</button>
      <div class="pmenu" id="pipeMenu" hidden>
@@ -305,6 +305,19 @@ mark.fix{background:#fff3a3;padding:0 2px}
   <div id="cal"></div><div class="card" id="calUn" style="margin-top:16px"></div>
 </section>
 
+<style>
+.kmui{display:none}
+#v-map.km #mapBox{position:fixed!important;top:0;left:0;right:0;bottom:0;width:100%!important;height:100%!important;min-height:0;border-radius:0;border:0;z-index:900}
+#v-map.km .kmui{display:flex}
+#kmTop{position:fixed;top:0;left:0;right:0;z-index:1100;gap:8px;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:rgba(18,18,18,.88);color:#fff}
+#kmTop .fine{color:#ddd;font-size:12.5px;text-align:center;flex:1;line-height:1.3}
+#kmBar{position:fixed;left:0;right:0;bottom:0;z-index:1100;gap:6px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);background:rgba(18,18,18,.9)}
+#kmBar button{flex:1;min-height:58px;padding:6px 4px;font-size:14px;line-height:1.15;color:#fff;border-radius:10px}
+#v-map.km #knockPanel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:1100;max-height:52vh;overflow:auto;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#v-map.km .leaflet-top{top:56px}
+.leaflet-control-layers input{width:auto!important;min-height:0!important;height:auto!important;margin:0 6px 0 0}.leaflet-control-layers label{display:flex;align-items:center;font-size:13px;margin:2px 0}
+body.kmon{overflow:hidden}body.kmon header{visibility:hidden}
+</style>
 <section id="v-map" hidden>
   <h1>Map</h1><p class="sub">Your jobs, hail reports and door-knocking pins in one place.</p>
   <style>#mapBox{height:62vh;min-height:380px;border-radius:12px;border:1px solid var(--line);z-index:0}
@@ -319,10 +332,12 @@ mark.fix{background:#fff3a3;padding:0 2px}
     <label><input type="checkbox" id="mlKnock" checked> Door knocks</label></span>
     <span style="flex:1"></span><button class="g sm" id="goSgf">Springfield</button><button class="g sm" id="goKc">Kansas City</button><button class="g sm" id="goMe">Where I am</button>
   </div>
-  <div class="row nocrew" style="margin-bottom:10px;gap:10px"><button class="o" id="knockHere">Knock: pin the house I'm at</button><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="knockTap"> Tap the map to drop pins</label></div>
+  <div class="row nocrew" style="margin-bottom:10px;gap:10px"><button class="o" id="kmStart">Start knocking</button><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="knockTap"> Tap the map to drop pins</label></div>
   <p id="mapMsg" class="fine" style="color:var(--red)"></p>
   <div class="card" id="knockPanel" hidden></div>
   <div id="mapBox"></div>
+  <div class="kmui" id="kmTop"><button class="g sm" id="kmDone">Done</button><div id="kmInfo" class="fine"></div><button class="g sm" id="kmCenter" aria-label="Center on me">◎ Me</button></div>
+  <div class="kmui" id="kmBar"><button data-kq="nh" style="background:#8d8d8d">Not home</button><button data-kq="ni" style="background:#c62828">No</button><button data-kq="cb" style="background:#e0a100;color:#111">Come back</button><button data-kq="int" style="background:#1e6fd9">Interested</button><button data-kq="appt" style="background:#1f7a3a">Appt set</button></div>
   <div class="mapcols nocrew"><div class="card" id="hailList"></div><div class="card" id="knockStats"></div></div>
   <div class="card nocrew" id="hailNear"></div>
   <p class="fine nocrew">Job colors: <b style="color:#121212">●</b> lead to contract sent · <b style="color:#F26A21">●</b> sold and in production · <b style="color:#1f7a3a">●</b> complete and paid. Map data from OpenStreetMap; hail reports from the National Weather Service through Iowa State's Mesonet.</p>
@@ -848,7 +863,7 @@ function payRows(j,c){
 /* ---------- jobs list ---------- */
 function renderJobs(){
   const crw=role()==='crew';
-  ['newJob','pasteBtn','impBtn','backup','restoreBtn','jobSearch'].forEach(id=>{const e=$('#'+id);if(e&&crw)e.hidden=true});
+  ['newJob','knockGo','pasteBtn','impBtn','backup','restoreBtn','jobSearch'].forEach(id=>{const e=$('#'+id);if(e&&crw)e.hidden=true});
 
   $('#crewHome').hidden=!crw;$('#board').hidden=crw;$('#branchBar').hidden=crw;$('#viewBar').hidden=crw;$('#plist').hidden=true;document.querySelector('#v-jobs .ptools').hidden=crw;document.querySelector('#v-jobs .ptop h1').hidden=crw;
   if(crw){$('#crewHome').innerHTML=crewHome();$('#todoCard').hidden=true;$('#briefCard').hidden=true;return}
@@ -2475,7 +2490,7 @@ function loadLeaflet(){return Lp||(Lp=new Promise((ok,no)=>{
   const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=()=>ok(window.L);s.onerror=()=>{Lp=null;no(new Error('map'))};document.head.appendChild(s)}))}
 const geoQ=j=>[j.addr,j.cityLine,j.zip].filter(Boolean).join(', ');
 async function geocode(q){const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q='+encodeURIComponent(q));const a=await r.json();return a&&a[0]?{lat:+(+a[0].lat).toFixed(6),lng:+(+a[0].lon).toFixed(6)}:null}
-async function revGeo(lat,lng){try{const r=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=${lat}&lon=${lng}`)).json(),a=r.address||{};
+async function revGeo(lat,lng){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=${lat}&lon=${lng}`,{signal:ac.signal})).json(),a=r.address||{};clearTimeout(tm);
   return{addr:[a.house_number,a.road].filter(Boolean).join(' '),city:[a.city||a.town||a.village||a.hamlet||a.county,a.state==='Missouri'?'MO':a.state==='Kansas'?'KS':a.state].filter(Boolean).join(', '),zip:a.postcode||''}}catch(e){return{addr:'',city:'',zip:''}}}
 let geoBusy=false;
 async function geoJobs(){
@@ -2519,7 +2534,7 @@ async function loadKnocks(){
 }
 function drawKnocks(){
   if(!MAP)return;const L=window.L;ML.knock.clearLayers();if(!$('#mlKnock')||!$('#mlKnock').checked)return;
-  KNOCKS.forEach(k=>{const c=kst(k.status)[2];L.circleMarker([k.lat,k.lng],{radius:k.id===knockSel?10:7,color:k.id===knockSel?'#111':'#fff',weight:2,fillColor:c,fillOpacity:1}).addTo(ML.knock).on('click',()=>{knockSel=k.id;renderKnockPanel();drawKnocks()})});
+  KNOCKS.forEach(k=>{const c=kst(k.status)[2];L.circleMarker([k.lat,k.lng],{radius:k.id===knockSel?10:7,color:k.id===knockSel?'#111':'#fff',weight:2,fillColor:c,fillOpacity:1}).addTo(ML.knock).bindTooltip(`${esc(kst(k.status)[1])} · ${esc(repShort(k.rep))}`,{direction:'top'}).on('click',ev=>{window.L.DomEvent.stopPropagation(ev);knockSel=k.id;renderKnockPanel();drawKnocks()})});
 }
 function knockStats(){
   const today=todayISO(),me2=String(user?.email||'').toLowerCase(),by={};
@@ -2538,17 +2553,20 @@ function renderKnockPanel(){
    <div class="row" style="gap:6px">${KST.filter(s=>s[0]!=='lead').map(s=>`<button class="${k.status===s[0]?'o':'g'} sm" data-kst="${s[0]}" style="${k.status===s[0]?`background:${s[2]};color:#fff`:''}">${s[1]}</button>`).join('')}</div>
    <div class="grid" style="margin-top:10px"><label class="fl"><span>Name</span><input id="knName" value="${esc(k.name||'')}"></label><label class="fl"><span>Phone</span><input id="knPhone" type="tel" value="${esc(k.phone||'')}"></label><label class="fl"><span>Address</span><input id="knAddr" value="${esc(k.addr||'')}"></label></div>
    <label class="fl" style="margin-top:8px"><span>Notes</span><textarea id="knNote" rows="2">${esc(k.note||'')}</textarea></label>
-   <div class="row" style="margin-top:8px;gap:6px"><button class="g" id="knSave">Save</button>${k.job_id?`<button class="o" data-open="${k.job_id}">Open the lead</button>`:`<button class="o" id="knLead">Make it a lead</button>`}<span style="flex:1"></span><button class="g sm" id="knDel">Delete pin</button></div>`;
+   <div class="row" style="margin-top:8px;gap:6px">${LASTNEW&&LASTNEW.id===k.id&&Date.now()-LASTNEW.at<180000?'<button class="g" id="knUndo">Undo pin</button>':''}<button class="g" id="knSave">Save</button>${k.job_id?`<button class="o" data-open="${k.job_id}">Open the lead</button>`:`<button class="o" id="knLead">Make it a lead</button>`}<span style="flex:1"></span><button class="g sm" id="knDel">Delete pin</button></div>`;
 }
 async function saveKnock(k,patch){
   Object.assign(k,patch,{updated_at:new Date().toISOString()});drawKnocks();renderKnockPanel();$('#knockStats')&&($('#knockStats').innerHTML=knockStats());
   try{const r=await sb.from('knocks').upsert({id:k.id,lat:k.lat,lng:k.lng,addr:k.addr,city:k.city,zip:k.zip,status:k.status,name:k.name,phone:k.phone,note:k.note,rep:k.rep,job_id:k.job_id,created_at:k.created_at,updated_at:k.updated_at});if(r.error)throw r.error;setSync('Pin saved')}
   catch(e){setSync(/relation|does not exist|schema cache|column/i.test(e.message||'')?'Door-knocking pins need the one-time database update.':'Pin not saved. Check your signal.',1)}
 }
-async function addKnock(lat,lng){
-  const k={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),lat:+lat.toFixed(6),lng:+lng.toFixed(6),status:'nh',rep:user?.email||'',created_at:new Date().toISOString(),addr:'Looking up the address…',city:'',zip:''};
-  KNOCKS.unshift(k);knockSel=k.id;drawKnocks();renderKnockPanel();
-  const a=await revGeo(lat,lng);await saveKnock(k,{addr:a.addr||'Address not found',city:a.city,zip:a.zip});
+async function addKnock(lat,lng,status='nh'){
+  const near=KNOCKS.filter(x=>x.lat!=null&&distM(x,{lat,lng})<18).sort((a,b)=>distM(a,{lat,lng})-distM(b,{lat,lng}))[0];
+  if(near){knockSel=near.id;await saveKnock(near,{status,rep:user?.email||near.rep});setSync(`Updated ${near.addr||'that door'}: ${kst(status)[1]}`);return near}
+  const k={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),lat:+lat.toFixed(6),lng:+lng.toFixed(6),status,rep:user?.email||'',created_at:new Date().toISOString(),addr:'Looking up the address…',city:'',zip:''};
+  KNOCKS.unshift(k);knockSel=k.id;LASTNEW={id:k.id,at:Date.now()};drawKnocks();renderKnockPanel();
+  saveKnock(k,{});
+  revGeo(lat,lng).then(a=>{if(!KNOCKS.includes(k))return;const f={addr:document.activeElement?.id==='knAddr'&&knockSel===k.id?k.addr:(a.addr||'Address not found'),city:a.city,zip:a.zip};saveKnock(k,f)});return k;
 }
 function knockToLead(k){
   const j=newJob({name1:k.name||'',phone:k.phone||'',addr:k.addr&&!/not found|Looking/.test(k.addr)?k.addr:'',cityLine:k.city||db.settings.cityState,zip:k.zip||'',leadSrc:HAILNEAR(k)?'Storm canvass':'Door knocking',rep:role()==='rep'||role()==='owner'?user?.email||'':''});
@@ -2565,14 +2583,15 @@ async function renderMap(){
     const s=db.settings;MAP=L.map('mapBox',{zoomControl:true}).setView([n(s.wxLat)||37.209,n(s.wxLon)||-93.292],10);
     const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(MAP);
     const sat=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:19,attribution:'Imagery: USGS'});
-    L.control.layers({'Street map':osm,'Satellite':sat},null,{position:'topright',collapsed:false}).addTo(MAP);
+    L.control.layers({'Street map':osm,'Satellite':sat},null,{position:'topright',collapsed:innerWidth<700}).addTo(MAP);
     ML={hail:L.layerGroup().addTo(MAP),jobs:L.layerGroup().addTo(MAP),knock:L.layerGroup().addTo(MAP),me:L.layerGroup().addTo(MAP)};
-    MAP.on('click',e=>{if(!cr&&$('#knockTap').checked)addKnock(e.latlng.lat,e.latlng.lng)});
+    MAP.on('click',e=>{if(cr)return;if(KMODE||$('#knockTap').checked)addKnock(e.latlng.lat,e.latlng.lng,'nh')});
   }
   setTimeout(()=>MAP.invalidateSize(),60);
   drawJobs();geoJobs();
   if(!cr){drawHail();await loadKnocks();drawKnocks();$('#knockStats').innerHTML=KNOCKS.err?'<p class="fine">Door-knocking pins need the one-time database update.</p>':knockStats();renderKnockPanel()}
-  clearInterval(mapTimer);mapTimer=setInterval(async()=>{if(view!=='map'||document.visibilityState!=='visible'||cr)return;if(document.activeElement?.closest?.('#knockPanel'))return;await loadKnocks();drawKnocks();$('#knockStats').innerHTML=knockStats()},60000);
+  if(!cr)knockLive();
+  clearInterval(mapTimer);mapTimer=setInterval(async()=>{if(view!=='map'||document.visibilityState!=='visible'||cr)return;if(document.activeElement?.closest?.('#knockPanel'))return;await loadKnocks();drawKnocks();$('#knockStats').innerHTML=knockStats();kmInfo()},KLIVE?90000:20000);
 }
 function locateMe(then){
   if(!navigator.geolocation){setSync('Location is not available on this device.',1);return}
@@ -2901,10 +2920,64 @@ document.addEventListener('click',e=>{
   if(b.id!=='moreBtn'){const m=$('#pipeMenu');if(m&&!m.hidden&&!b.closest('#pipeMenu')){m.hidden=true}}
 },true);
 
+
+/* ===================== Knock mode: one tap per door, live for the team ===================== */
+let KMODE=false,KWATCH=null,KPOS=null,KFOLLOW=true,LASTNEW=null,KCH=null,KLIVE=false,KLOCK=null;
+const repShort=e=>{const t=teamOf().find(x=>String(x.email).toLowerCase()===String(e||'').toLowerCase());return t?(t.name||t.email).split(/\s+/)[0]:String(e||'').split('@')[0]};
+function kmInfo(){
+  const el=$('#kmInfo');if(!el)return;const me2=String(user?.email||'').toLowerCase(),today=new Date().toDateString();
+  const mine=KNOCKS.filter(k=>String(k.rep).toLowerCase()===me2&&new Date(k.created_at).toDateString()===today);
+  const team={};KNOCKS.forEach(k=>{if(String(k.rep).toLowerCase()===me2)return;const t=Date.parse(k.updated_at||k.created_at);if(Date.now()-t<45*60e3&&(!team[k.rep]||team[k.rep]<t))team[k.rep]=t});
+  const T=Object.entries(team).map(([e,t])=>`${esc(repShort(e))} ${Math.max(1,Math.round((Date.now()-t)/60e3))}m ago`);
+  el.innerHTML=`<b style="color:#fff">${mine.length} door${mine.length===1?'':'s'} today · ${mine.filter(k=>k.status!=='nh').length} talked · ${mine.filter(k=>['appt','lead'].includes(k.status)).length} appts</b><br>${KPOS?`GPS ±${Math.round(KPOS.acc)} m`:'Finding your location…'}${T.length?' · Out now: '+T.join(', '):''}${KLIVE?' · live':''}`;
+}
+function knockLive(){
+  if(KCH||!sb||typeof sb.channel!=='function')return;
+  try{
+    KCH=sb.channel('knocks-live').on('postgres_changes',{event:'*',schema:'public',table:'knocks'},p=>{
+      if(p.eventType==='DELETE'){const id=p.old&&p.old.id;KNOCKS=KNOCKS.filter(k=>k.id!==id);if(knockSel===id){knockSel=null;renderKnockPanel()}}
+      else if(p.new&&p.new.id){const r=p.new,i=KNOCKS.findIndex(k=>k.id===r.id);if(i>=0){if(document.activeElement?.closest?.('#knockPanel')&&knockSel===r.id)return;KNOCKS[i]={...KNOCKS[i],...r}}else KNOCKS.unshift(r);
+        if(String(r.rep||'').toLowerCase()!==String(user?.email||'').toLowerCase()&&view==='map')setSync(`${repShort(r.rep)}: ${kst(r.status)[1]}${r.addr&&!/Looking/.test(r.addr)?' at '+r.addr:''}`)}
+      if(view==='map'){drawKnocks();const ks=$('#knockStats');if(ks)ks.innerHTML=knockStats();kmInfo()}
+    }).subscribe(st=>{KLIVE=st==='SUBSCRIBED';kmInfo()});
+  }catch(e){KCH=null}
+}
+function meDot(ll,acc){if(!MAP||!ML.me)return;ML.me.clearLayers();const L=window.L;if(acc&&acc<200)L.circle(ll,{radius:acc,color:'#1e6fd9',weight:1,fillOpacity:.08}).addTo(ML.me);L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1e6fd9',fillOpacity:1}).addTo(ML.me)}
+async function startKnock(){
+  if(view!=='map'){show('map');await new Promise(r=>setTimeout(r,400))}
+  if(!MAP){setSync('The map is still loading. Try again in a second.',1);return}
+  KMODE=true;KFOLLOW=true;$('#v-map').classList.add('km');document.body.classList.add('kmon');setTimeout(()=>MAP.invalidateSize(),60);
+  $('#mlKnock').checked=true;drawKnocks();kmInfo();
+  try{KLOCK=await navigator.wakeLock?.request('screen')}catch(e){}
+  if(navigator.geolocation){KWATCH=navigator.geolocation.watchPosition(p=>{KPOS={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};const ll=[KPOS.lat,KPOS.lng];meDot(ll,KPOS.acc);if(KFOLLOW)MAP.setView(ll,Math.max(MAP.getZoom(),18));kmInfo()},
+    ()=>{$('#kmInfo').textContent='Location is off. Turn it on for this app, or tap the map to drop pins.'},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+  MAP.once('dragstart',()=>{KFOLLOW=false});
+}
+function stopKnock(){
+  KMODE=false;$('#v-map').classList.remove('km');document.body.classList.remove('kmon');if(KWATCH!=null)navigator.geolocation.clearWatch(KWATCH);KWATCH=null;
+  try{KLOCK&&KLOCK.release()}catch(e){}KLOCK=null;knockSel=null;renderKnockPanel();setTimeout(()=>MAP&&MAP.invalidateSize(),60);
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='kmStart'||b.id==='knockGo'){startKnock();return}
+  if(b.id==='kmDone'){stopKnock();return}
+  if(b.id==='kmCenter'){KFOLLOW=true;if(KPOS)MAP.setView([KPOS.lat,KPOS.lng],Math.max(MAP.getZoom(),18));MAP.once('dragstart',()=>{KFOLLOW=false});return}
+  if(b.dataset.kq){
+    if(!KPOS){setSync('Waiting for your location. You can also tap the house on the map.',1);return}
+    if(KPOS.acc>80)setSync(`GPS is rough right now (±${Math.round(KPOS.acc)} m). Drag the map or tap the house to place it exactly.`,1);
+    b.disabled=true;try{await addKnock(KPOS.lat,KPOS.lng,b.dataset.kq);navigator.vibrate?.(30)}finally{b.disabled=false}
+    if(!['int','appt'].includes(b.dataset.kq)){setTimeout(()=>{if(knockSel&&!document.activeElement?.closest?.('#knockPanel')){const k=KNOCKS.find(x=>x.id===knockSel);if(k&&['nh','ni','cb'].includes(k.status)){knockSel=null;renderKnockPanel();drawKnocks()}}},4000)}
+    return}
+  if(b.id==='knUndo'){const k=KNOCKS.find(x=>x.id===knockSel);if(!k)return;KNOCKS=KNOCKS.filter(x=>x!==k);LASTNEW=null;knockSel=null;renderKnockPanel();drawKnocks();kmInfo();try{await sb.from('knocks').delete().eq('id',k.id)}catch(x){}setSync('Pin removed');return}
+},true);
+if(/[?&]knock\b/.test(location.search))window.__wantKnock=1;
+
 /* ---------- views ---------- */
 let view='loading';
 function show(v){
   if(user&&((v==='settings'&&!isOwner())||(v==='reports'&&!canMoney())))v='jobs';
+  if(v==='jobs'&&window.__wantKnock&&user&&role()!=='crew')v='map';
+  if(v!=='map'&&typeof KMODE!=='undefined'&&KMODE)stopKnock();
   view=v;
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#nav').hidden=['loading','setup','login'].includes(v);
@@ -2917,7 +2990,7 @@ function show(v){
   if(v==='jobs'){renderJobs();loadWx().then(()=>{if(view==='jobs')renderJobs()});loadAll().then(ok=>{if(ok&&view==='jobs')renderJobs()})}
   if(v==='job'){if(!cur())return show('jobs');renderForm();renderSummary();renderFlow();autoDocs(cur())}
   if(v==='docs')renderDocs();
-  if(v==='map')renderMap();
+  if(v==='map'){renderMap();if(window.__wantKnock&&role()!=='crew'){window.__wantKnock=0;setTimeout(startKnock,900)}}
   if(v==='settings'){renderSettings();renderTeam();renderPrices();renderTpl()}
   scrollTo(0,0);
 }
@@ -3144,7 +3217,6 @@ document.addEventListener('click',async e=>{
   if(b.id==='goSgf'){MAP.setView([n(db.settings.wxLat)||37.209,n(db.settings.wxLon)||-93.292],11);return}
   if(b.id==='goKc'){MAP.setView([n(db.settings.kcLat)||39.368,n(db.settings.kcLon)||-94.779],11);return}
   if(b.id==='goMe'){locateMe();return}
-  if(b.id==='knockHere'){locateMe(ll=>addKnock(ll[0],ll[1]));return}
   if(b.dataset.hgo){const[a,c]=b.dataset.hgo.split(',').map(Number);MAP.setView([a,c],13);scrollTo({top:$('#mapBox').getBoundingClientRect().top+scrollY-80,behavior:'smooth'});return}
   const k=KNOCKS.find(x=>x.id===knockSel);
   if(b.id==='knClose'){knockSel=null;renderKnockPanel();drawKnocks();return}
@@ -3386,7 +3458,14 @@ begin
   return true;
 end $$;
 revoke all on function public.submit_lead(text, text, text, text, text, text, text, text, text, text) from public;
-grant execute on function public.submit_lead(text, text, text, text, text, text, text, text, text, text) to anon, authenticated;`;
+grant execute on function public.submit_lead(text, text, text, text, text, text, text, text, text, text) to anon, authenticated;
+
+-- Door-knocking pins update live for the whole team
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'knocks') then
+    alter publication supabase_realtime add table public.knocks;
+  end if;
+end $$;`;
 
 async function boot(){
   show('loading');
