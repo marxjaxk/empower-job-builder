@@ -294,6 +294,7 @@ mark.fix{background:#fff3a3;padding:0 2px}
   <div class="card" id="knockPanel" hidden></div>
   <div id="mapBox"></div>
   <div class="mapcols nocrew"><div class="card" id="hailList"></div><div class="card" id="knockStats"></div></div>
+  <div class="card nocrew" id="hailNear"></div>
   <p class="fine nocrew">Job colors: <b style="color:#121212">●</b> lead to contract sent · <b style="color:#F26A21">●</b> sold and in production · <b style="color:#1f7a3a">●</b> complete and paid. Map data from OpenStreetMap; hail reports from the National Weather Service through Iowa State's Mesonet.</p>
 </section>
 
@@ -392,7 +393,7 @@ let sb=null,user=null;
 const cacheLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
 function setSync(t,bad){const s=$('#sync');if(s){s.textContent=t;s.classList.toggle('bad',!!bad)}}
 const dirty=new Set();let setDirty=false,tm=null;
-function save(j=cur()){if(j)dirty.add(j.id);schedule()}
+function save(j=cur()){if(j){dirty.add(j.id);if(typeof statusTick==='function')statusTick(j)}schedule()}
 function saveSettings(){setDirty=true;schedule()}
 function schedule(){cacheLocal();setSync('Saving…');clearTimeout(tm);tm=setTimeout(flush,700)}
 const strip=j=>{const{_by,_at,...d}=j;return d};
@@ -422,6 +423,8 @@ async function loadAll(){
     await mergeSignatures();
     mergeLinkSigns().then(a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()){renderFlow();renderSummary()}});
     if(role()!=='crew')loadKnocks();
+    const rr=a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()&&!document.activeElement?.matches?.('input,textarea,select')){renderForm();renderFlow();renderSummary()}};
+    mergePicks().then(rr);mergeWebLeads().then(rr);
     cacheLocal();if(!dirty.size)setSync('All changes saved');return true;
   }catch(e){setSync("Can't reach the server",1);return false}
 }
@@ -476,6 +479,7 @@ const SECS=[CUST,
  {k:'claimStatus',l:'Claim status',t:'sel',o:()=>CLAIMST,w:isIns,h:'Leave on Choose and it is worked out from the dates below'},
  {k:'claimFiled',l:'Claim filed',t:'date',w:isIns},{k:'adjMeet',l:'Adjuster meeting',t:'date',w:isIns},{k:'adjTime',l:'Meeting time',t:'text',w:j=>isIns(j)&&!!j.adjMeet,h:'Example: 10:30 AM'},
  {k:'suppSent',l:'Supplement sent',t:'date',w:isIns},{k:'suppAsk',l:'Supplement amount asked',t:'num',w:isIns},
+ {k:'mortCo',l:'Mortgage company (if on the check)',t:'text',w:isIns},{k:'checkStatus',l:'Insurance check',t:'sel',o:()=>CHECKST,w:isIns},{k:'checkAmt',l:'Check amount',t:'num',w:j=>isIns(j)&&!!j.checkStatus},{k:'checkSent',l:'Sent to mortgage company on',t:'date',w:j=>isIns(j)&&['sent','endorsed','released'].includes(j.checkStatus)},
  {k:'depDeadline',l:'Deadline to recover depreciation',t:'date',w:isIns,h:'From the policy or the carrier letter'},
  {k:'suppNotes',l:'Supplement notes (go on the supplement letter)',t:'area',w:j=>isIns(j)&&!!j.scope}]},
 {t:'Roof system',f:[
@@ -546,7 +550,9 @@ const SECS=[CUST,
  {k:'permit',l:'Permit',t:'num',r:true,h:'Enter 0 if none'}]},
 {t:'Production',f:[
  {k:'startDate',l:'Planned start date',t:'date'},
- {k:'crew',l:'Crew / crew lead',t:'text'},
+ {k:'crew',l:'Crew / crew lead',t:'text',h:'Use the crew lead\'s name from Team so the job shows in their app'},
+ {k:'permitReq',l:'Permit needed',t:'sel',o:yesno},{k:'permitNo',l:'Permit #',t:'text',w:j=>j.permitReq==='yes'},{k:'permitStatus',l:'Permit status',t:'sel',o:[['','Not applied'],['applied','Applied'],['approved','Approved'],['final','Final inspection passed']],w:j=>j.permitReq==='yes'},
+ {k:'dumpCo',l:'Dumpster company',t:'text'},{k:'dumpDrop',l:'Dumpster drop date',t:'date'},{k:'dumpPick',l:'Dumpster pickup date',t:'date'},
  {k:'crewPayOnWO',l:'Show crew pay on the work order',t:'chk'},
  {k:'crewNotes',l:'Crew notes (access, pets, landscaping, dish, etc.)',t:'area'},
  {k:'ocReg',l:'Owens Corning warranty registered on',t:'date',w:j=>isShingle(j)&&SI[j.stage]>=SI.complete}]},
@@ -813,6 +819,7 @@ function renderJobs(){
   $('#crewHome').hidden=!crw;$('#board').hidden=crw;
   if(crw){$('#crewHome').innerHTML=crewHome();$('#todoCard').hidden=true;$('#briefCard').hidden=true;return}
   const bc=$('#briefCard');if(bc){bc.hidden=false;bc.innerHTML=briefCard()}
+  loadBriefHail().then(ch=>{if(ch&&view==='jobs'&&BHAIL&&BHAIL.length)renderJobs()});
   const q=($('#jobSearch')?.value||'').toLowerCase().trim();
   const tc=$('#todoCard');if(tc){const T=role()==='crew'?[]:todos();tc.hidden=!T.length;tc.innerHTML=`<h2 class="todo-h">To do</h2>${todoHtml(T.slice(0,12))}${T.length>12?`<p class="fine">${T.length-12} more on the Reports page.</p>`:''}`}
   const js=[...visibleJobs()].filter(j=>!q||[j.name1,j.addr,j.cityLine,jobNo(j)].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
@@ -961,7 +968,7 @@ function docEstimate(j,c){
     <div class="tot"><span>Project total</span><b>${money(c.total)}</b></div>
     <p><b>Your out-of-pocket cost:</b> your ${money(c.ded)} deductible${c.upgrades?` plus ${money(c.upgrades)} in upgrades`:''}. Your insurance company pays the rest. You are responsible for your deductible, and Empower does not pay, waive, or discount deductibles.</p>`;
   }else if(j.showTiers&&isShingle(j)){
-    price=`<h4>Your options</h4><table><tr><th>Option</th><th>Shingle</th><th class="n">Total</th></tr>${c.tiers.map(t=>`<tr${t.t===j.system?' style="background:#fff4ec;font-weight:700"':''}><td>${({economy:'Economy',standard:'Standard',elite:'Elite'})[t.t]}</td><td>${SHING[t.t]}</td><td class="n">${money(t.total)}</td></tr>`).join('')}</table>
+    price=`<h4>Your options</h4><table><tr><th>Option</th><th>Shingle</th><th class="n">Total</th></tr>${c.tiers.map(t=>`<tr data-pick="${t.t}"${t.t===j.system?' style="background:#fff4ec;font-weight:700"':''}><td>${({economy:'Economy',standard:'Standard',elite:'Elite'})[t.t]}</td><td>${SHING[t.t]}</td><td class="n">${money(t.total)}</td></tr>`).join('')}</table>
     <div class="tot"><span>Recommended: ${({economy:'Economy',standard:'Standard',elite:'Elite'})[j.system]}</span><b>${money(c.total)}</b></div>`;
   }else price=`<div class="tot"><span>Project total</span><b>${money(c.total)}</b></div>`;
   const pay=c.ins?`Your deductible and the first insurance check are due when materials are delivered or work begins. The depreciation check, any approved supplements, and any upgrades are due when the work is complete.`
@@ -1578,12 +1585,13 @@ const SETF=[
  ['Companies on contracts',[['bizShort','Springfield company short name','text','Used in the contract wording'],['addr','Springfield street address','text'],['bizCity','Springfield city, state, ZIP','text'],['kcName','KC company legal name','text'],['kcShort','KC company short name','text'],['kcStreet','KC street address','text'],['kcCity','KC city, state, ZIP','text'],['kcZips','ZIP codes that use the KC company','text','Starts of ZIP codes, separated by commas']]],
  ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['abcRep','ABC rep email','text','Orders go here when you tap Send order to supplier'],['srsRep','SRS rep email','text'],['qxoRep','QXO rep email','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
  ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['helpLink','Training guide link (Help button)','text','Share the guide with your team so the link opens for them'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num']]],
+ ['Getting paid online',[['payLink','Online payment link (Stripe or Square)','text','Make a payment link where the customer types the amount, then paste it here. A Pay button shows on the links you text.'],['finLink','Financing application link','text','From your financing company. Shows an Apply button on retail estimates and contracts.'],['finName','Financing company name','text']]],
  ['DocuSign',[['dsEnabled','Send contracts through DocuSign as soon as I approve','chk','Turn on after the DocuSign server function is set up']]],
  ['Materials',[['ecoUnderlay','Economy underlayment','text'],['premUnderlay','Standard / Elite underlayment','text']]]];
 function renderSettings(){
   const s=db.settings;
   $('#setForm').innerHTML=SETF.map(([t,fs])=>`<fieldset><legend>${t}</legend><div class="grid">${fs.map(([k,l,ty,h])=>fld({k,l,t:ty,h},s).replace(`id="f_${k}"`,`id="s_${k}"`)).join('')}</div></fieldset>`).join('')+
-  `<p class="fine" style="color:var(--mut)">Material order defaults: 3 bundles per square, starter 105 LF per bundle, hip and ridge 33 LF per bundle, underlayment 10 SQ per roll +1, ice and water 66 LF per roll, drip edge 10 ft pieces +10%, nails 1 box per 15 SQ. You can edit any order line on the Documents page.</p>`;
+  `<p class="fine" style="color:var(--mut)">Material order defaults: 3 bundles per square, starter 105 LF per bundle, hip and ridge 33 LF per bundle, underlayment 10 SQ per roll +1, ice and water 66 LF per roll, drip edge 10 ft pieces +10%, nails 1 box per 15 SQ. You can edit any order line on the Documents page.</p>`+webLeadCard();
 }
 
 
@@ -1610,7 +1618,7 @@ function commission(j,c){
   return Math.max(0,base*n(t.comm)/100);
 }
 /* Internal-only fields: changing them does not un-approve the job. */
-const NOAPP=new Set(['actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','adjMeet','adjTime','suppSent','suppAsk','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
+const NOAPP=new Set(['actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','adjMeet','adjTime','suppSent','suppAsk','mortCo','checkStatus','checkAmt','checkSent','permitReq','permitNo','permitStatus','dumpCo','dumpDrop','dumpPick','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
 const MONEYK=new Set(['metalLabor','flatLabor','a2labor','a2mat','soffitCost','otherCost','matMode','matPerSQ','matQuote','quoteTaxed','taxRate','disposal','permit','crewPayOnWO']);
 function renderTeam(){
   const T=db.settings.team||[];
@@ -1751,6 +1759,7 @@ function extraCards(j){
   }
   if(st>=SI.measuring)out.push(`<div class="xc"><h3>Photos</h3><table class="l ph">${PHOTOS.map(([k,l,req])=>{const m=cnt(k);return `<tr><td><span class="${m?'ok':req?'need':''}">${m?'✓':req?'○':'·'}</span> ${l}${req?'':' <span class="fine">optional</span>'}</td><td class="n">${m?m+' photo'+(m>1?'s':''):''}</td><td style="text-align:right"><button class="g sm" data-up="${k}">Add</button></td></tr>`}).join('')}</table></div>`);
   if(isIns(j)&&!cr&&st<SI.paid)out.push(claimCard(j));
+  if(st>=SI.sold&&st<=SI.paid)out.push(returnsCard(j));
   if(!cr)out.push(officeCrewCard(j));
   if(canMoney()&&st>=SI.sold)out.push(billCard(j,c));
   if(!cr&&st>=SI.sold&&st<=SI.invoiced){
@@ -1799,7 +1808,7 @@ function todos(){
     if(['sold','production'].includes(j.stage)&&!j.startDate)T.push([2,j,`${nm}: sold, no start date yet`]);
     if(j.startDate&&j.stage==='sold'){const w=wxFor(j,j.startDate);if(badDay(w))T.push([0,j,`${nm}: bad weather on start day ${fmtD(j.startDate)} (${w.rain}% rain, ${Math.round(w.wind)} mph wind)`])}
   });
-  if(role()!=='crew')T.push(...followUps(js),...viewFollowUps(js),...claimTodos(js),...crewTodos(js));
+  if(role()!=='crew')T.push(...followUps(js),...viewFollowUps(js),...claimTodos(js),...crewTodos(js),...pickTodos(js),...officeTodos(js));
   return T.sort((a,b)=>a[0]-b[0]);
 }
 const todoHtml=T=>T.length?`<ul class="todo">${T.map(([p,j,t,tx])=>`<li class="p${p}"><button class="lnk" data-open="${j.id}">${t}</button>${tx!=null?` <button class="g sm" data-fu="${j.id}|${tx}" style="margin-left:6px">Text ${esc(first(j))}</button>`:''}</li>`).join('')}</ul>`:'<p class="fine">Nothing waiting. Nice.</p>';
@@ -1860,6 +1869,9 @@ function renderReports(){
   <div class="card"><h2>Money owed to you</h2>${tb(['Job','Owed','Note'],[...owedInv.map(([j,b])=>tr([`<button class="lnk" data-open="${j.id}">${esc(j.name1)}</button>`,money(b),'Invoice balance'])),...owedDep.map(([j,d])=>tr([`<button class="lnk" data-open="${j.id}">${esc(j.name1)}</button>`,money(d.left),`Depreciation${j.depDeadline?' · deadline '+fmtD(j.depDeadline):''}`]))])}
    <p class="fine" style="margin-top:6px">Total: <b>${money(owedInv.reduce((a,x)=>a+x[1],0)+owedDep.reduce((a,x)=>a+x[1].left,0))}</b></p></div>
   ${claimsReport()}
+  ${leaderboard(r)}
+  ${commReport(r)}
+  <div class="card"><h2>QuickBooks</h2><p class="fine">Download this period's invoices in QuickBooks' import format (Settings, Import data, Invoices), and a payments list for your bookkeeper.</p><div class="row"><button class="g" id="qbInv">Export invoices</button><button class="g" id="qbPay">Export payments</button></div></div>
   <div class="card"><h2>Sales reps</h2>${tb(['Rep','Jobs','Revenue','Gross profit','Commission'],Object.entries(reps).sort((a,b)=>b[1].rev-a[1].rev).map(([k,o])=>tr([esc(k),o.n,money(o.rev),money(o.gp),money(o.com)])))}<p class="fine" style="margin-top:6px">Commission uses actual profit once a job's actual costs are entered, otherwise the estimate.</p></div>
   <div class="card"><h2>Lead sources</h2>${tb(['Source','Leads','Sold','Close rate','Revenue'],Object.entries(src).sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>tr([esc(k),o.n,o.sold,o.n?pct(o.sold/o.n):'',money(o.rev)])))}<p class="fine" style="margin-top:6px">Leads are counted by the date they were created.</p></div>
   <div class="card"><h2>Estimate vs. actual</h2>${tb(['Job','Price','Estimated cost','Actual cost','Est. margin','Actual margin'],closed.map(j=>{const c=C.get(j.id);return tr([`<button class="lnk" data-open="${j.id}">${esc(j.name1)}</button>`,money(c.total),money(c.cost),money(c.act.cost),pct(c.margin),`<b style="color:${c.act.margin<c.margin-0.03?'var(--red)':'var(--grn)'}">${pct(c.act.margin)}</b>`])}))}</div>`;
@@ -2173,14 +2185,13 @@ function suggestStart(j){
 
 
 /* ===================== Customer view links: see when the homeowner opens it ===================== */
-const SHARE_KINDS={estimate:'Estimate',contract:'Contract',invoice:'Invoice',co:'Change order'};
+const SHARE_KINDS={estimate:'Estimate',contract:'Contract',invoice:'Invoice',co:'Change order',status:'Project status'};
 let VIEWS={},viewsSeen=null;
 const newToken=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const viewUrl=t=>location.origin+location.pathname.replace(/[^/]*$/,'')+'view.html#t='+t;
 function docCssVars(){const cs=getComputedStyle(document.documentElement);return ':root{'+['--o','--o2','--k','--ink','--red','--grn','--mut','--line'].map(v=>`${v}:${(cs.getPropertyValue(v)||'').trim()||'initial'}`).join(';')+'}'}
 async function makeShare(j,kind){
-  const D={estimate:docEstimate,contract:docContract,invoice:docInvoice,co:docCO}[kind],c=calc(j);
-  const html=`<style>${docCssVars()}${$('#docCss').textContent}</style>${D(j,c)}`;
+  const html=shareHtml(j,kind);
   const token=newToken(),title=`${SHARE_KINDS[kind]} for ${j.name1||'you'}`,co=kind==='co'?(j.cos||[])[curCO]:null;
   const row={token,job_id:j.id,kind,title,contact:db.settings.phone,html,created_by:user?.email||''};
   if(kind==='contract'||(co&&co.status!=='signed')){row.signable=true}
@@ -2219,12 +2230,12 @@ async function loadViews(){
 const whenTxt=t=>{const d=new Date(t),today=new Date();const same=d.toDateString()===today.toDateString();return (same?'today ':d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ')+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 function viewsCard(j){
   const st=SI[j.stage]??0,S=j.shares||[],V=VIEWS[j.id]||[];
-  const can=k=>k==='invoice'?!!j.invoice:k==='co'?(j.cos||[]).length>0:j.approved;
-  const kinds=st>=SI.invoiced?['invoice']:st>=SI.sold?['co']:['estimate','contract'];
+  const can=k=>k==='invoice'?!!j.invoice:k==='co'?(j.cos||[]).length>0:k==='status'?st>=SI.sold:j.approved;
+  const kinds=st>=SI.invoiced?['invoice','status']:st>=SI.sold?['status','co']:['estimate','contract'];
   const rows=Object.keys(SHARE_KINDS).filter(k=>S.some(s=>s.kind===k)).map(k=>{const sent=S.filter(s=>s.kind===k).pop(),vs=V.filter(v=>v.kind===k);
     const sgd=S.filter(s=>s.kind===k).map(s=>(j.linkSigns||{})[s.token]).find(Boolean);
     return `<tr><td><b>${SHARE_KINDS[k]}</b><div class="fine">Link sent ${whenTxt(sent.at)}</div></td><td>${sgd?`<span class="pill ok">Signed online</span><div class="fine">${whenTxt(sgd)}</div>`:vs.length?`<span class="pill ok">Opened ${vs.length} time${vs.length>1?'s':''}</span><div class="fine">Last ${whenTxt(vs[0].viewed_at)}${vs[0].device?' on a '+esc(vs[0].device.toLowerCase()):''}</div>`:'<span class="pill dr">Not opened yet</span>'}</td></tr>`}).join('');
-  const btns=kinds.filter(can).map(k=>`<button class="${S.some(s=>s.kind===k)?'g':'o'}" data-share="${k}">${S.some(s=>s.kind===k)?'Send a new':'Send the'} ${SHARE_KINDS[k].toLowerCase()} link</button>`).join('');
+  const btns=kinds.filter(can).filter(k=>!(k==='status'&&S.some(s=>s.kind==='status'))).map(k=>`<button class="${S.some(s=>s.kind===k)?'g':'o'}" data-share="${k}">${k==='status'?'Text them a project status page':(S.some(s=>s.kind===k)?'Send a new':'Send the')+' '+SHARE_KINDS[k].toLowerCase()+' link'}</button>`).join('')+(S.some(s=>s.kind==='status')?'<span class="fine">Their status page updates itself as the job moves.</span>':'');
   if(!rows&&!btns)return '';
   return `<div class="xc"><h3>Customer view links</h3><p class="fine">Send a private link instead of a PDF and you'll see when they open it. ${j.approved||st>=SI.invoiced?'':'Approve the job first, so they never see a draft.'}</p>
    ${rows?`<table class="l">${rows}</table>`:''}${btns?`<div class="row" style="margin-top:8px">${btns}</div>`:''}</div>`;
@@ -2310,7 +2321,8 @@ function claimCard(j){
    ${row('Adjuster',esc(j.adjName||'')+(tel?` · <a href="tel:${tel}">${esc(j.adjPhone)}</a>`:'')+(j.adjEmail?` · <a href="mailto:${esc(j.adjEmail)}?subject=${subj}">email</a>`:''))}
    ${row('Adjuster meeting',j.adjMeet?`${fmtD(j.adjMeet)}${j.adjTime?' at '+esc(j.adjTime):''}${md===0?' <span class="pill dr">Today</span>':md===-1?' <span class="pill dr">Tomorrow</span>':''}`:'')}
    ${row('Supplement sent',j.suppSent?`${fmtD(j.suppSent)}${n(j.suppAsk)?' for '+money(j.suppAsk):''}${st==='supp'?` · <b${sd>=10?' style="color:var(--red)"':''}>waiting ${sd} day${sd===1?'':'s'}</b>`:''}`:'')}
-   ${row('Approved supplements',n(j.supp)?money(j.supp):'')}</table>
+   ${row('Approved supplements',n(j.supp)?money(j.supp):'')}
+   ${row('Insurance check',j.checkStatus?esc((CHECKST.find(x=>x[0]===j.checkStatus)||[])[1]||'')+(n(j.checkAmt)?' · '+money(j.checkAmt):'')+(j.mortCo?' · '+esc(j.mortCo):'')+(j.checkStatus==='sent'&&j.checkSent?` · <b${dSince(j.checkSent)>=14?' style="color:var(--red)"':''}>${dSince(j.checkSent)} days</b>`:''):'')}</table>
    <div class="row" style="margin-top:8px;gap:6px">
     ${!j.adjMeet?'<span class="fine">Set the adjuster meeting date under Job type and it lands on your to-do list.</span>':''}
     ${st!=='supp'&&st!=='suppok'?`<button class="g sm" data-claim="supp">Supplement sent today</button>`:''}
@@ -2447,6 +2459,7 @@ async function drawHail(){
   H.forEach(h=>L.circleMarker([h.lat,h.lng],{radius:5+h.mag*4,color:hailColor(h.mag),weight:2,fillColor:hailColor(h.mag),fillOpacity:.35}).addTo(ML.hail)
     .bindPopup(`<b>${h.mag}" hail</b> · ${hailDate(h.at)}<br>${esc([h.city,h.st].filter(Boolean).join(', '))}${h.county?' ('+esc(h.county)+' Co.)':''}<br><span class="fine">${esc(h.remark).slice(0,220)}</span>`));
   const top=[...H].sort((a,b)=>b.mag-a.mag||(a.at<b.at?1:-1)).slice(0,15);
+  if($('#hailNear'))$('#hailNear').innerHTML=hailNearHtml(H);
   if(box)box.innerHTML=`<h2>Biggest hail, last ${$('#hailDays').selectedOptions[0].textContent.replace(/^Last /,'').toLowerCase()}</h2>${top.length?`<table class="l" style="font-size:14px">${top.map((h,i)=>`<tr><td><b style="color:${hailColor(h.mag)}">${h.mag}"</b></td><td>${esc([h.city,h.st].filter(Boolean).join(', '))}</td><td>${hailDate(h.at)}</td><td style="text-align:right"><button class="g sm" data-hgo="${h.lat},${h.lng}">Show</button></td></tr>`).join('')}</table><p class="fine" style="margin-top:6px">${H.length} report${H.length===1?'':'s'} from the National Weather Service offices in Springfield and Kansas City. Reports are spotter and public sightings, so hail likely fell around each dot too.</p>`:'<p class="fine">No hail that size reported in this window.</p>'}`;
 }
 async function loadKnocks(){
@@ -2498,7 +2511,9 @@ async function renderMap(){
   let L;try{L=await loadLeaflet()}catch(e){$('#mapMsg').textContent="The map couldn't load. Check your connection and open Map again.";return}
   if(!MAP){
     const s=db.settings;MAP=L.map('mapBox',{zoomControl:true}).setView([n(s.wxLat)||37.209,n(s.wxLon)||-93.292],10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(MAP);
+    const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(MAP);
+    const sat=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:19,attribution:'Imagery: USGS'});
+    L.control.layers({'Street map':osm,'Satellite':sat},null,{position:'topright',collapsed:false}).addTo(MAP);
     ML={hail:L.layerGroup().addTo(MAP),jobs:L.layerGroup().addTo(MAP),knock:L.layerGroup().addTo(MAP),me:L.layerGroup().addTo(MAP)};
     MAP.on('click',e=>{if(!cr&&$('#knockTap').checked)addKnock(e.latlng.lat,e.latlng.lng)});
   }
@@ -2524,9 +2539,12 @@ function briefData(){
     const I=[];
     js.filter(j=>j.startDate===iso).forEach(j=>{const x=wxFor(j,iso);I.push({j,t:`Install: ${j.name1||jobNo(j)}, ${j.addr||''}${j.crew?' · crew '+j.crew:''}${x?' · '+wxTxt(x):''}${badDay(x)?' · BAD WEATHER':''}`})});
     js.filter(j=>j.delDate===iso).forEach(j=>I.push({j,t:`Delivery: ${j.supplier||'materials'} to ${j.name1||jobNo(j)}`}));
+    js.filter(j=>j.dumpDrop===iso).forEach(j=>I.push({j,t:`Dumpster drop: ${j.name1||jobNo(j)}${j.dumpCo?' ('+j.dumpCo+')':''}`}));
     js.filter(j=>isIns(j)&&j.adjMeet===iso).forEach(j=>I.push({j,t:`Adjuster: ${j.name1||jobNo(j)}${j.adjTime?' at '+j.adjTime:''}${j.adjName?' with '+j.adjName:''}${j.carrier?' ('+j.carrier+')':''}`}));
     add(lab,I);
   };
+  if(BHAIL&&BHAIL.length){const b=[...BHAIL].sort((a,c)=>c.mag-a.mag)[0],near=nearHail(BHAIL).length;
+    add('Hail',[{t:`${BHAIL.length} report${BHAIL.length===1?'':'s'} of 1"+ hail in the last 3 days. Biggest: ${b.mag}" in ${[b.city,b.st].filter(Boolean).join(', ')} (${hailDate(b.at)})`,v:'map'},...(near?[{t:`${near} past customer${near===1?'':'s'} or old lead${near===1?'':'s'} near it. Open the Map to text them`,v:'map'}]:[])])}
   day(today,'Today');day(tom,'Tomorrow');
   const since=Date.now()-24*36e5,I=[];
   js.forEach(j=>{
@@ -2553,8 +2571,197 @@ function briefCard(){
   const b=briefData(),d=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),hr=new Date().getHours();
   return `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 class="todo-h" style="margin-bottom:2px">Good ${hr<12?'morning':hr<17?'afternoon':'evening'}${me().name?', '+esc(me().name.split(/\s+/)[0]):''}</h2><p class="fine" style="margin:0">${d}${b.wx.length?' · '+b.wx.map(esc).join(' · '):''}</p></div>
    <div class="row" style="gap:6px"><button class="g sm" id="briefCopy">Copy</button><button class="g sm" id="briefText">Text it</button></div></div>
-   ${b.S.length?b.S.map(s=>`<h3 class="bh">${s.h}</h3><ul class="brief">${s.items.map(i=>`<li>${i.j?`<button class="lnk" data-open="${i.j.id}">${esc(i.t)}</button>`:esc(i.t)}</li>`).join('')}</ul>`).join(''):'<p class="fine">Nothing scheduled today or tomorrow.</p>'}
+   ${b.S.length?b.S.map(s=>`<h3 class="bh">${s.h}</h3><ul class="brief">${s.items.map(i=>`<li>${i.j?`<button class="lnk" data-open="${i.j.id}">${esc(i.t)}</button>`:i.v?`<button class="lnk" data-v="${i.v}">${esc(i.t)}</button>`:esc(i.t)}</li>`).join('')}</ul>`).join(''):'<p class="fine">Nothing scheduled today or tomorrow.</p>'}
    <p class="fine" style="margin-top:8px">${b.todo?`${b.todo} item${b.todo===1?'':'s'} on the to-do list below${b.urgent?`, <b style="color:var(--red)">${b.urgent} urgent</b>`:''}.`:'To-do list is clear.'}</p>`;
+}
+
+/* ===================== Batch 3: picks, status page, storms, office tools ===================== */
+const okUrl=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||'').trim());
+/* ---- Pay online and financing buttons on customer links ---- */
+function ctaHtml(j,kind){
+  const s=db.settings,B=[],st=SI[j.stage]??0;
+  const btn=(href,lab,pri)=>`<a href="${esc(String(href).trim())}" target="_blank" rel="noopener" style="display:inline-block;margin:6px 8px 0 0;padding:11px 18px;border-radius:8px;font-weight:700;text-decoration:none;${pri?'background:#F26A21;color:#111':'background:#111;color:#fff'}">${lab}</a>`;
+  if(okUrl(s.payLink)){
+    const bal=j.invoice?Math.max(0,n(j.invoice.total)-paidTotal(j)):0;
+    if((kind==='invoice'||kind==='status')&&bal>0.5)B.push(btn(s.payLink,`Pay your balance (${money(bal)})`,1));
+    else if(['estimate','contract','status'].includes(kind)&&!isIns(j)&&j.fin!=='yes'&&st<SI.production&&!paidTotal(j))B.push(btn(s.payLink,`Pay your ${n(s.deposit)}% deposit (${money(calc(j).dep)})`,1));
+  }
+  if(okUrl(s.finLink)&&!isIns(j)&&j.fin!=='yes'&&['estimate','contract'].includes(kind))B.push(btn(s.finLink,`Apply for financing${s.finName?' with '+esc(s.finName):''}`,0));
+  if(!B.length)return '';
+  return `<div class="paper cta" style="margin-top:12px;padding:16px 20px"><b style="font-size:15px">Next steps</b><div>${B.join('')}</div><p style="font-size:11px;color:#555;margin:8px 0 0">Payments and applications open on our provider's secure site. Enter the amount shown.</p></div>`;
+}
+function shareHtml(j,kind){
+  const D={estimate:docEstimate,contract:docContract,invoice:docInvoice,co:docCO,status:docStatus}[kind],c=calc(j);
+  return `<style>${docCssVars()}${$('#docCss').textContent}</style>${D(j,c)}${ctaHtml(j,kind)}`;
+}
+/* ---- Homeowner status page (one link that stays current) ---- */
+function docStatus(j,c){
+  const st=SI[j.stage]??0,s=db.settings,bal=j.invoice?Math.max(0,n(j.invoice.total)-paidTotal(j)):0;
+  const steps=[['Contract signed',st>=SI.sold,j.soldAt?fmtD(j.soldAt):''],['Materials ordered',!!j.matOrdered||st>=SI.production,j.delDate?'Delivery '+fmtD(j.delDate):''],['Install scheduled',!!j.startDate||st>=SI.production,j.startDate?fmtD(j.startDate):''],
+    ['Work in progress',st>=SI.production,''],['Roof complete',st>=SI.complete,j.completedAt?fmtD(j.completedAt):''],['Final invoice',!!j.invoice,j.invoice?money(j.invoice.total):''],['Paid in full',j.stage==='paid','']];
+  const curI=steps.findIndex(x=>!x[1]);
+  const today=todayISO();
+  const next=j.stage==='paid'?`Thank you for choosing Empower! Your workmanship warranty runs through ${fmtD(addYears(j.completedAt||today,n(s.warrantyYears)))}.`
+    :j.invoice?`Your final invoice is ready.${bal>0.5?` Balance due: <b>${money(bal)}</b>.`:''}`
+    :st>=SI.complete?'Your roof is done! We\'re finishing the final paperwork.'
+    :st>=SI.production?'Our crew is working on your roof. Thank you for your patience while we work.'
+    :j.startDate&&j.startDate>=today?`Your install is set for <b>${fmtD(j.startDate)}</b>, weather permitting. Please move cars out of the driveway and keep pets inside that day.${j.delDate&&j.delDate>=today?` Materials arrive ${fmtD(j.delDate)}${j.drop==='Rooftop'?' and may be placed on the roof':''}.`:''}`
+    :st>=SI.sold?'We\'re ordering your materials and will text you as soon as your install date is set.'
+    :'We\'re getting your agreement ready.';
+  const docs=['estimate','contract','co','invoice'].map(k=>{const t=(j.shares||[]).filter(x=>x.kind===k).pop();return t?`<a href="${viewUrl(t.token)}" style="color:#F26A21;font-weight:600;margin-right:14px">${SHARE_KINDS[k]}</a>`:''}).join('');
+  const rep=repOf(j);
+  return `<div class="paper">${hdr('PROJECT STATUS',j,'<br>Updated '+new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}
+   <p style="font-size:15px;margin:0 0 4px"><b>${esc(j.name1||'')}</b></p><p style="margin:0 0 14px;color:#555">${esc(jobAddr(j))}</p>
+   <div style="background:#fff4ec;border-left:4px solid #F26A21;padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:14px">${next}</div>
+   <table style="width:100%;border-collapse:collapse;font-size:14px">${steps.map((x,i)=>`<tr><td style="width:34px;padding:8px 0;border-bottom:1px solid #eee"><span style="display:inline-block;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-weight:700;${x[1]?'background:#1f7a3a;color:#fff':i===curI?'border:2px solid #F26A21;color:#F26A21;line-height:20px':'border:2px solid #ccc;color:#bbb;line-height:20px'}">${x[1]?'✓':i+1}</span></td><td style="padding:8px 0;border-bottom:1px solid #eee;${i===curI?'font-weight:700':''}">${x[0]}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;color:#555">${x[1]||i===curI?esc(x[2]):''}</td></tr>`).join('')}</table>
+   ${docs?`<p style="margin:16px 0 0;font-size:14px"><b>Your documents:</b> ${docs}</p>`:''}
+   <p style="margin:16px 0 0;font-size:14px">Questions? Call or text ${rep&&rep.name?esc(rep.name.split(/\s+/)[0])+' or ':''}our office at <b>${esc(s.phone)}</b>.</p></div>`;
+}
+const STHASH={},STT={};
+function statusTick(j){if(!j||!(j.shares||[]).some(x=>x.kind==='status'))return;clearTimeout(STT[j.id]);STT[j.id]=setTimeout(()=>refreshStatus(j),4000)}
+async function refreshStatus(j){
+  if(!sb||!user)return;const t=(j.shares||[]).filter(x=>x.kind==='status').pop();if(!t)return;
+  const html=shareHtml(j,'status').replace(/Updated [^<]+/,'');if(STHASH[t.token]===html)return;
+  try{const r=await sb.from('shares').update({html:shareHtml(j,'status')}).eq('token',t.token);if(!r.error)STHASH[t.token]=html}catch(e){}
+}
+/* ---- Good / better / best: homeowner picks on the link ---- */
+async function mergePicks(){
+  if(!sb||!user)return false;let r;try{r=await sb.from('share_picks').select('token,job_id,choice,picked_at')}catch(e){return false}
+  if(r.error||!r.data)return false;let any=false;
+  for(const p of r.data){
+    const j=db.jobs.find(x=>x.id===p.job_id);if(!j||(j.picks||{})[p.token]===p.picked_at)continue;
+    const mine=String(j.rep||'').toLowerCase().trim()===String(user.email||'').toLowerCase().trim();if(!(canMoney()||mine))continue;
+    (j.picks=j.picks||{})[p.token]=p.picked_at;const nm={economy:'Economy',standard:'Standard',elite:'Elite'}[p.choice]||p.choice;
+    if(SI[j.stage]<SI.sold&&j.system!==p.choice&&SYS[p.choice]){j.system=p.choice;j.pickAt=Date.now();j.pickName=nm;log(j,`Homeowner picked ${nm} on their phone`);touched(j)}
+    else{log(j,`Homeowner picked ${nm} on their phone`);j.updated=Date.now();save(j)}
+    setSync(`${j.name1||'A customer'} picked ${nm}`);any=true;
+  }
+  return any;
+}
+function pickTodos(js){return js.filter(j=>j.pickAt&&!(j.approved&&n(j.approvedAt)>j.pickAt)&&SI[j.stage]<SI.sold).map(j=>[0,j,`${esc(j.name1||jobNo(j))} picked ${esc(j.pickName||'an option')} on their phone. Check the numbers, approve, and text the contract`])}
+/* ---- Storms: hail near past customers and old leads ---- */
+FOLLOW.push(['Hail check',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. Hail was reported near ${j.addr} recently. We'd be glad to do a free roof check to make sure everything held up. Want me to swing by this week?`],
+ ['Yearly roof checkup',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. It's been a year since we did your roof at ${j.addr}. We offer a free yearly checkup to catch anything early. Want us to stop by?`]);
+const FUIX=l=>FOLLOW.findIndex(x=>x[0]===l);
+function nearHail(H,km=3){
+  const out=[],now=Date.now();
+  db.jobs.filter(j=>!j.sample&&j.geo&&j.geo.lat!=null).forEach(j=>{
+    const past=['complete','invoiced','paid'].includes(j.stage),old=j.stage==='lost'||(SI[j.stage]<SI.sold&&now-Date.parse((j.created||todayISO())+'T12:00:00')>21*864e5);
+    if(!past&&!old)return;
+    let best=null;H.forEach(h=>{if(h.mag<1)return;if(past&&j.completedAt&&h.at.slice(0,10)<j.completedAt)return;const d=distM(h,j.geo);if(d!=null&&d<=km*1000&&(!best||h.mag>best.h.mag))best={h,d}});
+    if(best){const texted=(j.log||[]).some(l=>l.t==='Follow-up texted: Hail check'&&now-Date.parse(l.at)<30*864e5);out.push({j,...best,past,texted})}
+  });
+  return out.sort((a,b)=>b.h.mag-a.h.mag);
+}
+function hailNearHtml(H){
+  const L=nearHail(H);
+  return `<h2>Near this hail</h2><p class="fine" style="margin-top:-4px">Past customers (hail after their roof was done) and old leads within 2 miles of 1"+ hail.</p>${L.length?`<table class="l" style="font-size:14px">${L.slice(0,40).map(x=>`<tr><td><button class="lnk" data-open="${x.j.id}">${esc(x.j.name1||jobNo(x.j))}</button><div class="fine">${x.past?'Past customer':'Old lead'} · ${x.h.mag}" hail ${hailDate(x.h.at)}, ${(x.d/1609).toFixed(1)} mi away</div></td><td style="text-align:right">${String(x.j.phone||'').trim()?(x.texted?'<span class="pill ok">Texted</span>':`<button class="g sm" data-fu="${x.j.id}|${FUIX('Hail check')}">Text</button>`):''}</td></tr>`).join('')}</table>`:'<p class="fine">None in this window. Past jobs show here once they\'re on the map.</p>'}`;
+}
+let BHAIL=null,bhailAt=0;
+async function loadBriefHail(){
+  if(Date.now()-bhailAt<18e5)return false;bhailAt=Date.now();
+  try{const H=await getHail(3);const C=[{lat:n(db.settings.wxLat)||37.209,lng:n(db.settings.wxLon)||-93.292},{lat:n(db.settings.kcLat)||39.368,lng:n(db.settings.kcLon)||-94.779}];
+    BHAIL=H.filter(h=>h.mag>=1&&C.some(c=>distM(h,c)<80000));return true}catch(e){return false}
+}
+/* ---- Yearly checkups, mortgage checks, permits, dumpsters, margins ---- */
+function addYearsISO(iso,y){const d=new Date(iso+'T12:00:00');d.setFullYear(d.getFullYear()+y);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+const CHECKST=[['','Choose…'],['none','Not issued yet'],['homeowner','Homeowner has the check'],['sent','Sent to the mortgage company'],['endorsed','Endorsed, waiting on release'],['released','Released / deposited']];
+function officeTodos(js){
+  const T=[],today=todayISO(),now=Date.now();
+  js.forEach(j=>{
+    const nm=esc(j.name1||jobNo(j)),st=SI[j.stage]??0;
+    if(j.completedAt&&j.stage!=='lost'){const y=Math.floor((now-Date.parse(j.completedAt+'T12:00:00'))/(365.25*864e5)+0.05);if(y>=1){const an=addYearsISO(j.completedAt,y),dd=dSince(an);
+      if(dd>=-3&&dd<=14&&!(j.log||[]).some(l=>l.t==='Follow-up texted: Yearly roof checkup'&&now-Date.parse(l.at)<60*864e5))T.push([2,j,`${nm}: ${y}-year roof anniversary. Offer a free checkup`,String(j.phone||'').trim()?FUIX('Yearly roof checkup'):null])}}
+    if(isIns(j)&&j.stage!=='lost'){const cs=j.checkStatus,cd=dSince(j.checkSent);
+      if(cs==='sent'&&cd>=14)T.push([1,j,`${nm}: insurance check at ${esc(j.mortCo||'the mortgage company')} for ${cd} days, not released yet`]);
+      if(cs==='homeowner'&&st>=SI.production)T.push([1,j,`${nm}: homeowner still has the insurance check${n(j.checkAmt)?' ('+money(j.checkAmt)+')':''}`]);}
+    if(j.startDate&&['sold','production'].includes(j.stage)){const dd=-dSince(j.startDate);
+      if(dd>=0&&dd<=3&&j.permitReq==='yes'&&!['approved','final'].includes(j.permitStatus))T.push([dd<=1?0:1,j,`${nm}: starts ${fmtD(j.startDate)}, permit not approved yet`]);
+      if(dd>=0&&dd<=3&&!j.dumpDrop&&n(j.disposal)>0)T.push([1,j,`${nm}: starts ${fmtD(j.startDate)}, no dumpster drop scheduled`]);}
+    if(st>=SI.complete&&j.dumpDrop&&!j.dumpPick&&j.stage!=='lost')T.push([2,j,`${nm}: schedule the dumpster pickup`]);
+    if(j.permitReq==='yes'&&st>=SI.complete&&j.permitStatus!=='final'&&j.stage!=='lost')T.push([2,j,`${nm}: close out the permit (final inspection)`]);
+    (j.returns||[]).forEach(r=>{if(r.status==='to return'&&dSince(String(r.at).slice(0,10))>=5)T.push([2,j,`${nm}: return ${esc(r.qty?r.qty+' ':'')}${esc(r.desc)} to the supplier`])});
+    if(canMoney()&&st>=SI.production&&j.stage!=='lost'){const c=calc(j);if(c.act&&c.tgt&&c.total&&c.act.margin<c.tgt-0.03)T.push([1,j,`${nm}: actual margin ${(c.act.margin*100).toFixed(1)}% vs ${(c.tgt*100).toFixed(0)}% target${c.act.cost>c.cost?` (${money(c.act.cost-c.cost)} over the estimate)`:''}`])}
+  });
+  return T;
+}
+/* ---- Material returns ---- */
+function returnsCard(j){
+  const R=j.returns||[],cm=canMoney();
+  const lab={'to return':'To return',returned:'Returned, waiting on credit',credited:'Credited'};
+  return `<div class="xc"><h3>Leftover materials and returns</h3>${R.length?'':'<p class="fine">Log leftover bundles, rolls or boxes here so they get returned and the credit comes off the job cost.</p>'}
+   ${R.map((r,i)=>`<div class="co"><div><b>${esc(r.qty?r.qty+' × ':'')}${esc(r.desc)}</b> <span class="pill${r.status==='credited'?' ok':' dr'}">${lab[r.status]||r.status}</span>${r.credit?' · credit '+money(r.credit):''}</div>
+    <div class="row" style="gap:6px;margin-top:6px">${r.status==='to return'?`<button class="g sm" data-rtn="${i}|returned">Mark returned</button>`:''}${cm&&r.status!=='credited'?`<input id="rtnAmt${i}" type="number" inputmode="decimal" step="any" placeholder="Credit $" style="max-width:120px;min-height:36px"><button class="g sm" data-rtn="${i}|credited">Credit received</button>`:''}${r.status!=='credited'?`<button class="g sm" data-rtnx="${i}" aria-label="Remove">✕</button>`:''}</div></div>`).join('')}
+   <div class="row" style="margin-top:8px"><input id="rtnQty" type="number" inputmode="decimal" placeholder="Qty" style="max-width:90px"><input id="rtnDesc" placeholder="What's left over, e.g. bundles of Duration Driftwood" style="flex:1;min-width:200px"><button class="g" id="rtnAdd">Add</button></div></div>`;
+}
+/* ---- Reports: leaderboard, commissions, QuickBooks ---- */
+function paidOn(j){const l=(j.log||[]).filter(x=>/Moved to Paid/.test(x.t)).pop();return l?String(l.at).slice(0,10):null}
+function leaderboard(r){
+  const T=teamOf(['owner','manager','rep']);if(!T.length)return '';
+  const rows=T.map(t=>{const e=String(t.email).toLowerCase().trim(),mine=j=>String(j.rep||'').toLowerCase().trim()===e;
+    const K=KNOCKS.filter(k=>String(k.rep||'').toLowerCase()===e&&inRange(String(k.created_at||'').slice(0,10),r));
+    const sold=db.jobs.filter(j=>!j.sample&&mine(j)&&j.stage!=='lost'&&inRange(soldDate(j),r));
+    return{n:t.name||t.email,d:K.length,a:K.filter(k=>['appt','lead'].includes(k.status)).length,l:db.jobs.filter(j=>!j.sample&&mine(j)&&inRange(j.created,r)).length,s:sold.length,rev:sold.reduce((a,j)=>a+calc(j).total,0)}});
+  rows.sort((a,b)=>b.rev-a.rev||b.s-a.s||b.d-a.d);
+  return `<div class="card"><h2>Leaderboard</h2><div class="scroll"><table class="l rep"><thead><tr><th>Rep</th><th class="n">Doors</th><th class="n">Appointments</th><th class="n">Leads</th><th class="n">Sold</th><th class="n">Revenue</th></tr></thead><tbody>
+   ${rows.map((x,i)=>`<tr><td>${i===0&&x.rev?'🏆 ':''}${esc(x.n)}</td><td class="n">${x.d}</td><td class="n">${x.a}</td><td class="n">${x.l}</td><td class="n">${x.s}</td><td class="n">${money(x.rev)}</td></tr>`).join('')}</tbody></table></div>
+   <p class="fine" style="margin-top:6px">Doors and appointments come from Map pins. Leads and sales count jobs with that rep assigned.</p></div>`;
+}
+function commReport(r){
+  const T=teamOf(['owner','manager','rep']).filter(t=>n(t.comm));if(!T.length)return '';
+  const blocks=T.map(t=>{const e=String(t.email).toLowerCase().trim();
+    const J=db.jobs.filter(j=>!j.sample&&String(j.rep||'').toLowerCase().trim()===e&&j.stage==='paid');
+    const owed=J.filter(j=>!j.commPaid),paid=J.filter(j=>j.commPaid&&inRange(j.commPaid,r));
+    const tot=a=>a.reduce((x,j)=>x+commission(j),0);
+    return `<h3 style="margin:14px 0 6px">${esc(t.name||t.email)} <span class="fine">· ${n(t.comm)}% of ${t.basis==='revenue'?'revenue':'profit'}</span></h3>
+     ${owed.length?`<div class="scroll"><table class="l rep"><thead><tr><th>Job</th><th>Paid in full</th><th class="n">Price</th><th class="n">Commission</th><th></th></tr></thead><tbody>${owed.map(j=>`<tr><td><button class="lnk" data-open="${j.id}">${esc(j.name1||jobNo(j))}</button></td><td>${paidOn(j)?fmtD(paidOn(j)):''}</td><td class="n">${money(calc(j).total)}</td><td class="n"><b>${money(commission(j))}</b></td><td style="text-align:right">${isOwner()?`<button class="g sm" data-commpaid="${j.id}">Mark paid</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="fine">Nothing owed right now.</p>'}
+     <p class="fine">Owed now: <b>${money(tot(owed))}</b> · Paid out this period: ${money(tot(paid))} <button class="g sm" data-commprint="${esc(e)}" style="margin-left:8px">Print statement</button></p>`}).join('');
+  return `<div class="card"><h2>Commission statements</h2><p class="fine" style="margin-top:-4px">Commission is owed once a job is paid in full, using actual costs when the bills are in.</p>${blocks}</div>`;
+}
+function printComm(e){
+  const t=teamOf().find(x=>String(x.email).toLowerCase().trim()===e);if(!t)return;
+  const J=db.jobs.filter(j=>!j.sample&&String(j.rep||'').toLowerCase().trim()===e&&j.stage==='paid'&&!j.commPaid);
+  const w=open('','_blank');if(!w){setSync('Allow pop-ups to print the statement.',1);return}
+  w.document.write(`<!doctype html><title>Commission statement</title><body style="font:14px system-ui;padding:30px;max-width:760px;margin:auto"><h2 style="margin:0">${esc(db.settings.bizName)}</h2><p>Commission statement for <b>${esc(t.name||t.email)}</b> · ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</p>
+   <table style="width:100%;border-collapse:collapse"><tr><th style="text-align:left;border-bottom:2px solid #111;padding:6px">Job</th><th style="text-align:left;border-bottom:2px solid #111;padding:6px">Address</th><th style="text-align:right;border-bottom:2px solid #111;padding:6px">Price</th><th style="text-align:right;border-bottom:2px solid #111;padding:6px">Commission</th></tr>
+   ${J.map(j=>`<tr><td style="padding:6px;border-bottom:1px solid #ddd">${esc(j.name1||'')} (${esc(jobNo(j))})</td><td style="padding:6px;border-bottom:1px solid #ddd">${esc(j.addr||'')}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:right">${money(calc(j).total)}</td><td style="padding:6px;border-bottom:1px solid #ddd;text-align:right">${money(commission(j))}</td></tr>`).join('')}
+   <tr><td colspan="3" style="padding:8px;text-align:right"><b>Total</b></td><td style="padding:8px;text-align:right"><b>${money(J.reduce((a,j)=>a+commission(j),0))}</b></td></tr></table><script>print()<\/script></body>`);w.document.close();
+}
+function csvDownload(name,rows){const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+const usD=iso=>{if(!iso)return '';const[y,m,d]=String(iso).slice(0,10).split('-');return `${m}/${d}/${y}`};
+function qbExport(kind){
+  const r=$('#repRange').value||'m',J=db.jobs.filter(j=>!j.sample&&j.invoice);
+  if(kind==='inv'){const L=J.filter(j=>inRange(j.invoice.date,r));
+    csvDownload(`Empower invoices for QuickBooks (${r}).csv`,[['InvoiceNo','Customer','InvoiceDate','DueDate','Terms','Memo','Item(Product/Service)','ItemDescription','ItemQuantity','ItemRate','ItemAmount','Taxable'],
+      ...L.map(j=>[j.invoice.no,j.name1||'',usD(j.invoice.date),usD(j.invoice.date),'Due on receipt',jobAddr(j),isIns(j)?'Roofing (insurance)':'Roofing',`${SYS[j.system]||'Roofing'} at ${jobAddr(j)}`,1,n(j.invoice.total).toFixed(2),n(j.invoice.total).toFixed(2),'N'])]);
+    setSync(`${L.length} invoice${L.length===1?'':'s'} exported`)}
+  else{const P=[];J.forEach(j=>(j.payments||[]).forEach(p=>{if(inRange(p.date,r))P.push([usD(p.date),j.name1||'',j.invoice.no,p.method||'',n(p.amt).toFixed(2),jobAddr(j)])}));
+    csvDownload(`Empower payments (${r}).csv`,[['Date','Customer','InvoiceNo','Method','Amount','Memo'],...P]);setSync(`${P.length} payment${P.length===1?'':'s'} exported`)}
+}
+/* ---- Website leads ---- */
+const leadFormUrl=src=>location.origin+location.pathname.replace(/[^/]*$/,'')+'lead.html'+(src?'?src='+encodeURIComponent(src):'');
+async function mergeWebLeads(){
+  if(!sb||!user||!canMoney())return false;let r;try{r=await sb.from('web_leads').select('*').is('job_id',null).limit(50)}catch(e){return false}
+  if(r.error||!r.data||!r.data.length)return false;let any=false;
+  for(const x of r.data){
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    let c;try{c=await sb.from('web_leads').update({job_id:id,handled_by:user.email||''}).eq('id',x.id).is('job_id',null).select()}catch(e){continue}
+    if(c.error||!c.data||!c.data.length)continue;
+    const src=LEADSRC.includes(x.source)?x.source:'Website';
+    const j=newJob({name1:x.name||'',phone:x.phone||'',email:x.email||'',addr:x.addr||'',cityLine:x.city||db.settings.cityState,zip:x.zip||'',leadSrc:src,type:/insur|hail|storm|claim/i.test((x.need||'')+' '+(x.message||''))?'insurance':'retail'});
+    j.id=id;j.leadNote=[x.need,x.message].filter(Boolean).join(': ');log(j,`Lead came in from the ${src==='Website'?'website':src} form`);db.jobs.push(j);save(j);
+    setSync(`New lead from the ${src==='Website'?'website':'online'} form: ${x.name||'(no name)'}`);any=true;
+  }
+  return any;
+}
+function webLeadCard(){
+  const u=leadFormUrl('Website');
+  return `<fieldset><legend>Online lead form</legend><p class="fd">Anyone who fills this out lands in your Pipeline as a new lead within a minute, with the lead source set.</p>
+   <p><b>Your form:</b> <a href="${esc(leadFormUrl(''))}" target="_blank" rel="noopener">${esc(leadFormUrl(''))}</a></p>
+   <p class="fine">Use a different link for each place so Reports show where leads come from: <br>Google profile: <code>${esc(leadFormUrl('Google'))}</code><br>Facebook / Instagram: <code>${esc(leadFormUrl('Facebook / Instagram'))}</code><br>Yard sign QR code: <code>${esc(leadFormUrl('Yard sign'))}</code></p>
+   <p class="fine" style="margin-top:10px"><b>To put it on your website</b>, paste this where you want the form:</p>
+   <pre class="sql" style="white-space:pre-wrap">${esc(`<iframe src="${u}" title="Free roof inspection" style="width:100%;height:820px;border:0"></iframe>`)}</pre>
+   <button class="g sm" id="copyEmbed">Copy website code</button></fieldset>`;
 }
 
 /* ---------- views ---------- */
@@ -2813,6 +3020,21 @@ document.addEventListener('click',async e=>{
     KNOCKS=KNOCKS.filter(x=>x!==k);knockSel=null;renderKnockPanel();drawKnocks();try{await sb.from('knocks').delete().eq('id',k.id)}catch(e){}return}
 });
 document.addEventListener('change',e=>{const id=e.target.id;if(!MAP)return;if(id==='mlJobs')drawJobs();if(id==='mlHail'||id==='hailDays'||id==='hailMin')drawHail();if(id==='mlKnock')drawKnocks()});
+
+/* ---------- handlers: batch 3 ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const j=cur();
+  if(b.id==='rtnAdd'&&j){const d=($('#rtnDesc').value||'').trim();if(!d){$('#rtnDesc').focus();return}(j.returns=j.returns||[]).push({desc:d,qty:$('#rtnQty').value||'',status:'to return',at:new Date().toISOString(),by:user?.email||''});log(j,'Leftover material logged: '+d);j.updated=Date.now();save(j);renderFlow();return}
+  if(b.dataset.rtn&&j){const[i,stt]=b.dataset.rtn.split('|'),r=(j.returns||[])[+i];if(!r)return;
+    if(stt==='credited'){const a=n($('#rtnAmt'+i)?.value);if(!a){$('#rtnAmt'+i)?.focus();return}r.credit=a;(j.bills=j.bills||[]).push({id:Date.now().toString(36),cat:'mat',amount:-a,vendor:(j.supplier||'Supplier')+' return credit',name:'Return: '+r.desc,date:todayISO(),found:true,how:'return credit'});applyBills(j)}
+    r.status=stt;log(j,`Return ${stt==='credited'?'credited '+money(r.credit):'marked returned'}: ${r.desc}`);j.updated=Date.now();save(j);renderFlow();renderSummary();return}
+  if(b.dataset.rtnx!==undefined&&j){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Remove?';return}j.returns.splice(+b.dataset.rtnx,1);save(j);renderFlow();return}
+  if(b.dataset.commpaid){const x=db.jobs.find(y=>y.id===b.dataset.commpaid);if(!x)return;x.commPaid=todayISO();log(x,`Commission paid to ${repName(x)}: ${money(commission(x))}`);x.updated=Date.now();save(x);renderReports();return}
+  if(b.dataset.commprint){printComm(b.dataset.commprint);return}
+  if(b.id==='qbInv'){qbExport('inv');return}
+  if(b.id==='qbPay'){qbExport('pay');return}
+  if(b.id==='copyEmbed'){navigator.clipboard?.writeText(`<iframe src="${leadFormUrl('Website')}" title="Free roof inspection" style="width:100%;height:820px;border:0"></iframe>`).then(()=>setSync('Website code copied')).catch(()=>{});return}
+});
 const SQL=`-- Empower Job Builder: run once in Supabase > SQL Editor
 create table if not exists public.jobs (
   id text primary key,
@@ -2959,7 +3181,74 @@ create table if not exists public.knocks(
 );
 alter table public.knocks enable row level security;
 drop policy if exists "team knocks" on public.knocks;
-create policy "team knocks" on public.knocks for all to authenticated using (true) with check (true);`;
+create policy "team knocks" on public.knocks for all to authenticated using (true) with check (true);
+-- Homeowner picks Economy / Standard / Elite on the estimate link
+create table if not exists public.share_picks(
+  token text primary key references public.shares(token) on delete cascade,
+  job_id text not null,
+  choice text not null,
+  picked_at timestamptz not null default now()
+);
+alter table public.share_picks enable row level security;
+drop policy if exists "team reads picks" on public.share_picks;
+create policy "team reads picks" on public.share_picks for select to authenticated using (true);
+drop function if exists public.open_share(text, text);
+create function public.open_share(p_token text, p_device text default null)
+returns table(kind text, title text, contact text, html text, signable boolean, signed_name text, signed_at timestamptz, signature text, picked text)
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  if p_token is null or length(p_token) < 24 then return; end if;
+  insert into share_views(token, job_id, kind, device)
+    select s.token, s.job_id, s.kind, left(coalesce(p_device, ''), 40) from shares s where s.token = p_token;
+  return query select s.kind, s.title, s.contact, s.html, s.signable, g.signer_name, g.signed_at, g.signature, k.choice
+    from shares s left join share_signs g on g.token = s.token left join share_picks k on k.token = s.token where s.token = p_token;
+end $$;
+revoke all on function public.open_share(text, text) from public;
+grant execute on function public.open_share(text, text) to anon, authenticated;
+create or replace function public.pick_option(p_token text, p_choice text)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+#variable_conflict use_column
+declare v_job text; v_kind text;
+begin
+  if p_token is null or length(p_token) < 24 then raise exception 'bad link'; end if;
+  if p_choice not in ('economy', 'standard', 'elite') then raise exception 'bad choice'; end if;
+  select s.job_id, s.kind into v_job, v_kind from shares s where s.token = p_token;
+  if v_job is null or v_kind <> 'estimate' then raise exception 'not pickable'; end if;
+  insert into share_picks(token, job_id, choice) values (p_token, v_job, p_choice)
+    on conflict (token) do update set choice = excluded.choice, picked_at = now();
+  return true;
+end $$;
+revoke all on function public.pick_option(text, text) from public;
+grant execute on function public.pick_option(text, text) to anon, authenticated;
+
+-- Online lead form (lead.html): anyone can submit, only the team can read
+create table if not exists public.web_leads(
+  id bigserial primary key,
+  name text, phone text, email text, addr text, city text, zip text, need text, message text, source text,
+  created_at timestamptz not null default now(),
+  job_id text, handled_by text
+);
+alter table public.web_leads enable row level security;
+drop policy if exists "team reads web leads" on public.web_leads;
+create policy "team reads web leads" on public.web_leads for select to authenticated using (true);
+drop policy if exists "team handles web leads" on public.web_leads;
+create policy "team handles web leads" on public.web_leads for update to authenticated using (true) with check (true);
+create or replace function public.submit_lead(p_name text, p_phone text, p_email text, p_addr text, p_city text, p_zip text, p_need text, p_message text, p_source text, p_hp text default '')
+returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(p_hp, '') <> '' then return true; end if;
+  if length(trim(coalesce(p_name, ''))) < 2 then raise exception 'name'; end if;
+  if length(regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g')) < 10 and position('@' in coalesce(p_email, '')) = 0 then raise exception 'contact'; end if;
+  if (select count(*) from web_leads where created_at > now() - interval '10 minutes') >= 15 then raise exception 'busy'; end if;
+  insert into web_leads(name, phone, email, addr, city, zip, need, message, source)
+    values (left(trim(p_name), 120), left(coalesce(p_phone, ''), 40), left(coalesce(p_email, ''), 160), left(coalesce(p_addr, ''), 200), left(coalesce(p_city, ''), 80), left(coalesce(p_zip, ''), 12), left(coalesce(p_need, ''), 80), left(coalesce(p_message, ''), 2000), left(coalesce(p_source, 'Website'), 40));
+  return true;
+end $$;
+revoke all on function public.submit_lead(text, text, text, text, text, text, text, text, text, text) from public;
+grant execute on function public.submit_lead(text, text, text, text, text, text, text, text, text, text) to anon, authenticated;`;
 
 async function boot(){
   show('loading');
@@ -2974,13 +3263,14 @@ async function boot(){
   show('jobs');
 }
 setInterval(()=>{const j=cur();if(view==='job'&&j&&j.stage==='sent'&&j.docusign&&!dirty.size)loadAll().then(ok=>{if(ok&&view==='job'&&cur())renderFlow()})},30000);
+setInterval(()=>{if(document.visibilityState!=='visible'||!user||!sb)return;const rr=a=>{if(a&&view==='jobs')renderJobs()};mergePicks().then(rr);mergeWebLeads().then(rr)},50000);
 setInterval(()=>{if(document.visibilityState==='visible'&&user&&sb)mergeLinkSigns().then(a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()&&!document.activeElement?.matches?.('input,textarea,select'))renderFlow()})},45000);
 setInterval(()=>{if(document.visibilityState==='visible'&&user&&sb)loadViews().then(ch=>{if(!ch)return;if(view==='jobs')renderJobs();else if(view==='job'&&!document.activeElement?.matches?.('input,textarea,select'))renderFlow()})},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='jobs')loadAll().then(ok=>{if(ok)renderJobs()})});
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
 /* test hook (only with ?test in the address) */
-if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,briefText,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
+if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
 
 /* Phone app: installable + opens offline (only when served from the team link, not a local file) */

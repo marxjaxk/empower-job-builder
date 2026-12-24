@@ -26,6 +26,7 @@
   .sign .go{font:inherit;font-weight:700;font-size:17px;background:#F26A21;color:#111;border:0;border-radius:10px;padding:13px 20px;cursor:pointer;margin-top:14px;width:100%}
   .sign .go:disabled{opacity:.45;cursor:not-allowed}.sign .clr{font:inherit;font-size:13px;background:#e6e6e2;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;margin-top:6px}
   .sign .err{color:#c62828;font-weight:600}.done{max-width:8.5in;margin:12px auto 0;background:#e3f4e8;color:#1f7a3a;border-radius:10px;padding:12px 16px;font-weight:600;box-sizing:border-box}
+  .opts .go{margin-top:8px;background:#fff;border:2px solid #F26A21;text-align:left;font-size:15px}.opts .go.on{background:#F26A21}
   @media print{.sign,.done{display:none}}
   @media print{.bar{display:none}#doc{padding:0}body{background:#fff}}
 </style>
@@ -56,6 +57,16 @@
       el.innerHTML='<div style="font-weight:700;font-size:13px;margin-bottom:6px">Electronic signature</div>';const im=new Image();im.src=g.sig;im.alt='Signature';im.style.cssText='max-width:260px;max-height:90px;display:block;border-bottom:1px solid #111;margin-bottom:4px';el.appendChild(im);
       const t=document.createElement('div');t.textContent='Signed by '+g.name+' on '+w+'.';el.appendChild(t);paper().appendChild(el)};
     const kindWord={contract:'contract',co:'change order'}[r.kind]||'document';
+    const rows=r.kind==='estimate'?[...doc.querySelectorAll('tr[data-pick]')]:[];
+    if(rows.length){
+      const NM={economy:'Economy',standard:'Standard',elite:'Elite'};
+      const box=document.createElement('div');box.className='sign';
+      const draw=(picked,msg)=>{box.innerHTML='<h2>Pick your option</h2><p>'+(msg||'Tap the one you want. We\'ll update your contract to match and send it to you.')+'</p><div class="opts"></div><p class="err" role="alert"></p>';
+        const o=box.querySelector('.opts');rows.forEach(tr=>{const k=tr.dataset.pick,td=tr.querySelectorAll('td');const b=document.createElement('button');b.type='button';b.className='go'+(picked===k?' on':'');
+          b.textContent=(picked===k?'✓ ':'')+NM[k]+(td[1]?' · '+td[1].textContent:'')+(td[2]?' · '+td[2].textContent:'');
+          b.onclick=async()=>{o.querySelectorAll('button').forEach(x=>x.disabled=true);try{const{error:e3}=await sb.rpc('pick_option',{p_token:t,p_choice:k});if(e3)throw e3;draw(k,'Thanks! You picked <b>'+NM[k]+'</b>. We\'ll update your contract and send it to you shortly. You can change your pick here anytime before you sign.')}catch(x){o.querySelectorAll('button').forEach(x=>x.disabled=false);box.querySelector('.err').textContent='That did not go through. Try again, or call us.'}};o.appendChild(b)})};
+      draw(r.picked||'',r.picked?'You picked <b>'+NM[r.picked]+'</b>. Want a different one? Tap it below.':'');const cta=doc.querySelector('.cta');if(cta)doc.insertBefore(box,cta);else doc.appendChild(box);
+    }
     if(r.signed_name){sigBlock({name:r.signed_name,at:r.signed_at,sig:r.signature});const b=document.createElement('div');b.className='done';b.textContent='Signed by '+r.signed_name+' on '+new Date(r.signed_at).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+'. Use Print / Save to keep a copy.';doc.prepend(b);return}
     if(!r.signable)return;
     const CONSENT='I agree to sign this agreement electronically. I have read the whole document, and I understand my electronic signature is legally binding, the same as signing on paper. I can ask Empower for a paper copy at any time.';
