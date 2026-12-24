@@ -1933,8 +1933,8 @@ function parseCSV(t){
 const IMPMAP=[
  ['name',/^(display ?name|name|customer( name)?|contact( name)?|full ?name|record ?name|job ?name|primary contact)$/i],['first',/^first ?name$/i],['last',/^last ?name$/i],
  ['phone',/(mobile|cell|home|main|work)? ?phone|^mobile$|^cell$/i],['email',/e-?mail/i],
- ['addr',/^(address( line)? ?1|street( address)?|address|location address|property address)$/i],['city',/^(city|location city)$/i],['state',/^(state|province|location state)$/i],['zip',/^(zip|zip ?code|postal ?code|location zip)$/i],
- ['status',/^(status|status name|stage)$/i],['type',/^(record ?type|job ?type|type|workflow)$/i],['source',/source/i],['rep',/(sales ?rep|assigned|owner|salesperson)/i],
+ ['addr',/^(address( line)?( ?1)?|street( address)?|location address|property address)$/i],['info',/^(contact )?info$/i],['city',/^(city|location city)$/i],['state',/^(state|province|location state)$/i],['zip',/^(zip|zip ?code|postal ?code|location zip)$/i],
+ ['status',/^(status|status name|stage)$/i],['type',/^(record ?type|job ?type|type|workflow)$/i],['source',/source/i],['rep',/(sales ?rep|owner|salesperson)/i],['assigned',/assigned/i],
  ['claim',/claim/i],['carrier',/(insurance( company)?|carrier)/i],['notes',/^(description|notes?)$/i],['created',/(date ?created|created)/i]];
 function impColumns(head){
   const m={};head.forEach((h,i)=>{const t=String(h).trim();for(const[k,re]of IMPMAP){if(m[k]==null&&re.test(t)){m[k]=i;break}}});return m;
@@ -1942,6 +1942,12 @@ function impColumns(head){
 function impStage(st){
   const s=String(st||'').toLowerCase();
   if(/lost|dead|cancel|closed lost|no sale|declined/.test(s))return'lost';
+  if(/pending customer signature|awaiting signature|contract sent|sent for signature/.test(s))return'sent';
+  if(/pending payment|final invoic|awaiting payment/.test(s))return'invoiced';
+  if(/job prep|job approved|signed contract|ready to build|materials ordered/.test(s))return'sold';
+  if(/in progress/.test(s))return'production';
+  if(/waiting on scope|scope received|estimating/.test(s))return'proposal';
+  if(/appointment/.test(s))return'lead';
   if(/paid|closed won|closed|archived/.test(s))return'paid';
   if(/invoic|billing|final/.test(s))return'invoiced';
   if(/complete/.test(s))return'complete';
@@ -1959,14 +1965,18 @@ function impRead(text){
     const name=(g(r,'first')&&g(r,'last'))?`${g(r,'first')} ${g(r,'last')}`:(g(r,'name')||[g(r,'first'),g(r,'last')].filter(Boolean).join(' '));
     const status=g(r,'status'),stage=impStage(status),ins=/insur|claim/i.test(g(r,'type')+' '+status)||!!g(r,'claim');
     const key=(name+'|'+g(r,'addr')).toLowerCase().replace(/\s+/g,' ');
-    return{name,phone:g(r,'phone'),email:g(r,'email'),addr:g(r,'addr'),city:g(r,'city'),state:g(r,'state'),zip:g(r,'zip'),status,stage,ins,source:g(r,'source'),rep:g(r,'rep'),carrier:g(r,'carrier'),claim:g(r,'claim'),notes:g(r,'notes'),created:g(r,'created'),dup:have.has(key),on:!have.has(key)&&!!name&&!['paid','lost'].includes(stage)};
+    const inf=String(g(r,'info')).split(/<br\s*\/?>|\n/i).map(x=>x.trim()).filter(Boolean);
+    const iPh=(inf.find(x=>/^[mphw]:/i.test(x))||'').replace(/^[mphw]:\s*/i,''),iEm=(inf.find(x=>/^e:/i.test(x))||'').replace(/^e:\s*/i,'');
+    const iCsz=inf.map(x=>x.match(/^(.+?),\s*([A-Z]{2}),?\s*(\d{5})/)).find(Boolean),iSt=inf.find((x,i)=>i>0&&!/^[mphwe]:/i.test(x)&&/\d/.test(x)&&!/,\s*[A-Z]{2},?\s*\d{5}/.test(x))||'';
+    const sameSt=!g(r,'addr')||iSt.toLowerCase().replace(/\W/g,'')===g(r,'addr').toLowerCase().replace(/\W/g,'');
+    return{name,phone:g(r,'phone')||iPh,email:g(r,'email')||iEm,addr:g(r,'addr')||iSt,city:g(r,'city')||(iCsz&&sameSt?iCsz[1]:''),state:g(r,'state')||(iCsz?iCsz[2]:''),zip:g(r,'zip')||(iCsz&&sameSt?iCsz[3]:''),status,stage,ins,source:g(r,'source'),rep:g(r,'rep')||g(r,'assigned'),carrier:g(r,'carrier'),claim:g(r,'claim'),notes:g(r,'notes'),created:g(r,'created'),dup:have.has(key),on:!have.has(key)&&!!name&&!['paid','lost'].includes(stage)};
   }).filter(x=>x.name||x.addr);
   return{head,m,items};
 }
 function renderImport(){
   const el=$('#impArea');if(!IMP){el.hidden=true;return}el.hidden=false;
   const I=IMP.items,on=I.filter(x=>x.on).length,found=Object.keys(IMP.m).filter(k=>!['first','last'].includes(k)).length;
-  const L={lead:'Lead',proposal:'Proposal',sold:'Sold',production:'In production',complete:'Complete',invoiced:'Invoiced',paid:'Paid',lost:'Lost'};
+  const L={lead:'Lead',proposal:'Proposal',sent:'Contract sent',sold:'Sold',production:'In production',complete:'Complete',invoiced:'Invoiced',paid:'Paid',lost:'Lost'};
   el.innerHTML=`<h2>Import from JobNimbus</h2>
   <p class="fd">${I.length} records in the file. I matched ${found} columns: ${Object.keys(IMP.m).map(k=>`<b>${esc(k)}</b> ← ${esc(IMP.head[IMP.m[k]])}`).join(', ')}. Open jobs are checked; paid, lost and ones already in the app are not. Imported jobs come in with the homeowner info, stage, lead source and claim info. Measurements and documents are not in a JobNimbus export, so upload the FirstMate report on each job you keep working.</p>
   <div class="row" style="margin-bottom:8px"><button class="g sm" id="impAll">Check all open</button><button class="g sm" id="impNone">Uncheck all</button><span class="fine">${on} selected</span></div>
@@ -1984,7 +1994,7 @@ function doImport(){
       type:x.ins?'insurance':'retail',carrier:x.carrier,claim:x.claim,leadSrc:src,rep:rep?rep.email:'',created:iso,stage:x.stage,imported:'JobNimbus',
       crewNotes:x.notes?('From JobNimbus: '+x.notes).slice(0,600):''});
     if(SI[x.stage]>=SI.sold&&!j.soldAt)j.soldAt=iso;
-    log(j,`Imported from JobNimbus (status: ${x.status||'none'})`);db.jobs.push(j);save(j);k++;
+    log(j,`Imported from JobNimbus (status: ${x.status||'none'}${x.rep&&!rep?', rep: '+x.rep:''})`);if(x.rep&&!rep)j.jnRep=x.rep;db.jobs.push(j);save(j);k++;
   });
   IMP=null;renderImport();renderJobs();setSync(`Imported ${k} job${k===1?'':'s'} from JobNimbus`);
 }
@@ -3270,7 +3280,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
 /* test hook (only with ?test in the address) */
-if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
+if(/[?&]test\b/.test(location.search))window.T={cur:()=>cur(),db:()=>db,impRead:t=>impRead(t),briefText,officeTodos,pickTodos,mergePicks,mergeWebLeads,nearHail,docStatus,refreshStatus,claimState,crewMatch,claimTodos,knocks:()=>KNOCKS,mergeLinkSigns,calc,orderAuto,suppFlags,missing,docInvoice,docEstimate,docContract,docWO,docOrder};
 }
 
 /* Phone app: installable + opens offline (only when served from the team link, not a local file) */
