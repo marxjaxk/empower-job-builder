@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Empower Roofing &amp; Restoration</title>
+<style>
+  body{margin:0;background:#f3f3f0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111}
+  .bar{position:sticky;top:0;z-index:5;background:#111;color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:4px solid #F26A21}
+  .bar b{font-size:16px}.bar b i{font-style:normal;color:#F26A21}.bar small{display:block;color:#bbb;font-size:12px}
+  .bar a,.bar button{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;text-decoration:none}
+  .bar a{background:#F26A21;color:#111}.bar button{background:#333;color:#fff}
+  .acts{display:flex;gap:8px;flex-wrap:wrap}
+  #doc{padding:16px}
+  .msg{max-width:480px;margin:70px auto;padding:0 20px;text-align:center;line-height:1.5}
+  #doc .paper{box-sizing:border-box;max-width:8.5in;width:100%!important;overflow-wrap:anywhere}
+  @media (max-width:700px){.bar{padding:8px 12px}.bar a,.bar button{padding:8px 10px;font-size:13px}#doc .dh{flex-wrap:wrap;gap:6px}#doc .dh .dt{text-align:left}#doc table{font-size:12px}#doc{padding:8px}#doc .paper{padding:18px!important}#doc .dh{margin:-18px -18px 14px!important;padding:14px 18px!important}#doc .two,#doc .sig,#doc .ctr .boxes{grid-template-columns:1fr!important;display:grid}}
+  @media print{.bar{display:none}#doc{padding:0}body{background:#fff}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="bar"><div><b>EMPOWER <i>ROOFING</i></b><small id="sub">Roofing &amp; Restoration</small></div><div class="acts"><a id="call" href="tel:4176939046">Call us</a><button id="print" type="button">Print / Save</button></div></div>
+<div id="doc"><p class="msg">Opening your document…</p></div>
+<script>
+(async()=>{
+  const doc=document.getElementById('doc'),t=new URLSearchParams(location.hash.slice(1)).get('t')||'';
+  document.getElementById('print').onclick=()=>print();
+  const ua=navigator.userAgent,dev=/iPad|Tablet/i.test(ua)?'Tablet':/Mobi|Android|iPhone/i.test(ua)?'Phone':'Computer';
+  if(t.length<24){doc.innerHTML='<p class="msg">This link is not complete. Please use the full link you were sent, or call us at 417-693-9046.</p>';return}
+  try{
+    const sb=supabase.createClient('https://qqkimnlhpqdgbxyqsruh.supabase.co','sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi',{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data,error}=await sb.rpc('open_share',{p_token:t,p_device:dev});
+    if(error)throw error;
+    const r=(data||[])[0];
+    if(!r){doc.innerHTML='<p class="msg">This link has expired or was replaced with a newer one. Please call us at 417-693-9046 and we will send a fresh link.</p>';return}
+    document.title=(r.title||'Your document')+' · Empower Roofing & Restoration';
+    document.getElementById('sub').textContent=r.title||'Roofing & Restoration';
+    const ph=String(r.contact||'').replace(/[^\d+]/g,'');if(ph)document.getElementById('call').href='tel:'+ph;
+    doc.innerHTML=r.html;
+  }catch(e){doc.innerHTML='<p class="msg">We could not open this right now. Please try again in a minute, or call us at 417-693-9046.</p>'}
+})();
+</script>
+</body>
+</html>

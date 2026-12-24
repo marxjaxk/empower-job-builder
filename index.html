@@ -183,7 +183,7 @@ legend{font-weight:700;padding:0 6px;font-size:17px}
   </div>
 </section>
 
-<style>
+<style id="docCss">
 .dtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .dtabs button{background:#e6e6e2;color:var(--ink)}.dtabs button.on{background:var(--k);color:#fff}
 .ed input{min-height:38px;padding:6px 8px;font-size:15px}
@@ -252,6 +252,7 @@ mark.fix{background:#fff3a3;padding:0 2px}
       </div>
       <div class="row" style="margin-bottom:14px">
         <button class="o" id="printBtn">Print / Save as PDF</button>
+        <button class="g" id="docShare" hidden>Send as a link (see when they open it)</button>
         <span class="sub" style="margin:0;font-size:14px">In the print window, choose "Save as PDF" to get the file for e-sign or email.</span>
       </div>
       <div id="orderEd" class="card ed" hidden></div>
@@ -388,6 +389,7 @@ async function loadAll(){
     db.cur=db.jobs.some(x=>x.id===keep)?keep:null;
     if(!db.jobs.length&&!s.data){const x=sampleJob();db.jobs.push(x);save(x);saveSettings()}
     seedPrices();
+    loadViews();
     await mergeSignatures();
     cacheLocal();if(!dirty.size)setSync('All changes saved');return true;
   }catch(e){setSync("Can't reach the server",1);return false}
@@ -1075,6 +1077,7 @@ function renderDocs(){
   const avail={estimate:!cr,order:true,wo:true,contract:!cr,invoice:!cr&&!!j.invoice,supp:!cr&&isIns(j)&&!!j.scope&&suppFlags(j).some(f=>!f.info),coc:!cr&&isIns(j)&&st>=SI.production,co:!cr&&!!(j.cos||[]).length,lien:!cr&&!!j.invoice,warranty:!cr&&st>=SI.complete,all:!cr};
   $('#dtabs').querySelectorAll('button').forEach(b=>b.hidden=!avail[b.dataset.d]);
   if(!avail[curDoc])curDoc=cr?'wo':'estimate';
+  const dsb=$('#docShare');if(dsb){const ok=!cr&&SHARE_KINDS[curDoc]&&(curDoc==='invoice'?!!j.invoice:curDoc==='co'?true:j.approved);dsb.hidden=!ok;dsb.dataset.share=curDoc}
   $('#dtabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===curDoc));
   const c=calc(j),D={estimate:docEstimate,order:docOrder,wo:docWO,contract:docContract};if(j.invoice)D.invoice=docInvoice;
   const X={supp:docSupp,coc:docCOC,co:docCO,lien:docLien,warranty:docWarranty};
@@ -1730,6 +1733,7 @@ function extraCards(j){
      ${j.stage==='paid'&&!s.reviewLink?'<p class="fine">Add your Google review link in Settings and it goes in the text.</p>':''}</div>`);
   }
   if(jobEvents(j).length&&st>=SI.sold)out.push(`<div class="xc"><h3>Calendar</h3><p class="fine">${j.startDate?'Start '+fmtD(j.startDate):''}${j.startDate&&j.delDate?' · ':''}${j.delDate?'Delivery '+fmtD(j.delDate):''}</p><div class="row"><button class="g" id="icsJob">Add to my phone calendar</button></div></div>`);
+  if(!cr)out.push(viewsCard(j));
   if(!cr&&String(j.phone||'').trim()){
     const def=txPick??TEXT_FOR[j.stage]??0;
     out.push(`<div class="xc"><h3>Text the customer</h3><div class="row"><select id="txSel" style="max-width:280px" aria-label="Message">${TEXTS.map((t,i)=>`<option value="${i}"${i===def?' selected':''}>${t[0]}</option>`).join('')}</select></div>
@@ -1752,7 +1756,7 @@ function todos(){
     if(['sold','production'].includes(j.stage)&&!j.startDate)T.push([2,j,`${nm}: sold, no start date yet`]);
     if(j.startDate&&j.stage==='sold'){const w=wxFor(j,j.startDate);if(badDay(w))T.push([0,j,`${nm}: bad weather on start day ${fmtD(j.startDate)} (${w.rain}% rain, ${Math.round(w.wind)} mph wind)`])}
   });
-  if(role()!=='crew')T.push(...followUps(js));
+  if(role()!=='crew')T.push(...followUps(js),...viewFollowUps(js));
   return T.sort((a,b)=>a[0]-b[0]);
 }
 const todoHtml=T=>T.length?`<ul class="todo">${T.map(([p,j,t,tx])=>`<li class="p${p}"><button class="lnk" data-open="${j.id}">${t}</button>${tx!=null?` <button class="g sm" data-fu="${j.id}|${tx}" style="margin-left:6px">Text ${esc(first(j))}</button>`:''}</li>`).join('')}</ul>`:'<p class="fine">Nothing waiting. Nice.</p>';
@@ -2123,6 +2127,68 @@ function suggestStart(j){
   return null;
 }
 
+
+/* ===================== Customer view links: see when the homeowner opens it ===================== */
+const SHARE_KINDS={estimate:'Estimate',contract:'Contract',invoice:'Invoice',co:'Change order'};
+let VIEWS={},viewsSeen=null;
+const newToken=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const viewUrl=t=>location.origin+location.pathname.replace(/[^/]*$/,'')+'view.html#t='+t;
+function docCssVars(){const cs=getComputedStyle(document.documentElement);return ':root{'+['--o','--o2','--k','--ink','--red','--grn','--mut','--line'].map(v=>`${v}:${(cs.getPropertyValue(v)||'').trim()||'initial'}`).join(';')+'}'}
+async function makeShare(j,kind){
+  const D={estimate:docEstimate,contract:docContract,invoice:docInvoice,co:docCO}[kind],c=calc(j);
+  const html=`<style>${docCssVars()}${$('#docCss').textContent}</style>${D(j,c)}`;
+  const token=newToken(),title=`${SHARE_KINDS[kind]} for ${j.name1||'you'}`;
+  const r=await sb.from('shares').insert({token,job_id:j.id,kind,title,contact:db.settings.phone,html,created_by:user?.email||''});
+  if(r.error)throw r.error;
+  (j.shares=j.shares||[]).push({token,kind,at:Date.now(),by:user?.email||''});log(j,`${SHARE_KINDS[kind]} link sent`);j.updated=Date.now();save(j);
+  return viewUrl(token);
+}
+async function sendShare(btn,kind){
+  const j=cur();if(!j||!sb)return;
+  if(!j.approved&&kind!=='invoice'){setSync('Approve the job first, so the customer never sees a draft.',1);return}
+  btn.disabled=true;const was=btn.textContent;btn.textContent='Making the link…';
+  try{
+    const url=await makeShare(j,kind),msg=`Hi ${first(j)}, here's your ${SHARE_KINDS[kind].toLowerCase()} from Empower Roofing & Restoration: ${url}`;
+    navigator.clipboard?.writeText(msg).catch(()=>{});
+    let done=false;
+    if(navigator.share&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title:SHARE_KINDS[kind],text:msg});done=true}catch(e){if(e.name==='AbortError')done=true;else throw e}}
+    if(!done&&String(j.phone||'').trim()&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent))location.href=smsLink(j.phone,msg);
+    setSync(`Link ready${done?'':' and copied (paste it into a text or email)'}. You'll see here when they open it.`);
+    if(view==='job')renderFlow();
+  }catch(e){setSync(/relation|does not exist|schema cache|permission/i.test(e.message||'')?'View links need the one-time database update. Ask Claude to run it.':"Couldn't make the link. Try again.",1)}
+  finally{btn.disabled=false;btn.textContent=was}
+}
+async function loadViews(){
+  if(!sb||!user)return false;
+  try{
+    const r=await sb.from('share_views').select('token,job_id,kind,viewed_at,device').order('viewed_at',{ascending:false}).limit(3000);
+    if(r.error)return false;
+    const V={};(r.data||[]).forEach(v=>{(V[v.job_id]=V[v.job_id]||[]).push(v)});
+    const total=(r.data||[]).length,changed=total!==viewsSeen;
+    if(viewsSeen!=null&&total>viewsSeen){const v=r.data[0],j=db.jobs.find(x=>x.id===v.job_id);if(j)setSync(`${j.name1||'A customer'} just opened the ${(SHARE_KINDS[v.kind]||v.kind).toLowerCase()}`)}
+    viewsSeen=total;VIEWS=V;return changed;
+  }catch(e){return false}
+}
+const whenTxt=t=>{const d=new Date(t),today=new Date();const same=d.toDateString()===today.toDateString();return (same?'today ':d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ')+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+function viewsCard(j){
+  const st=SI[j.stage]??0,S=j.shares||[],V=VIEWS[j.id]||[];
+  const can=k=>k==='invoice'?!!j.invoice:k==='co'?(j.cos||[]).length>0:j.approved;
+  const kinds=st>=SI.invoiced?['invoice']:st>=SI.sold?['co']:['estimate','contract'];
+  const rows=Object.keys(SHARE_KINDS).filter(k=>S.some(s=>s.kind===k)).map(k=>{const sent=S.filter(s=>s.kind===k).pop(),vs=V.filter(v=>v.kind===k);
+    return `<tr><td><b>${SHARE_KINDS[k]}</b><div class="fine">Link sent ${whenTxt(sent.at)}</div></td><td>${vs.length?`<span class="pill ok">Opened ${vs.length} time${vs.length>1?'s':''}</span><div class="fine">Last ${whenTxt(vs[0].viewed_at)}${vs[0].device?' on a '+esc(vs[0].device.toLowerCase()):''}</div>`:'<span class="pill dr">Not opened yet</span>'}</td></tr>`}).join('');
+  const btns=kinds.filter(can).map(k=>`<button class="${S.some(s=>s.kind===k)?'g':'o'}" data-share="${k}">${S.some(s=>s.kind===k)?'Send a new':'Send the'} ${SHARE_KINDS[k].toLowerCase()} link</button>`).join('');
+  if(!rows&&!btns)return '';
+  return `<div class="xc"><h3>Customer view links</h3><p class="fine">Send a private link instead of a PDF and you'll see when they open it. ${j.approved||st>=SI.invoiced?'':'Approve the job first, so they never see a draft.'}</p>
+   ${rows?`<table class="l">${rows}</table>`:''}${btns?`<div class="row" style="margin-top:8px">${btns}</div>`:''}</div>`;
+}
+function viewFollowUps(js){
+  const F=[];
+  js.forEach(j=>{if(!['proposal','sent'].includes(j.stage))return;const V=(VIEWS[j.id]||[]).filter(v=>Date.now()-Date.parse(v.viewed_at)<3*864e5);if(!V.length)return;
+    const k=V[0].kind,n2=V.filter(v=>v.kind===k).length;
+    F.push([0,j,`${esc(j.name1||jobNo(j))} opened the ${(SHARE_KINDS[k]||k).toLowerCase()} ${n2>1?n2+' times, last ':''}${whenTxt(V[0].viewed_at)}. Reach out while it's fresh`,String(j.phone||'').trim()?(k==='contract'?1:0):null])});
+  return F;
+}
+
 /* ---------- views ---------- */
 let view='loading';
 function show(v){
@@ -2163,6 +2229,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.prx!==undefined){const P=[...(db.settings.prices||[])];P.splice(+b.dataset.prx,1);db.settings.prices=P;saveSettings();return renderPrices()}
   if(b.id==='prFromJob'){const j=cur(),c=calc(j),P=[...(db.settings.prices||[])];orderLines(j,c).forEach(l=>{const nm=String(l.item||'').replace(/^[^:]{2,60}\):\s*/,'').split(/, | \(/)[0].trim();if(nm&&!P.some(p=>String(p.name||'').trim().toLowerCase()&&nm.toLowerCase().includes(String(p.name).trim().toLowerCase())))P.push({name:nm,unit:l.unit||'',abc:'',srs:'',qxo:''})});db.settings.prices=P;saveSettings();return renderPrices()}
   if(b.id==='sendOrder'){sendOrder(b);return}
+  if(b.dataset.share){sendShare(b,b.dataset.share);return}
   if(b.dataset.fu){const[id,ix]=b.dataset.fu.split('|'),j=db.jobs.find(x=>x.id===id);if(!j)return;const body=FOLLOW[+ix][1](j);log(j,'Follow-up texted: '+FOLLOW[+ix][0]);j.updated=Date.now();save(j);renderJobs();location.href=smsLink(j.phone,body);return}
   if(b.id==='pasteBtn'){const a=$('#pasteArea');a.hidden=!a.hidden;if(!a.hidden){renderPaste();$('#pasteText').focus()}return}
   if(b.id==='pasteCancel'){$('#pasteArea').hidden=true;return}
@@ -2387,7 +2454,45 @@ create table if not exists public.signatures (
   updated_at timestamptz not null default now()
 );
 alter table public.signatures enable row level security;
-create policy "team read signatures" on public.signatures for select to authenticated using (true);`;
+create policy "team read signatures" on public.signatures for select to authenticated using (true);
+
+-- Customer view links: see when a homeowner opens the estimate or contract
+create table if not exists public.shares(
+  token text primary key,
+  job_id text not null,
+  kind text not null,
+  title text,
+  contact text,
+  html text not null,
+  created_at timestamptz default now(),
+  created_by text
+);
+create table if not exists public.share_views(
+  id bigserial primary key,
+  token text references public.shares(token) on delete cascade,
+  job_id text,
+  kind text,
+  viewed_at timestamptz default now(),
+  device text
+);
+alter table public.shares enable row level security;
+alter table public.share_views enable row level security;
+drop policy if exists "team shares" on public.shares;
+create policy "team shares" on public.shares for all to authenticated using (true) with check (true);
+drop policy if exists "team reads views" on public.share_views;
+create policy "team reads views" on public.share_views for select to authenticated using (true);
+-- Homeowners have no login: this one function shows a single shared document by its long random token and logs the view.
+create or replace function public.open_share(p_token text, p_device text default null)
+returns table(kind text, title text, contact text, html text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_token is null or length(p_token) < 24 then return; end if;
+  insert into share_views(token, job_id, kind, device)
+    select s.token, s.job_id, s.kind, left(coalesce(p_device, ''), 40) from shares s where s.token = p_token;
+  return query select s.kind, s.title, s.contact, s.html from shares s where s.token = p_token;
+end $$;
+revoke all on function public.open_share(text, text) from public;
+grant execute on function public.open_share(text, text) to anon, authenticated;`;
 
 async function boot(){
   show('loading');
@@ -2402,6 +2507,7 @@ async function boot(){
   show('jobs');
 }
 setInterval(()=>{const j=cur();if(view==='job'&&j&&j.stage==='sent'&&j.docusign&&!dirty.size)loadAll().then(ok=>{if(ok&&view==='job'&&cur())renderFlow()})},30000);
+setInterval(()=>{if(document.visibilityState==='visible'&&user&&sb)loadViews().then(ch=>{if(!ch)return;if(view==='jobs')renderJobs();else if(view==='job'&&!document.activeElement?.matches?.('input,textarea,select'))renderFlow()})},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='jobs')loadAll().then(ok=>{if(ok)renderJobs()})});
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
