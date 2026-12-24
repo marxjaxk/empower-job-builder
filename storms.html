@@ -145,12 +145,14 @@
     res.forEach(r=>(r.features||[]).forEach(f=>{const p=f.properties;const key=p.valid+p.lat+p.lon+p.typetext;if(seen.has(key)||!keep(p))return;seen.add(key);out.push(p)}));
     return out.sort((a,b)=>b.valid<a.valid?-1:1);
   }
+  /* one row per day + event + place, keeping the biggest report */
+  const dedupe=L=>{const m=new Map();L.forEach(p=>{const k=ymd(p.valid)+'|'+evName(p)+'|'+area(p);const o=m.get(k);if(!o||(+p.magnitude||0)>(+o.magnitude||0))m.set(k,o&&o.valid>p.valid?{...p,valid:o.valid}:p)});return [...m.values()].sort((a,b)=>b.valid<a.valid?-1:1)};
 
   /* ---------- Storm log (last 12 months) ---------- */
   let ALL=[],shown=15,kind='all';
   const inArea=p=>{const a=$('area').value,c=$('county').value;if(c)return p.county===c;if(a==='sgf')return SGF.includes(p.county);if(a==='kc')return KC.includes(p.county);return SGF.includes(p.county)||KC.includes(p.county)};
   function render(){
-    const L=ALL.filter(p=>inArea(p)&&(kind==='all'||kindOf(p)===kind));
+    const L=dedupe(ALL.filter(p=>inArea(p)&&(kind==='all'||kindOf(p)===kind)));
     const days=new Set(L.map(p=>ymd(p.valid))).size,hail=L.filter(p=>kindOf(p)==='hail'),big=hail.reduce((m,p)=>Math.max(m,+p.magnitude||0),0),gust=L.filter(p=>kindOf(p)==='wind').reduce((m,p)=>Math.max(m,+p.magnitude||0),0);
     const last=L[0];
     $('stats').innerHTML=`<div class="stat"><b>${days}</b><span>storm days in the last 12 months</span></div><div class="stat"><b>${hail.length}</b><span>hail reports</span></div><div class="stat"><b>${big?big.toFixed(2).replace(/0$/,'')+'"':'–'}</b><span>largest hail reported</span></div><div class="stat"><b>${gust?Math.round(gust)+' mph':'–'}</b><span>strongest gust</span></div>`+(last?`<div class="stat"><b>${fmt(last.valid)}</b><span>most recent report</span></div>`:'');
@@ -176,7 +178,9 @@
       if(!L24)L24=await lsr(24);
       const near=L24.filter(p=>mi(lat,lon,+p.lat,+p.lon)<=5).map(p=>({...p,d:mi(lat,lon,+p.lat,+p.lon)}));
       const hail=near.filter(p=>kindOf(p)==='hail'),big=hail.reduce((m,p)=>Math.max(m,+p.magnitude||0),0),days=[...new Set(near.map(p=>ymd(p.valid)))];
-      const top=near.slice(0,8).map(p=>`<li>${fmt(p.valid)}: ${esc(evName(p))}${size(p)&&size(p)!==evName(p)?', '+esc(size(p)):''}, ${p.d.toFixed(1)} mi away (${esc(area(p))})</li>`).join('');
+      const byDay=new Map();near.forEach(p=>{const k=ymd(p.valid);const o=byDay.get(k)||{v:p.valid,hail:0,gust:0,dmg:false,torn:false,d:99};const kk=kindOf(p),m=+p.magnitude||0;if(kk==='hail')o.hail=Math.max(o.hail,m);if(kk==='wind'){if(/GST/.test(p.typetext))o.gust=Math.max(o.gust,m);else o.dmg=true}if(kk==='torn')o.torn=true;o.d=Math.min(o.d,p.d);byDay.set(k,o)});
+      const dayList=[...byDay.values()].sort((a,b)=>(b.hail-a.hail)||(b.v<a.v?-1:1));
+      const top=dayList.slice(0,8).sort((a,b)=>b.v<a.v?-1:1).map(o=>{const parts=[];if(o.torn)parts.push('<b>tornado reported</b>');if(o.hail)parts.push('<b>'+o.hail.toFixed(2).replace(/0$/,'')+'" hail</b>');if(o.gust)parts.push(Math.round(o.gust)+' mph wind');if(o.dmg&&!o.gust)parts.push('wind damage');return `<li>${fmt(o.v)}: ${parts.join(', ')} (${o.d.toFixed(1)} mi away)</li>`}).join('');
       $('cres').innerHTML=near.length?`<div class="big">${days.length} storm day${days.length>1?'s':''} within 5 miles in the last 2 years</div>${big?`<div>Largest hail reported nearby: <b>${big.toFixed(2).replace(/0$/,'')}"</b></div>`:''}<ul>${top}</ul><a href="#inspect" class="more" style="display:inline-block;text-decoration:none;color:#111">Get a free inspection for this address</a>`
         :`<div class="big">No hail or wind reports within 5 miles in the last 2 years.</div><div class="muted">Storms aren't always reported, and older damage still shows up. A free inspection is the only way to know for sure.</div><a href="#inspect" class="more" style="display:inline-block;text-decoration:none;color:#111">Get a free inspection</a>`;
       $('addr').value=[ad.house_number,ad.road].filter(Boolean).join(' ')||q.split(',')[0];
