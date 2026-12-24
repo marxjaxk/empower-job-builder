@@ -109,6 +109,7 @@ table.l th{font-size:13px;color:var(--mut);font-weight:600}
   <p class="sub">Every job on the server, by stage. Tap a job to open it. Jobs move forward on their own as the paperwork comes in.</p>
   <div class="row" style="margin-bottom:14px">
     <button class="o" id="newJob">+ New lead</button>
+    <button class="g" id="pasteBtn">Paste a lead</button>
     <input id="jobSearch" placeholder="Search name or address" style="max-width:260px">
     <button class="g" id="impBtn">Import from JobNimbus</button><input type="file" id="impFile" accept=".csv,text/csv" hidden>
     <button class="g" id="backup">Download backup</button>
@@ -116,6 +117,7 @@ table.l th{font-size:13px;color:var(--mut);font-weight:600}
   </div>
   <div class="billdrop" id="billPipe" data-billpipe="1" role="button" tabindex="0" style="margin-bottom:14px" hidden aria-label="Add bills"><b>Drop supplier and crew invoices here</b> <span class="fine">and I'll match each one to its job by the PO or address on the bill, then fill in the real costs.</span></div><input type="file" id="billFileP" accept="application/pdf,image/*" multiple hidden>
   <div class="card" id="billQ" style="margin-bottom:14px" hidden></div>
+  <div class="card" id="pasteArea" style="margin-bottom:14px" hidden></div>
   <div class="card" id="impArea" style="margin-bottom:14px" hidden></div>
   <div class="card" id="todoCard" style="margin-bottom:14px" hidden></div>
   <div class="board" id="board"></div>
@@ -1697,6 +1699,12 @@ function extraCards(j){
   if(j.stage==='lost')return '';
   const st=SI[j.stage]??0,c=calc(j),s=db.settings,cr=role()==='crew',out=[];
   const cnt=k=>(j.files||[]).filter(f=>f.kind===k).length;
+  if(st<=SI.proposal&&j.addr){const d=dupJob(j.addr,j.id);if(d)out.push(`<div class="mg bad" style="margin-top:12px">There's already a job at ${esc(j.addr)}: <button class="lnk" data-open="${d.id}">${esc(d.name1||jobNo(d))} (${esc(STAGES.find(s=>s[0]===d.stage)?.[1]||d.stage)})</button>. Open it, or delete this one if it's a duplicate.</div>`)}
+  if(!cr&&j.stage==='sold'&&!j.startDate){
+    if(!WX.sgf&&!WX.kc&&!window.__wxTried){window.__wxTried=1;loadWx().then(()=>{if((WX.sgf||WX.kc)&&view==='job'&&cur()===j)renderFlow()})}
+    const sg=suggestStart(j);
+    out.push(`<div class="xc"><h3>Start date</h3>${sg?`<p>First open day with good weather${j.delDate?' after delivery':''}: <b>${fmtD(sg.date)}</b> (${Math.round(sg.w.hi)}°, ${sg.w.rain}% rain${sg.w.wind>=15?', '+Math.round(sg.w.wind)+' mph wind':''}). No other crew starts that day.</p><div class="row"><button class="o" data-setstart="${sg.date}">Use ${fmtD(sg.date)}</button></div>`:`<p class="fine">${WX.sgf?'No good-weather day open in the next two weeks. Pick a date under Production.':window.__wxTried?'The forecast isn\'t available right now. Pick a date under Production.':'Checking the forecast…'}</p>`}</div>`);
+  }
   if(st>=SI.measuring)out.push(`<div class="xc"><h3>Photos</h3><table class="l ph">${PHOTOS.map(([k,l,req])=>{const m=cnt(k);return `<tr><td><span class="${m?'ok':req?'need':''}">${m?'✓':req?'○':'·'}</span> ${l}${req?'':' <span class="fine">optional</span>'}</td><td class="n">${m?m+' photo'+(m>1?'s':''):''}</td><td style="text-align:right"><button class="g sm" data-up="${k}">Add</button></td></tr>`}).join('')}</table></div>`);
   if(canMoney()&&st>=SI.sold)out.push(billCard(j,c));
   if(!cr&&st>=SI.sold&&st<=SI.invoiced){
@@ -1744,9 +1752,10 @@ function todos(){
     if(['sold','production'].includes(j.stage)&&!j.startDate)T.push([2,j,`${nm}: sold, no start date yet`]);
     if(j.startDate&&j.stage==='sold'){const w=wxFor(j,j.startDate);if(badDay(w))T.push([0,j,`${nm}: bad weather on start day ${fmtD(j.startDate)} (${w.rain}% rain, ${Math.round(w.wind)} mph wind)`])}
   });
+  if(role()!=='crew')T.push(...followUps(js));
   return T.sort((a,b)=>a[0]-b[0]);
 }
-const todoHtml=T=>T.length?`<ul class="todo">${T.map(([p,j,t])=>`<li class="p${p}"><button class="lnk" data-open="${j.id}">${t}</button></li>`).join('')}</ul>`:'<p class="fine">Nothing waiting. Nice.</p>';
+const todoHtml=T=>T.length?`<ul class="todo">${T.map(([p,j,t,tx])=>`<li class="p${p}"><button class="lnk" data-open="${j.id}">${t}</button>${tx!=null?` <button class="g sm" data-fu="${j.id}|${tx}" style="margin-left:6px">Text ${esc(first(j))}</button>`:''}</li>`).join('')}</ul>`:'<p class="fine">Nothing waiting. Nice.</p>';
 
 /* ===================== Calendar + weather ===================== */
 const WX={};
@@ -2055,6 +2064,65 @@ function billCard(j,c){
    <p class="fine">These fill in Closeout: actual costs. A red row means I couldn't find the total; type it in.</p>`:''}</div>`;
 }
 
+
+/* ===================== Follow-ups: what's gone quiet, with a ready text ===================== */
+const FOLLOW=[
+ ['Checking in',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. Just checking in about your roof at ${j.addr}. Do you have a few minutes this week to go over it?`],
+ ['Contract nudge',j=>`Hi ${first(j)}, just making sure the contract came through for ${j.addr}. Any questions I can answer? Once it's signed we'll get you on the schedule.`],
+ ['Balance reminder',j=>{const b=Math.max(0,n(j.invoice?.total)-paidTotal(j));return `Hi ${first(j)}, friendly reminder that the balance for your roof at ${j.addr} is ${money(b)}. Let me know if you have any questions. Thank you!`}]];
+const lastTouch=j=>Math.max(n(j.updated),...(j.log||[]).map(l=>n(l.at)),j.created?Date.parse(j.created+'T12:00:00'):0);
+const daysSince=t=>t?Math.floor((Date.now()-t)/864e5):0;
+function followUps(js){
+  const F=[];
+  js.forEach(j=>{const nm=esc(j.name1||jobNo(j)),idle=daysSince(lastTouch(j)),ph=String(j.phone||'').trim();
+    if(['lead','proposal'].includes(j.stage)&&idle>=3)F.push([1,j,`${nm}: no activity in ${idle} days. Follow up`,ph?0:null]);
+    if(j.stage==='measuring'&&j.measOrdered&&daysSince(j.measOrdered)>=2)F.push([1,j,`${nm}: FirstMate report ordered ${daysSince(j.measOrdered)} days ago and not uploaded`,null]);
+    if(j.stage==='sent'){const t=(j.log||[]).filter(l=>/released|approved|DocuSign/i.test(l.t)).map(l=>l.at).pop()||j.approvedAt;const d=daysSince(t);if(d>=3)F.push([1,j,`${nm}: contract out ${d} days, not signed`,ph?1:null])}
+    if(j.stage==='invoiced'&&j.invoice){const d=daysSince(Date.parse((j.invoice.date||todayISO())+'T12:00:00')),b=n(j.invoice.total)-paidTotal(j);if(d>=7&&b>0.5)F.push([d>=30?0:1,j,`${nm}: ${money(b)} unpaid, invoiced ${d} days ago`,ph?2:null])}
+  });
+  return F;
+}
+
+/* ===================== Paste a lead ===================== */
+function parseLead(t){
+  const s=String(t||'').replace(/\r/g,''),lines=s.split('\n').map(x=>x.trim()).filter(Boolean);
+  const phone=(s.match(/(?:\+?1[\s.-]?)?\(?(\d{3})\)?[\s.-]?(\d{3})[\s.-]?(\d{4})/)||[]);
+  const email=(s.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)||[])[0]||'';
+  const addrRe=/\b(\d{2,6}\s+(?:[NSEW]\.?\s+)?[A-Za-z0-9.'\s]{2,40}?\b(?:St|Street|Ave|Avenue|Av|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Blvd|Way|Pl|Place|Cir|Circle|Ter|Terrace|Pkwy|Hwy|Highway|Trl|Trail|Loop|Run|Pass|Xing|Sq)\b\.?(?:\s*(?:Apt|Unit|#)\s*\w+)?)/i;
+  const am=s.match(addrRe),addr=am?am[1].replace(/\s+/g,' ').trim():'';
+  let cityLine='',zip='';
+  const after=am?s.slice(am.index+am[0].length):s;
+  const cz=after.match(/^[\s,]*([A-Za-z .'-]{2,30}?),?\s+(MO|Missouri|KS|Kansas|AR|Arkansas|OK|IL|IA|NE)\b\.?\s*(\d{5})?/i)||s.match(/\b([A-Z][a-zA-Z .'-]{2,25}),\s*(MO|KS|AR|OK)\b\.?\s*(\d{5})?/);
+  if(cz){cityLine=`${cz[1].trim().replace(/\b\w/g,c=>c.toUpperCase())}, ${cz[2].length===2?cz[2].toUpperCase():({missouri:'MO',kansas:'KS',arkansas:'AR'})[cz[2].toLowerCase()]||cz[2]}`;zip=cz[3]||''}
+  if(!zip)zip=(after.match(/\b(6[3-7]\d{3})\b/)||[])[1]||'';
+  const named=s.match(/(?:[Mm]y name is|[Tt]his is|I'm|I am|[Nn]ame|[Cc]ustomer|[Hh]omeowner)\s*[:\-]?\s*([A-Z][a-zA-Z.'-]+(?:\s+(?:&|and)\s+[A-Z][a-zA-Z.'-]+)?(?:\s+[A-Z][a-zA-Z.'-]+){0,2})/);
+  const cand=lines.find(l=>/^[A-Z][a-zA-Z.'-]+(?:\s+(?:&|and)\s+[A-Z][a-zA-Z.'-]+)?(?:\s+[A-Z][a-zA-Z.'-]+){1,2}$/.test(l)&&!addrRe.test(l)&&!/roof|leak|hail|storm|insurance|estimate|quote|hello|thanks/i.test(l));
+  const name=(named?named[1]:cand||'').trim();
+  const ins=/insurance|claim|adjuster|hail|storm damage|state farm|allstate|shelter|travelers|farmers|american family/i.test(s);
+  return{name1:name,phone:phone[1]?`${phone[1]}-${phone[2]}-${phone[3]}`:'',email,addr,cityLine,zip,type:ins?'insurance':'retail',notes:s.slice(0,600)};
+}
+const dupJob=(addr,except)=>{const k=streetKey(addr);return k?db.jobs.find(x=>x.id!==except&&x.stage!=='lost'&&streetKey(x.addr)===k):null};
+function renderPaste(){
+  const el=$('#pasteArea');if(!el)return;
+  el.innerHTML=`<h2>Paste a lead</h2><p class="fd">Paste a text, Facebook message, email or voicemail note. I'll pull out the name, phone, email and address and start the job.</p>
+  <textarea id="pasteText" rows="5" style="width:100%" placeholder="e.g. Hi, this is Jane Smith, 417-555-1234. Hail hit our roof at 1234 E Cherry St, Springfield MO 65802"></textarea>
+  <div id="pastePrev" class="fine" style="margin-top:6px"></div>
+  <div class="row" style="margin-top:8px"><button class="o" id="pasteGo">Create lead</button><button class="g" id="pasteCancel">Cancel</button></div>`;
+}
+function pastePreview(){
+  const p=parseLead($('#pasteText').value),d=p.addr&&dupJob(p.addr);
+  $('#pastePrev').innerHTML=(p.name1||p.phone||p.addr)?`Found: ${[p.name1&&'<b>'+esc(p.name1)+'</b>',p.phone&&esc(p.phone),p.email&&esc(p.email),p.addr&&esc([p.addr,p.cityLine,p.zip].filter(Boolean).join(', ')),p.type==='insurance'?'insurance':''].filter(Boolean).join(' · ')}${d?`<div class="mg bad" style="margin-top:6px">There's already a job at this address: <button class="lnk" data-open="${d.id}">${esc(d.name1||jobNo(d))} (${esc(STAGES.find(s=>s[0]===d.stage)?.[1]||d.stage)})</button></div>`:''}`:'';
+}
+
+/* ===================== Suggested start date ===================== */
+function suggestStart(j){
+  if(!WX.sgf&&!WX.kc)return null;
+  const taken=new Set(db.jobs.filter(x=>x.id!==j.id&&x.startDate&&x.stage!=='lost').map(x=>x.startDate));
+  let d=j.delDate&&j.delDate>todayISO()?addDays(j.delDate,1):addDays(todayISO(),1);
+  for(let i=0;i<14;i++,d=addDays(d,1)){const w=wxFor(j,d),dow=new Date(d+'T12:00:00').getDay();if(!w)break;if(dow===0||taken.has(d)||badDay(w))continue;return{date:d,w}}
+  return null;
+}
+
 /* ---------- views ---------- */
 let view='loading';
 function show(v){
@@ -2095,6 +2163,14 @@ document.addEventListener('click',e=>{
   if(b.dataset.prx!==undefined){const P=[...(db.settings.prices||[])];P.splice(+b.dataset.prx,1);db.settings.prices=P;saveSettings();return renderPrices()}
   if(b.id==='prFromJob'){const j=cur(),c=calc(j),P=[...(db.settings.prices||[])];orderLines(j,c).forEach(l=>{const nm=String(l.item||'').replace(/^[^:]{2,60}\):\s*/,'').split(/, | \(/)[0].trim();if(nm&&!P.some(p=>String(p.name||'').trim().toLowerCase()&&nm.toLowerCase().includes(String(p.name).trim().toLowerCase())))P.push({name:nm,unit:l.unit||'',abc:'',srs:'',qxo:''})});db.settings.prices=P;saveSettings();return renderPrices()}
   if(b.id==='sendOrder'){sendOrder(b);return}
+  if(b.dataset.fu){const[id,ix]=b.dataset.fu.split('|'),j=db.jobs.find(x=>x.id===id);if(!j)return;const body=FOLLOW[+ix][1](j);log(j,'Follow-up texted: '+FOLLOW[+ix][0]);j.updated=Date.now();save(j);renderJobs();location.href=smsLink(j.phone,body);return}
+  if(b.id==='pasteBtn'){const a=$('#pasteArea');a.hidden=!a.hidden;if(!a.hidden){renderPaste();$('#pasteText').focus()}return}
+  if(b.id==='pasteCancel'){$('#pasteArea').hidden=true;return}
+  if(b.id==='pasteGo'){const t=$('#pasteText').value.trim();if(!t){$('#pasteText').focus();return}const p=parseLead(t);
+    const j=newJob({name1:p.name1,phone:p.phone,email:p.email,addr:p.addr,cityLine:p.cityLine||db.settings.cityState,zip:p.zip,type:p.type,crewNotes:'',rep:role()==='rep'?me().email:''});
+    j.leadNote=p.notes;log(j,'Lead created from pasted message');db.jobs.push(j);db.cur=j.id;save(j);$('#pasteArea').hidden=true;show('job');
+    setSync(p.name1&&p.phone&&p.addr?'Lead created. Check the details.':'Lead created. Fill in what I could not find.');return}
+  if(b.dataset.setstart){const j=cur();j.startDate=b.dataset.setstart;log(j,'Start date set to '+fmtD(j.startDate));changed(j);renderForm();return}
   if(b.dataset.blx!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Remove?';return}const j=cur(),x=j.bills.splice(+b.dataset.blx,1)[0];const k={mat:'actMat',crew:'actCrew',other:'actOther'}[x.cat];if(!j.bills.some(y=>y.cat===x.cat))j[k]='';applyBills(j);log(j,'Bill removed: '+(x.vendor||x.name||''));changed(j);renderForm();return}
   if(b.dataset.bqgo!==undefined){const i=+b.dataset.bqgo,id=$('#bq'+i).value;if(!id){$('#bq'+i).focus();return}const q=BILLQ[i],j=db.jobs.find(x=>x.id===id);BILLQ.splice(i,1);renderBillQ();addBill(j,q.file,q.b).then(()=>{renderJobs();setSync('Bill added to '+(j.name1||'the job'))});return}
   if(b.dataset.bqx!==undefined){BILLQ.splice(+b.dataset.bqx,1);return renderBillQ()}
@@ -2257,6 +2333,7 @@ document.addEventListener('keydown',e=>{const z=e.target.closest?.('.billdrop');
 ['change'].forEach(ev=>$('#teamArea').addEventListener(ev,e=>{const el=e.target;if(el.dataset.tq===undefined)return;const T=db.settings.team=[...(db.settings.team||[])],i=+el.dataset.tq,old=JSON.stringify(T);T[i]={...T[i],[el.dataset.f]:el.value};
   if(!isOwner()){db.settings.team=JSON.parse(old);renderTeam();$('#teamErr').textContent='Keep yourself listed as an owner, with the email you sign in with, or you would lose access to Settings.';return}
   $('#teamErr').textContent='';saveSettings()}));
+$('#pasteArea').addEventListener('input',e=>{if(e.target.id==='pasteText')pastePreview()});
 $('#priceArea').addEventListener('input',e=>{const el=e.target;if(el.dataset.pr===undefined)return;const P=db.settings.prices=[...(db.settings.prices||[])],i=+el.dataset.pr;P[i]={...P[i],[el.dataset.f]:el.value};saveSettings()});
 $('#orderEd').addEventListener('input',e=>{const el=e.target;if(el.dataset.ol===undefined)return;const j=cur(),c=calc(j);if(!j.orderLines)j.orderLines=orderLines(j,c).map(x=>({...x}));j.orderLines[+el.dataset.ol][el.dataset.f]=el.value;j.updated=Date.now();save();clearTimeout(window.__olT);window.__olT=setTimeout(()=>autoDocs(j),3000);
   const c2=calc(j);const p=document.querySelector('#preview');p.innerHTML=docOrder(j,c2)});
