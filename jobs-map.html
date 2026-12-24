@@ -47,11 +47,11 @@
   P.filter(p=>p.lat&&p.lng).forEach(p=>{
     pts.push([p.lat,p.lng]);
     L.circleMarker([p.lat,p.lng],{radius:8,weight:2,color:'#fff',fillColor:'#F26A21',fillOpacity:.95}).addTo(map)
-      .bindPopup(`<b>${esc(p.kind)}</b>${esc(p.town||'Missouri')} · ${esc(p.yr||'')}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions to drive by</a><br><a href="https://empowerrestorations.com/contact-us/" target="_top">Get a free inspection</a>`);
+      .bindPopup(`<b>${esc(p.kind)}</b>${esc(p.town||'')}${p.yr?' · '+esc(p.yr):''}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions to drive by</a><br><a href="https://empowerrestorations.com/contact-us/" target="_top">Get a free inspection</a>`);
   });
   const towns=new Set(P.map(p=>(p.town||'').split(',')[0]).filter(Boolean));
   document.getElementById('count').textContent=P.length?`${P.length} roofs`:'Roofs we\u2019ve done';
-  document.getElementById('sub').textContent=P.length?`across ${towns.size} Missouri towns`:'';
+  document.getElementById('sub').textContent=P.length?`across ${towns.size} towns`:'';
   const pad={paddingTopLeft:[20,80],paddingBottomRight:[20,50],maxZoom:11};
   const north=pts.filter(p=>p[0]>38.3),south=pts.filter(p=>p[0]<=38.3);
   const view=k=>{const set=k==='kc'?north:k==='sgf'?south:pts;if(set.length>1)map.fitBounds(set,pad);else if(set.length)map.setView(set[0],10);
