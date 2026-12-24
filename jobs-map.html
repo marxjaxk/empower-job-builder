@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roofs we've done · Empower Roofing &amp; Restoration</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  #map{position:absolute;inset:0;background:#e9e6df}
+  .box{position:absolute;z-index:500;left:10px;top:10px;background:rgba(17,17,17,.88);color:#fff;border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.35;max-width:calc(100% - 80px);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .box b{color:#FF9A5C;font-size:17px}
+  .key{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:#ddd}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#F26A21;border:2px solid #fff;vertical-align:-2px;margin-right:4px}
+  .hub{display:inline-block;width:12px;height:12px;background:#111;border:2px solid #F26A21;transform:rotate(45deg);vertical-align:-2px;margin-right:5px}
+  .hint{position:absolute;z-index:500;right:10px;bottom:24px;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 9px;font-size:12px;color:#333;pointer-events:none;transition:opacity .3s}
+  .leaflet-popup-content{font-size:14px;margin:10px 12px}
+  .leaflet-popup-content b{display:block;font-size:15px}
+  .leaflet-popup-content a{color:#c04e12;font-weight:700}
+</style>
+</head>
+<body>
+<div id="map" role="img" aria-label="Map of roofs Empower Roofing and Restoration has done in Missouri"></div>
+<div class="box" id="box"><b id="count">Roofs we've done</b><div id="sub">Loading our jobs…</div>
+  <div class="key"><span><span class="dot"></span>Our roofing jobs (approximate)</span><span><span class="hub"></span>Our offices</span></div></div>
+<div class="hint" id="hint">Click the map to zoom and move around</div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(async()=>{
+  const SB='https://qqkimnlhpqdgbxyqsruh.supabase.co',KEY='sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi';
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const HUBS=[{n:'Kansas City / Platte City',lat:39.3703,lng:-94.7824,ph:'(816) 678-9623',tel:'8166789623'},{n:'Springfield',lat:37.1170,lng:-93.2960,ph:'(417) 693-9046',tel:'4176939046'}];
+  const map=L.map('map',{scrollWheelZoom:false,zoomControl:true,attributionControl:true}).setView([38.3,-93.9],7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  /* page keeps scrolling normally until someone clicks the map */
+  map.on('click focus',()=>{map.scrollWheelZoom.enable();document.getElementById('hint').style.opacity=0});
+  const hubIcon=L.divIcon({className:'',html:'<span class="hub" style="width:16px;height:16px;display:block"></span>',iconSize:[20,20],iconAnchor:[10,10]});
+  HUBS.forEach(h=>L.marker([h.lat,h.lng],{icon:hubIcon,zIndexOffset:1000}).addTo(map).bindPopup(`<b>Empower Roofing &amp; Restoration</b>${esc(h.n)}<br><a href="tel:${h.tel}" target="_top">Call ${esc(h.ph)}</a>`));
+  let P=[];
+  try{
+    const r=await fetch(SB+'/rest/v1/rpc/public_job_pins',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:'{}'});
+    if(r.ok)P=await r.json();
+  }catch(e){}
+  const pts=[];
+  P.filter(p=>p.lat&&p.lng).forEach(p=>{
+    pts.push([p.lat,p.lng]);
+    L.circleMarker([p.lat,p.lng],{radius:7,weight:2,color:'#fff',fillColor:'#F26A21',fillOpacity:.95}).addTo(map)
+      .bindPopup(`<b>${esc(p.kind)}</b>${esc(p.town||'Missouri')} · ${esc(p.yr||'')}<br><a href="https://empowerrestorations.com/contact-us/" target="_top">Get a free inspection</a>`);
+  });
+  const towns=new Set(P.map(p=>(p.town||'').split(',')[0]).filter(Boolean));
+  document.getElementById('count').textContent=P.length?`${P.length} roofs in your area`:'Roofs we\u2019ve done';
+  document.getElementById('sub').textContent=P.length?`Across ${towns.size} towns in Missouri, from Kansas City to Springfield. Pins are approximate to protect our customers' privacy.`:'Serving Kansas City and Springfield, Missouri.';
+  HUBS.forEach(h=>pts.push([h.lat,h.lng]));
+  if(pts.length>1)map.fitBounds(pts,{padding:[30,30],maxZoom:11});
+  const tell=()=>{try{parent.postMessage({empowerMapReady:1},'*')}catch(e){}};tell();
+})();
+</script>
+</body>
+</html>
