@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f87036">
+<title>Empower Vision</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<style>
+html,body{height:100%}
+body{color-scheme:light;--o:#f87036;--mut:#5f5d66;--line:#e2dfe4}
+*{box-sizing:border-box;min-width:0}
+
+body{display:flex;flex-direction:column;margin:0;background:#252525;color:#1b1b1b;font:16px/1.45 Lato,system-ui,sans-serif}
+#app{flex:1;min-height:0;width:100%;max-width:560px;margin:0 auto;background:#fff;display:flex;flex-direction:column;position:relative}
+button,input,textarea,select{font:inherit;color:inherit}
+button,.btn,.row,.tile{cursor:pointer;border:0;background:none;text-align:start;padding:0;text-decoration:none;color:inherit}
+:focus-visible{outline:3px solid #1463d6;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.top{flex:none;background:var(--o);display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;min-height:64px;color:#111}
+.top img{height:46px;display:block}
+.top h1{font-size:18px;line-height:1.2;font-weight:900;flex:1;overflow-wrap:anywhere}
+.ic{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none;color:inherit}
+svg{width:24px;height:24px;flex:none}
+.top .ic:last-child{margin-left:auto}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px}
+.pad{padding:16px}
+h2{font-size:22px;font-weight:900;line-height:1.2}
+h3{font-size:17px;font-weight:900}
+.mut{color:var(--mut);font-size:15px}
+.row{display:grid;grid-template-columns:76px 1fr;gap:12px;width:100%;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}
+.row img,.row .no{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#efedf1;display:block}
+.row b{display:block;font-size:17px}
+.due{font-weight:700;font-size:15px}
+.due.now{display:inline-block;background:var(--o);color:#111;border-radius:6px;padding:1px 8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:99px;background:var(--o);color:#111;font-weight:900;font-size:17px;padding:0 16px;text-align:center}
+.btn.k{background:#111;color:#fff}.btn.l{background:#fff;box-shadow:inset 0 0 0 2px #111}
+.btn:disabled{opacity:.55}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stack>*+*{margin-top:10px}
+.hero{display:block;width:100%;max-height:70vh;object-fit:contain;background:#111}
+.post{border-bottom:8px solid #f1eff2}
+.st{display:inline-block;border-radius:6px;font-size:14px;font-weight:700;padding:2px 8px;margin-bottom:4px}
+.st.pending{background:#111;color:#fff}.st.retake{background:#b3261e;color:#fff}.st.approved{background:#dff1e2;color:#155724}
+.nav{flex:none;display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav a{flex:1 1 auto;min-height:56px;display:grid;place-content:center;grid-auto-flow:column;gap:4px;font-weight:700;color:var(--mut);font-size:15px;text-decoration:none;white-space:nowrap;padding:0 4px}
+.nav [aria-current]{color:#111;box-shadow:inset 0 4px var(--o)}
+.n{display:inline-block;min-width:24px;border-radius:99px;background:var(--o);color:#111;padding:0 7px;font-size:14px;text-align:center;font-weight:700}
+.foot{flex:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.cm{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.say{display:flex;gap:8px;margin-top:12px}.say input{flex:1}
+.say button{flex:none;border-radius:10px;min-height:48px;background:#111;color:#fff;padding:0 16px;font-weight:700}
+input,select{width:100%;min-height:48px;border:1.5px solid #8b8892;border-radius:10px;padding:10px 12px;background:#fff;font-size:16px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+form .btn{margin-top:18px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:94%;border-radius:18px 18px 0 0;color:inherit}
+dialog::backdrop{background:#0009}
+dialog>div{padding:18px 16px calc(20px + env(safe-area-inset-bottom));position:relative}
+dialog .x{position:absolute;right:8px;top:8px}
+dialog h2{padding-right:48px}
+.seg{display:flex;margin:14px 16px 4px;background:#efedf1;border-radius:12px;padding:3px}
+.seg button{flex:1;min-height:44px;border-radius:10px;text-align:center;font-weight:700}
+.seg [aria-pressed=true]{background:#111;color:#fff}
+.day{padding:18px 16px 8px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.grid.big{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{position:relative;display:block}
+.tile img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#efedf1}
+.tile span{display:block;font-size:14px;padding:4px 6px 10px}
+.tile em{position:absolute;left:6px;top:6px;font-style:normal;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;background:#111;color:#fff}
+.tile em.retake{background:#b3261e}.tile em.new{background:var(--o);color:#111}
+.dots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.dots img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chips button{min-height:44px;padding:0 14px;border-radius:99px;box-shadow:inset 0 0 0 1.5px #8b8892;font-weight:700;font-size:15px}
+.chips [aria-pressed=true]{background:#111;color:#fff}
+.file{position:relative;overflow:hidden;margin:12px 0 0}.file input{position:absolute;inset:0;opacity:0;height:100%}
+.file:focus-within{outline:3px solid #1463d6}
+.login{background:var(--o);flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.login .lg{flex:1;display:grid;place-items:center;padding:28px 40px;min-height:150px}.login .lg img{width:min(260px,100%)}
+.login .card{background:#fff;border-radius:22px 22px 0 0;padding:24px 18px calc(28px + env(safe-area-inset-bottom))}
+.how{margin:14px 0 0;padding-left:22px}.how li{margin:8px 0}.how svg{width:20px;height:20px;vertical-align:-4px}
+.empty{padding:48px 24px;text-align:center}
+.err{color:#b3261e;font-weight:700;margin-top:10px}.err:empty{display:none}
+.person{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.person>span{flex:1}
+.lnk{color:inherit;font-weight:700;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+#toast{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 20px));background:#111;color:#fff;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px;pointer-events:none;z-index:9}
+#toast:empty{display:none}
+#out{flex:none;width:100%;max-width:560px;margin:0 auto;background:#111;color:#fff;font-size:15px;font-weight:700}
+#out p{display:flex;align-items:center;gap:10px;padding:8px 14px}#out span{flex:1}#out .bad{background:#8c1d18}
+.spin{width:18px;height:18px;flex:none;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+[hidden]{display:none!important}
+.src{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.src .file{margin:0;min-height:88px;border-radius:16px;flex-direction:column;font-size:16px;color:inherit}.src .k{color:#fff}
+.lnk.red{color:#b3261e}.todo{margin:8px 0 0;padding-left:20px}.todo li{margin:4px 0}
+.foot .two .btn{font-size:15px;min-height:46px;padding:0 8px}
+.tabs{display:flex;background:#111}.tabs a{flex:1;min-height:48px;display:grid;place-items:center;color:#fff;font-weight:700;text-decoration:none;border-bottom:4px solid #111}.tabs [aria-current]{color:var(--gold);border-color:var(--gold)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.stats a{background:#0008;border-radius:12px;padding:10px 14px;color:#fff;text-decoration:none;font-weight:700;box-shadow:inset 4px 0 var(--o)}.stats b{display:block;font-size:28px;line-height:1.1;color:var(--gold)}
+.user{width:100%}.role{font-style:normal;font-size:13px;font-weight:700;border-radius:6px;padding:1px 7px;background:#eee4da}.role.pm{background:var(--slate);color:#fff}.role.crew{background:var(--gold)}.role.off{background:#b3261e;color:#fff}
+.person img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.tick{display:flex;gap:10px;align-items:center;min-height:48px}.tick input{width:24px;min-height:24px;flex:none;accent-color:#f87036}.legal{margin-top:14px;font-size:14px;text-align:center}.legal a{color:inherit;display:inline-block;padding:8px}
+/* Empower look: website stripes, roof shingles, charcoal and gold. style.css holds the layout. */
+:root{--o:#f87036;--mut:#5f5d66;--line:#e2dfe4;--gold:#fbb454;--deep:#e2560f;--coal:#252425;--slate:#2f4b66}
+#app,.ph{background:#faf3ec url(img/roofline.svg)}
+.top{background:var(--o) url(img/stripes.svg) right center/auto 100%;border-bottom:4px solid #111;position:relative;z-index:1}
+.top .ic:last-child{background:#111;color:#fff}
+.top h1{max-width:max-content;text-shadow:0 0 8px #ffb27a}
+.band{background:var(--coal) url(img/shingle-dark.svg);color:#fff;padding:20px 16px 18px;border-bottom:4px solid var(--gold);position:relative;margin-bottom:14px}
+.band h2{font-size:26px}
+.band .mut{color:#dcd6d1}
+.band.pic{background-size:cover;background-position:center;min-height:240px;text-shadow:0 1px 4px #000;display:flex;flex-direction:column;justify-content:flex-end}
+.band.pic>*{position:relative}
+.band.pic:before{content:"";position:absolute;inset:0;background:linear-gradient(#1b1a1b14 15%,#1b1a1b99 55%,#1b1a1bf0)}
+.band .btn{text-shadow:none}
+.band .btn.l{background:#fff;color:#111;box-shadow:none}
+.band.pic .btn{max-width:420px}
+.band .due.mut{color:#fff}
+.seg{margin:16px 0 0;background:#0008;box-shadow:inset 0 0 0 1px #fff3}
+.seg button{color:#fff}.seg [aria-pressed=true]{background:var(--gold);color:#111}
+.row,.post,.sec{margin:0 14px 12px;width:auto;border:0;border-radius:16px;background:#fff;box-shadow:0 1px 0 #d9cdc1,0 6px 16px #5a3a2018;overflow:hidden}
+.row{width:calc(100% - 28px);grid-template-columns:104px 1fr;padding:0 14px 0 0;min-height:112px;position:relative}
+.row>img,.row>.no{width:112px;height:100%;min-height:112px;border-radius:0;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
+.row>.no{background:var(--o) url(img/burst.svg) center/cover}
+.row>span:last-child{padding:12px 0}
+.meter{display:block;height:7px;border-radius:9px;background:#efe6dd;margin-top:7px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--gold),var(--o))}
+.due.now{background:linear-gradient(90deg,var(--o),var(--gold))}
+.sec{padding:16px}
+.post .hero{max-height:none;aspect-ratio:4/3;object-fit:cover}
+.post .pad{border-top:4px solid var(--gold)}
+.btn{background:linear-gradient(100deg,#f87036,#ff9440);box-shadow:0 3px 0 #b8430b}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b8430b}
+.btn.k{background:var(--coal);box-shadow:0 3px 0 #000}
+.btn.l{background:#fff;box-shadow:inset 0 0 0 2px #111}
+.st,.tile em{color:#111;background:var(--gold)}.st.pending{background:var(--gold);color:#111}
+.tile em.retake{background:#b3261e;color:#fff}
+.st.approved{background:#1f7a3d;color:#fff}
+.day{font-size:17px;font-weight:900;padding:14px 16px 8px;display:flex;align-items:center;gap:10px}
+.day:after{content:"";flex:1;height:6px;border-radius:2px;background:repeating-linear-gradient(120deg,var(--o) 0 10px,var(--gold) 10px 16px,#0000 16px 22px)}
+.grid,.grid.big{gap:8px;padding:0 14px}
+.tile{border-radius:12px;overflow:hidden;box-shadow:0 4px 12px #5a3a2026}
+.tile span{position:absolute;left:0;right:0;bottom:0;color:#fff;font-weight:700;padding:22px 8px 6px;background:linear-gradient(#0000,#000c)}
+.nav{background:var(--coal);border-top:4px solid var(--o)}
+.nav :is(a,button){color:#d9d4d0;display:grid;grid-auto-flow:row;place-content:center;justify-items:center;gap:1px;font-size:14px;min-height:62px;position:relative}
+.nav svg{width:22px;height:22px}
+.nav [aria-current]{color:var(--gold);box-shadow:none;background:#0005}
+.nav .n{position:absolute;top:4px;left:calc(50% + 8px);min-width:20px;font-size:13px;padding:0 5px;line-height:19px}
+.foot{background:#fffc;border-top:1px solid #e5d8cb}
+.cm{border:0;border-radius:14px;background:#f3ece5;padding:10px 14px;margin-top:8px}
+.cm.pm{background:var(--slate);color:#fff}.cm.pm .mut{color:#d5dfe9}
+.say button{background:var(--slate)}
+dialog,.sheet>div{border-top:6px solid var(--o)}
+.login{background:var(--o)}
+.vision{background:#111;color:var(--gold);font-size:25px;font-weight:900;line-height:1;padding:8px 26px 10px;margin-top:12px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);position:relative}
+.login .lg{align-content:center;justify-items:center;background:url(img/burst.svg) center/cover;position:relative;flex:1 0 auto;padding:22px 40px 42%;overflow:hidden}
+.login .lg>img{width:min(220px,100%);position:relative;filter:drop-shadow(0 0 10px #ffb27a)}
+.peak{position:absolute;inset:auto 0 0;height:0;padding-bottom:44%}
+.peak i{position:absolute;inset:0;background:#111;clip-path:polygon(0 48%,50% 0,100% 48%,100% 100%,0 100%)}
+.peak i+i{top:15px;background:#d5d8dc}
+.peak i+i+i{top:20px;background:url(img/roof.jpg) center 60%/cover}
+.login :is(.card,form.card,.lg+form){position:relative;margin-top:-22px;border-top:5px solid #111}
+.empty{margin:0 14px;background:#fffd;border-radius:16px}
+.side{display:grid;grid-template-columns:64px 1fr 64px;gap:12px;align-items:center;padding:12px;color:inherit;text-decoration:none}
+a.side{display:block;border-left:0;box-shadow:inset 0 0 0 2px #b3261e}
+.side>img,.side>.plan{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#f3ece5}
+.side .btn{padding:0;min-height:56px;border-radius:16px}.side .btn svg{width:28px;height:28px}
+.side.ok b:after{content:" \2713";color:#1f7a3d}
+.band .meter{margin:12px 0 6px;background:#fff3}
+.lang{position:relative;display:grid;grid-template-columns:1fr 1fr;flex:none;margin-left:auto;background:#111;border-radius:99px;padding:3px;isolation:isolate}
+.lang:before{content:"";position:absolute;z-index:-1;inset:3px 50% 3px 3px;border-radius:99px;background:var(--gold);transition:transform .18s}
+.lang.es:before{transform:translateX(100%)}
+.lang button{min-height:38px;padding:0 9px;font-size:13px;font-weight:700;text-align:center;color:#fff;border-radius:99px}
+.lang [aria-pressed=true]{color:#111}
+.top .lang~.ic:last-child{margin-left:0}
+.top:has(.lang) h1{font-size:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.login>.lang{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top));right:14px}.login>.lang button{min-height:40px;padding:0 14px;font-size:15px}
+.login:has(>.lang) .lg{padding-top:66px}
+@media(prefers-reduced-motion:reduce){.lang:before{transition:none}}
+.tile em.in{background:var(--slate);color:#fff}.st.internal{background:var(--slate);color:#fff}.st.replaced{background:#ddd}
+.btn.red{background:#b3261e;color:#fff;box-shadow:0 3px 0 #7c1611}
+
+.push{position:absolute;top:10px;left:10px;right:10px;z-index:8;background:#fff;color:#111;border-radius:16px;box-shadow:0 8px 30px #0007;padding:12px 14px;cursor:pointer}
+.try{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}.try .chips{margin:8px 0 0}
+.top .crm{margin-left:auto;width:auto;padding:0 14px;border-radius:99px;background:#111;color:#fff;font-weight:900;font-size:14px;text-decoration:none}.top .crm+.ic{margin-left:6px!important}
+.login form label{margin-top:12px}
+[data-do=job-form],[data-do=share],[data-do=form],.tabs{display:none!important}.login .card p.mut{margin-top:6px}
+</style></head>
+<body><div id="app"></div><div id="out" role="status"></div><div id="toast" role="status"></div>
+<script>
+// ---- Empower Vision on the Job Builder's database ----
+// Ryan's screens (mount) talk to "/api/..."; this file answers those calls from Supabase:
+// the same logins, team and jobs as the CRM, photos in the photos table and the job-files bucket.
+const CFG = { url: 'https://qqkimnlhpqdgbxyqsruh.supabase.co', key: 'sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi' };
+const sb = window.supabase.createClient(CFG.url, CFG.key);
+const BUCKET = 'job-files', HOUR = 36e5, SIDES = ['front', 'right', 'back', 'left'];
+const fail = (status, error) => { throw Object.assign(new Error(error), { status }); };
+const lc = s => String(s || '').toLowerCase().trim();
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const DONE = ['complete', 'invoiced', 'paid'];
+let S = null, SAT = 0, user = null;
+const URLS = new Map();   // storage path -> { url, at }
+
+async function load(force) {
+  if (!force && S && Date.now() - SAT < 6000) return S;
+  const [st, jb, ph, vj, vu] = await Promise.all([
+    sb.from('settings').select('data').eq('id', 1).maybeSingle(),
+    sb.from('jobs').select('id,data'),
+    sb.from('photos').select('*').order('taken', { ascending: false }).limit(10000),
+    sb.from('vision_jobs').select('*'),
+    sb.from('vision_users').select('*')]);
+  for (const r of [jb, ph]) if (r.error) fail(500, 'Could not load. Check your signal and try again.');
+  const set = st.data?.data || {}, team = (set.team || []).filter(x => lc(x.email));
+  // People: the CRM team. Owners and office are admins, sales reps are project managers, crew leads are crews.
+  const hasOwner = team.some(x => x.role === 'owner'), me0 = lc(user?.email);
+  const people = team.map((x, i) => ({ id: i + 1, email: lc(x.email), name: x.name || x.email.split('@')[0], phone: x.phone || '', crmRole: x.role }));
+  if (!people.some(p => p.email === me0)) people.push({ id: people.length + 1, email: me0, name: user?.user_metadata?.name || me0.split('@')[0], phone: '', crmRole: hasOwner ? 'rep' : 'owner' });
+  const prefs = Object.fromEntries((vu.data || []).map(r => [lc(r.email), r]));
+  for (const p of people) {
+    p.role = p.crmRole === 'crew' ? 'crew' : 'pm'; p.admin = ['owner', 'manager'].includes(p.crmRole);
+    const pr = prefs[p.email] || {}; p.contact = pr.contact || p.phone || (p.admin ? set.phone : '') || ''; p.alerts = pr.alerts || 'declined'; p.lang = pr.lang;
+    p.seen = pr.seen ? Date.parse(pr.seen) : null;
+    if (p.role === 'crew') { p.crew = p.id; p.crewName = `${p.name.split(/\s+/)[0]}'s crew`; }
+  }
+  const crews = people.filter(p => p.role === 'crew').map(p => ({ id: p.id, name: p.crewName, lead: p }));
+  const vjobs = Object.fromEntries((vj.data || []).map(r => [r.job_id, r]));
+  const jobs = (jb.data || []).map(r => ({ ...r.data, id: r.id })).filter(j => j.stage !== 'lost');
+  const crewOf = j => { const c = lc(j.crew); if (!c) return null; return crews.find(k => { const nm = lc(k.lead.name), fn = nm.split(/\s+/)[0]; return c.includes(nm) || (fn.length >= 3 && new RegExp('\\b' + fn.replace(/[^a-z]/g, '') + '\\b').test(c)); }) || null; };
+  for (const j of jobs) { j._crew = crewOf(j); j._v = vjobs[j.id] || { job_id: j.id, done: false, skips: [], covered: [] }; }
+  S = { set, people, crews, jobs, photos: ph.data || [], me: people.find(p => p.email === me0) }; SAT = Date.now();
+  return S;
+}
+const J = id => S.jobs.find(j => String(j.id) === String(id));
+const P = id => S.photos.find(p => p.id === id && !p.deleted_at && J(p.job_id));
+const U = email => S.people.find(p => p.email === lc(email));
+const addr = j => j.addr || j.name1 || 'Job';
+const done = j => !!j._v.done || DONE.includes(j.stage);
+const seesJob = (u, j) => u.admin || (u.role === 'crew' ? ['sold', 'production', 'complete'].includes(j.stage) && j._crew?.id === u.crew : lc(j.rep) === u.email || !lc(j.rep));
+const live = j => S.photos.filter(p => p.job_id === j.id && !p.deleted_at && p.status !== 'replaced');
+const sides = (j, phase) => SIDES.map(side => ({ side, photos: (j._v.covered || []).includes(phase) ? 1 : S.photos.filter(p => p.job_id === j.id && !p.deleted_at && p.phase === phase && p.side === side && p.status !== 'replaced').length, skip: (j._v.skips || []).find(s => s.phase === phase && s.side === side) || null }));
+const covered = (j, k) => sides(j, k).every(s => s.photos || s.skip);
+const names = { front: 'front', right: 'right side', back: 'back', left: 'left side' };
+function todo(j) {
+  const l = [], gone = sides(j, 'after').filter(s => !s.photos && !s.skip).map(s => names[s.side]), n = k => live(j).filter(p => p.status === k).length, w = n('pending'), a = n('retake');
+  if (gone.length) l.push(`Completion photos still needed: ${gone.join(', ')}.`); if (w) l.push(`${w} photo${w > 1 ? 's are' : ' is'} waiting for approval.`); if (a) l.push(`${a} photo${a > 1 ? 's need' : ' needs'} a retake.`); return l;
+}
+const T = x => x ? Date.parse(x) : null;
+async function sign(paths) {
+  const need = [...new Set(paths.filter(Boolean))].filter(p => !URLS.has(p) || Date.now() - URLS.get(p).at > 45 * 6e4);
+  for (let i = 0; i < need.length; i += 100) {
+    const r = await sb.storage.from(BUCKET).createSignedUrls(need.slice(i, i + 100), 3600);
+    for (const x of r.data || []) if (x.signedUrl) URLS.set(x.path, { url: x.signedUrl, at: Date.now() });
+  }
+}
+const PIC = {};   // photo id -> { t: thumb url, f: full url }
+async function pics(ps, full) {
+  await sign(ps.flatMap(p => full ? [p.thumb || p.path, p.path] : [p.thumb || p.path]));
+  for (const p of ps) PIC[p.id] = { t: URLS.get(p.thumb || p.path)?.url, f: URLS.get(p.path)?.url || URLS.get(p.thumb)?.url };
+}
+const photoOut = (p, u) => ({ id: p.id, job: p.job_id, note: p.note || '', taken: T(p.taken), by: p.by_name || (p.by_email || '').split('@')[0], side: p.side, phase: p.phase,
+  status: p.status, reason: p.reason || '', received: T(p.created_at), first: u.role === 'pm' ? p.replaces : undefined });
+function jobOut(j, u, full) {
+  const ps = live(j).sort((a, b) => T(b.taken) - T(a.taken));
+  const cover = ps.filter(p => p.side === 'front' && p.status !== 'retake').sort((a, b) => (b.status === 'approved') - (a.status === 'approved') || T(b.created_at) - T(a.created_at))[0];
+  const last = Math.max(0, ...ps.map(p => T(p.created_at))), start = j.startDate || isoDay(new Date(j.created || Date.now()));
+  const working = ['production'].includes(j.stage) && start <= isoDay() && !done(j);
+  const o = { id: j.id, address: addr(j), done: done(j), start, photos: ps.length, cover: cover?.id || null,
+    before: sides(j, 'before'), after: sides(j, 'after'), ready: covered(j, 'before'), due: working ? Math.max(last, new Date(start + 'T08:00:00').getTime()) + 1.5 * HOUR : null, ...(full ? { gallery: ps.map(p => photoOut(p, u)) } : {}) };
+  if (u.role === 'pm') {
+    const rep = U(j.rep);
+    Object.assign(o, { client: { id: 0, name: j.name1 || '', phone: j.phone || '', email: j.email || '', alerts: 'ask', removed: false }, crew: j._crew ? { id: j._crew.id, name: j._crew.name } : { id: 0, name: j.crew || 'No crew picked yet' },
+      pm: { id: rep?.id || 0, name: rep?.name || 'Not assigned' }, pending: ps.filter(p => p.status === 'pending').length, todo: done(j) ? [] : todo(j) });
+    if (u.admin && full) o.trash = S.photos.filter(p => p.job_id === j.id && p.deleted_at).map(p => photoOut(p, u));
+  }
+  return o;
+}
+const waiting = u => S.photos.filter(p => P(p.id) && p.status === 'pending' && seesJob(u, J(p.job_id)));
+const CRM = 'Do this in the CRM.';
+async function vjSave(j, patch) { Object.assign(j._v, patch); const r = await sb.from('vision_jobs').upsert({ job_id: j.id, done: j._v.done, skips: j._v.skips || [], covered: j._v.covered || [], updated_at: new Date().toISOString() }); if (r.error) fail(500, 'Not saved. Try again.'); }
+async function upd(id, patch) { const r = await sb.from('photos').update(patch).eq('id', id); if (r.error) fail(500, 'Not saved. Try again.'); SAT = 0; }
+async function pref(u, patch) { await sb.from('vision_users').upsert({ email: u.email, contact: u.contact || null, alerts: u.alerts, lang: u.lang || null, ...patch, seen: new Date().toISOString() }); SAT = 0; }
+
+async function handle(path, body, form) {
+  const [, a, id, act] = path.split('/'), post = body !== undefined;
+  const ses = (await sb.auth.getSession()).data.session; user = ses?.user || null;
+  if (!user) fail(401, 'Please log in.');
+  if (path === '/logout') { await sb.auth.signOut(); user = null; return {}; }
+  await load(post);
+  const u = S.me;
+  const getJob = x => { const j = J(x); return j && seesJob(u, j) ? j : fail(404, 'Job not found.'); };
+  const getPhoto = x => { const p = P(x); return p && seesJob(u, J(p.job_id)) ? p : fail(404, 'Photo not found.'); };
+  if (path === '/me') { const pend = u.role === 'pm' ? waiting(u).length : 0; if (!u.seen || Date.now() - u.seen > 6 * HOUR) pref(u, {});
+    return { id: u.id, role: u.role, name: u.name, email: u.email, alerts: u.alerts, tel: String(u.phone).replace(/\D/g, '').slice(-4), crew: u.role === 'crew' ? u.crewName : null, lead: u.role === 'crew', admin: u.admin, contact: u.contact, phone: u.phone, pending: pend, unread: 0 }; }
+  if (path === '/lang') { u.lang = body.lang; await pref(u, { lang: body.lang }); return {}; }
+  if (path === '/push') fail(400, 'For now, turn on alerts in the CRM with the bell button.');
+  if (a === 'alerts') { u.alerts = id === 'text' ? 'text' : 'declined'; await pref(u, { alerts: u.alerts }); return { alerts: u.alerts }; }
+  if (path === '/contact') { u.contact = String(body.phone || '').trim(); await pref(u, { contact: u.contact }); return {}; }
+  if (['/share', '/crews', '/managers'].includes(path) || a === 'users' || (a === 'jobs' && ['invite', 'delete'].includes(act)) || (path === '/jobs' && post)) fail(400, 'Add and change people and jobs in the CRM.');
+  if (path === '/people') return { crews: S.crews.map(c => ({ id: c.id, name: c.name, people: [{ ...c.lead }] })), managers: S.people.filter(p => p.role === 'pm') };
+  if (path === '/admin') { const open = S.jobs.filter(j => !done(j)); return { active: open.length, late: open.map(j => jobOut(j, u)).filter(o => o.due && o.due < Date.now() - 30 * 6e4).length, pending: waiting(u).length, trash: [],
+    users: S.people.map(x => ({ ...x, off: false, lead: x.role === 'crew', crew: x.crewName || null, jobs: S.jobs.filter(j => !done(j) && (x.role === 'crew' ? j._crew?.id === x.id : lc(j.rep) === x.email)).map(addr) })) }; }
+  if (path === '/queue') { const q = waiting(u).sort((x, y) => String(x.job_id).localeCompare(String(y.job_id)) || T(x.taken) - T(y.taken)); await pics(q, true); return q.map(p => ({ ...photoOut(p, u), address: addr(J(p.job_id)) })); }
+  if (path === '/approve') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); let n = 0;
+    for (const x of body.ids) { const p = P(x); if (p && seesJob(u, J(p.job_id)) && ['pending', 'internal'].includes(p.status)) { await upd(p.id, { status: 'approved' }); n++; } } return { approved: n }; }
+  if (path === '/comments') return [];
+  if (path === '/jobs' && !post) { const l = S.jobs.filter(j => seesJob(u, j)).map(j => jobOut(j, u)); await pics(l.map(o => P(o.cover)).filter(Boolean)); return l.sort((x, y) => (y.due ? 1 : 0) - (x.due ? 1 : 0)); }
+  if (act === 'restore') { if (a !== 'photos' || !u.admin) fail(400, CRM); await upd(id, { deleted_at: null }); return {}; }
+  if (a === 'jobs') {
+    const j = getJob(id);
+    if (!post) { const o = jobOut(j, u, true); await pics([...live(j), ...(o.trash || []).map(t => S.photos.find(p => p.id === t.id))].filter(Boolean)); if (o.cover) await pics([P(o.cover)], true); return o; }
+    if (act === 'complete') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); if (body.done && todo(j).length) fail(409, 'This job is not ready to complete.'); await vjSave(j, { done: !!body.done }); return {}; }
+    if (act === 'skip') { if ((String(body.reason).match(/\p{L}/gu) || []).length < 8) fail(400, 'Say what is in the way in a few words.');
+      await vjSave(j, { skips: [...(j._v.skips || []).filter(s => s.phase !== body.phase || s.side !== body.side), { phase: body.phase, side: body.side, reason: body.reason, name: u.name, at: Date.now() }] }); return {}; }
+    if (act === 'photos') {
+      if (done(j)) fail(409, 'This job is complete, so photos are closed.');
+      const g = k => form.get(k) || null, key = g('key');
+      if (key) { const had = await sb.from('photos').select('id').eq('client_key', key).maybeSingle(); if (had.data) return { id: had.data.id }; }
+      const old = g('replaces') && P(g('replaces')), pid = crypto.randomUUID(), path = `${j.id}/vision/${pid}.jpg`, tpath = `${j.id}/vision/${pid}_t.jpg`;
+      const up1 = await sb.storage.from(BUCKET).upload(path, form.get('photo'), { contentType: 'image/jpeg' }); if (up1.error) fail(500, 'Upload failed. It will try again.');
+      const up2 = await sb.storage.from(BUCKET).upload(tpath, form.get('thumb'), { contentType: 'image/jpeg' });
+      const row = { id: pid, job_id: j.id, path, thumb: up2.error ? null : tpath, taken: new Date(+g('taken') || Date.now()).toISOString(), by_email: u.email, by_name: u.name, note: g('note') || '',
+        side: old ? old.side : g('side'), phase: old ? old.phase : g('phase'), status: u.role === 'pm' ? 'approved' : 'pending', replaces: old ? old.id : null, client_key: key };
+      const r = await sb.from('photos').insert(row); if (r.error) fail(500, 'Not saved. It will try again.');
+      if (old) await upd(old.id, { status: 'replaced' });
+      SAT = 0; return { id: pid };
+    }
+    fail(400, CRM);
+  }
+  if (a === 'photos') {
+    const p = getPhoto(id), j = J(p.job_id), pm = u.role === 'pm';
+    if (act === 'delete') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { deleted_at: new Date().toISOString() }); if (p.replaces) await upd(p.replaces, { status: 'retake' }); return {}; }
+    if (act === 'internal') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { status: 'internal' }); return {}; }
+    if (act === 'retake') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { status: 'retake', reason: String(body.reason || '').slice(0, 300) }); return {}; }
+    if (act === 'comments') { const c = [...(p.comments || []), { by: u.email, name: u.name, role: u.role, body: String(body.body || '').slice(0, 1000), at: Date.now() }]; await upd(p.id, { comments: c }); return {}; }
+    await pics([p], true);
+    return { ...photoOut(p, u), address: addr(j), done: done(j), comments: u.role === 'crew' ? null : (p.comments || []).map(c => ({ name: c.name, role: c.role, body: c.body, at: c.at })) };
+  }
+  fail(404, 'Not found.');
+}
+async function apiFetch(url, o = {}) {
+  const form = o.body instanceof FormData ? o.body : null;
+  try { const d = await handle(url.replace(/^\/api/, ''), o.method ? (form ? {} : JSON.parse(o.body || '{}')) : undefined, form); return { ok: true, status: 200, json: async () => d }; }
+  catch (e) { if (!e.status) console.error(e); return { ok: false, status: e.status || 500, json: async () => ({ error: e.message }) }; }
+}
+
+let VIEW = null;
+const vE = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function visionLogin(msg) {
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="login"><div class="lg"><img src="img/logo.png" alt="Empower Roofing & Restoration"><p class="vision">Vision</p><div class="peak" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="card"><form id="vLogin"><h2>Log in</h2><p class="mut">Use the same email and password as the Empower CRM.</p><label for="vEm">Email</label><input id="vEm" type="email" autocomplete="username" required><label for="vPw">Password</label><input id="vPw" type="password" autocomplete="current-password" required><p class="err">${vE(msg || '')}</p><button class="btn" style="margin-top:16px">Log in</button><p class="mut" style="margin-top:14px">Forgot your password? Ask Marcus to send you a reset link.</p></form></div></div>`;
+  document.getElementById('vLogin').addEventListener('submit', async e => {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Logging in…';
+    const r = await sb.auth.signInWithPassword({ email: document.getElementById('vEm').value.trim(), password: document.getElementById('vPw').value });
+    if (r.error) { visionLogin("That email and password didn't match."); return; }
+    start();
+  });
+}
+async function start() {
+  const ses = (await sb.auth.getSession()).data.session;
+  if (!ses) return visionLogin();
+  if (VIEW) return location.reload();
+  VIEW = mount(document, { login: () => visionLogin(), pic: (id, size) => (window.PIC[id] || {})[size === 'full' ? 'f' : 't'] || '' },
+    { document, location, history, navigator, localStorage, matchMedia: q => window.matchMedia(q), addEventListener: (t, f) => window.addEventListener(t, f), fetch: apiFetch, indexedDB: window.indexedDB });
+}
+window.PIC = PIC;
+function mount(root, demo, { document, location, history, navigator, localStorage, matchMedia, addEventListener, fetch, indexedDB }) {
+// Spanish for every crew-facing screen. The key is the English text; {n} style parts are filled in.
+const ES = {
+  'Today': 'Hoy', 'Yesterday': 'Ayer', 'Completed': 'Terminados', 'Active': 'Activos', 'Starts {d}': 'Empieza el {d}', 'Job completed': 'Trabajo terminado',
+  'No more photos due today': 'No faltan más fotos hoy', 'Photos due now': 'Toca tomar fotos ahora', 'Next photos at {t}': 'Próximas fotos: {t}', 'Before photos needed': 'Faltan las fotos de antes',
+  'No active jobs yet.': 'Todavía no hay trabajos activos.', 'No completed jobs yet.': 'Todavía no hay trabajos terminados.', '1 photo': '1 foto', '{n} photos': '{n} fotos',
+  'Share login with your crew': 'Comparte el acceso con tu equipo', 'Add photos': 'Agregar fotos', 'No photos yet.': 'Todavía no hay fotos.', 'Back to the last screen': 'Volver', 'Log out': 'Cerrar sesión', 'Roof photo': 'Foto del techo',
+  'Front': 'Frente', 'Right side': 'Lado derecho', 'Back': 'Parte de atrás', 'Left side': 'Lado izquierdo', 'Existing damage': 'Daños que ya había',
+  'Waiting': 'En espera', 'Retake': 'Repetir', 'Waiting for approval': 'Esperando aprobación', 'Client can see this': 'El cliente ya la puede ver', 'Retake needed': 'Hay que repetirla',
+  'Taken by {name}, {when}': 'Tomada por {name}, {when}', 'Take it again': 'Tomarla de nuevo', 'Photo': 'Foto',
+  'Before you start': 'Antes de empezar', 'Photograph every side of the house. This shows what was already there before our work.': 'Toma fotos de todos los lados de la casa. Así queda claro lo que ya estaba antes de nuestro trabajo.',
+  '{n} of 4 sides done': '{n} de 4 lados listos', 'Skipped: {why}': 'Sin foto: {why}', 'From the street, whole house': 'Desde la calle, toda la casa', 'Whole side, roof to ground': 'Todo el lado, del techo al suelo',
+  "Can't get to this side": 'No puedo llegar a este lado', 'Add another photo': 'Agregar otra foto', 'Take photo': 'Tomar foto', 'Gutters, siding, windows, driveway': 'Canaletas, paredes, ventanas, entrada',
+  'Stand at the street and get the whole house in. This becomes the header for this job.': 'Párate en la calle y toma toda la casa. Esta será la foto principal del trabajo.', 'Note for the client (optional)': 'Nota para el cliente (opcional)',
+  'Point out anything already damaged': 'Señala lo que ya estaba dañado', 'What are we looking at?': '¿Qué se ve en la foto?', 'Send for approval': 'Enviar para aprobación', 'Chosen photo': 'Foto elegida',
+  'Photo sent for approval.': 'Foto enviada para aprobación.', '{n} photos sent for approval.': '{n} fotos enviadas para aprobación.', 'Close': 'Cerrar',
+  "Can't get to: {side}": 'No se puede llegar a: {side}', 'The reason is saved with your name and the time.': 'El motivo se guarda con tu nombre y la hora.', 'Reason': 'Motivo', 'Skip this side': 'Saltar este lado',
+  'Locked gate': 'Portón con candado', 'Dog in the yard': 'Perro en el patio', 'Blocked by trees or a fence': 'Lo tapan árboles o una cerca',
+  'Too blurry': 'Muy borrosa', 'Too dark': 'Muy oscura', 'Show more of the roof': 'Que se vea más del techo', 'Move closer': 'Acércate más',
+  'Share crew login': 'Compartir acceso del equipo', "Anyone who opens this link joins the crew with just their name, and sees only this crew's jobs.": 'Quien abra este enlace entra al equipo solo con su nombre y ve únicamente los trabajos de este equipo.',
+  'Link': 'Enlace', 'Share link': 'Compartir enlace', 'Make a new link and turn off the old one': 'Crear un enlace nuevo y apagar el anterior', 'Link copied.': 'Enlace copiado.',
+  'Log in': 'Entrar', "We'll text you a code. There is no password.": 'Te mandamos un código por mensaje. No hay contraseña.', 'Mobile number': 'Número de celular', 'Text me a code': 'Enviarme un código',
+  'Enter your code': 'Escribe tu código', 'If {tel} has a login, we just texted it a 6-digit code.': 'Si {tel} tiene acceso, le acabamos de mandar un código de 6 números.', 'Code': 'Código', 'Use a different number': 'Usar otro número',
+  'Join {crew}': 'Entrar: {crew}', 'Your name shows on the photos you take.': 'Tu nombre sale en las fotos que tomas.', 'Your name': 'Tu nombre', 'Join crew': 'Entrar al equipo', 'Link not working': 'El enlace no funciona',
+  'Turn on alerts': 'Activar avisos', 'Get an alert when photos are due.': 'Te avisamos cuando toca tomar fotos.', 'No thanks': 'No, gracias', 'Alerts are on.': 'Los avisos están activados.',
+  'Add Empower Vision to your home screen': 'Agrega Empower Vision a tu pantalla de inicio', 'It opens like any other app and alerts you when photos are due.': 'Se abre como cualquier otra app y te avisa cuando toca tomar fotos.', 'Add to home screen': 'Agregar a inicio',
+  'Tap the Share button {icon} in your browser.': 'Toca el botón Compartir {icon} en tu navegador.', 'Choose {a}, then {b}.': 'Elige {a} y luego {b}.', 'Choose {a} or {b}.': 'Elige {a} o {b}.',
+  'Add to Home Screen': 'Agregar a inicio', 'Add': 'Agregar', 'Install app': 'Instalar app', 'Open your browser menu.': 'Abre el menú de tu navegador.', 'Open Vision from your home screen.': 'Abre Vision desde tu pantalla de inicio.',
+  'Could not load': 'No se pudo cargar', 'Try again': 'Intentar de nuevo',
+  "Settings": "Ajustes",
+  "Moved to another crew": "Pasó a otro equipo",
+  "Internal": "Interna",
+  "Internal, client cannot see it": "Interna, el cliente no la ve",
+  "First version, kept on file": "Primera versión, guardada",
+  "Before": "Antes",
+  "After": "Después",
+  "Completion photos": "Fotos finales",
+  "Photograph every side of the finished house. The job cannot be marked complete without these.": "Toma fotos de todos los lados de la casa terminada. Sin ellas no se puede cerrar el trabajo.",
+  "Saved on this phone": "Guardada en este teléfono",
+  "Open camera": "Abrir cámara",
+  "Photo library": "Galería de fotos",
+  "Alerts": "Avisos",
+  "On for this login.": "Activados.",
+  "Off.": "Desactivados.",
+  "Turn on app alerts": "Activar avisos de la app",
+  "Turn off alerts": "Desactivar avisos",
+  "Alerts are off.": "Los avisos están desactivados.",
+  "Get the app": "Obtener la app",
+  "You are using it now.": "Ya la estás usando.",
+  "Photos are still sending": "Todavía se están enviando fotos",
+  "{n} not sent yet. They stay on this phone and send the next time you log in here.": "Sin enviar: {n}. Se quedan en este teléfono y se envían la próxima vez que entres aquí.",
+  "{n} saved on this phone. They will send when you have signal.": "Guardado en este teléfono: {n}. Se enviará cuando tengas señal.",
+  "Try now": "Intentar ya",
+  "Sending {n}": "Enviando {n}",
+  "{n} could not be sent.": "No se pudo enviar: {n}.",
+  "Discard": "Descartar",
+  "Say what is in the way in a few words.": "Di en pocas palabras qué estorba.",
+  "This job moved to another crew.": "Este trabajo pasó a otro equipo.",
+  'Privacy': 'Privacidad', 'Terms': 'Términos', 'We could not send the code. Please try again in a minute.': 'No pudimos enviar el código. Intenta de nuevo en un minuto.',
+  // messages from the server and the phone
+  'No connection. Check your signal and try again.': 'Sin conexión. Revisa tu señal e intenta de nuevo.', 'Something went wrong. Please try again.': 'Algo salió mal. Intenta de nuevo.',
+  'This browser cannot show alerts.': 'Este navegador no puede mostrar avisos.', 'Alerts are blocked. You can allow them in your phone settings.': 'Los avisos están bloqueados. Puedes permitirlos en los ajustes de tu teléfono.', 'Alerts could not be turned on.': 'No se pudieron activar los avisos.',
+  'One of those files is not a photo we can open.': 'Uno de esos archivos no es una foto que podamos abrir.', 'That photo could not be read.': 'No se pudo leer esa foto.', 'That file is not a photo we can use.': 'Ese archivo no es una foto que podamos usar.', 'That photo is too large.': 'Esa foto es muy grande.',
+  'Add a photo first.': 'Primero agrega una foto.', 'Take the before photos of every side of the house first.': 'Primero toma las fotos de antes de todos los lados de la casa.', 'This job is complete, so photos are closed.': 'Este trabajo ya terminó y no acepta más fotos.', 'This job is complete.': 'Este trabajo ya terminó.',
+  'That photo was already replaced.': 'Esa foto ya se reemplazó.', 'Reason is missing.': 'Falta el motivo.', 'Reason is too long.': 'El motivo es muy largo.', 'Name is missing.': 'Falta el nombre.', 'Name is too long.': 'El nombre es muy largo.',
+  'Enter a 10-digit mobile number.': 'Escribe un número de celular de 10 números.', 'Text messages are not set up yet.': 'Los mensajes de texto todavía no están listos.', 'Too many tries. Please wait a few minutes.': 'Demasiados intentos. Espera unos minutos.',
+  'That code did not work. Check it, or ask for a new one.': 'Ese código no funcionó. Revísalo o pide uno nuevo.', 'This crew link no longer works. Ask your crew lead for a new one.': 'Este enlace ya no funciona. Pide uno nuevo al líder de tu equipo.',
+  'Please log in.': 'Entra de nuevo.', 'Job not found.': 'No encontramos ese trabajo.', 'Photo not found.': 'No encontramos esa foto.', 'Your login cannot do that.': 'Tu acceso no permite hacer eso.', 'Ask your crew lead to share the link.': 'Pide al líder de tu equipo que comparta el enlace.',
+};
+// Prepares a photo on the phone: reads when it was taken, then shrinks it so it
+// uploads quickly on a weak signal. Shrinking also drops the photo's GPS location.
+const Photo = {
+  takenAt(buf) {
+    try {
+      const v = new DataView(buf);
+      if (v.getUint16(0) !== 0xffd8) return null;
+      for (let o = 2; o < v.byteLength - 4;) {
+        const mark = v.getUint16(o), len = v.getUint16(o + 2);
+        if (mark === 0xffe1 && v.getUint32(o + 4) === 0x45786966) return Photo.exif(v, o + 10);
+        if ((mark & 0xff00) !== 0xff00 || mark === 0xffda) return null;
+        o += 2 + len;
+      }
+    } catch {}
+    return null;
+  },
+  exif(v, base) {
+    const le = v.getUint16(base) === 0x4949, u16 = o => v.getUint16(o, le), u32 = o => v.getUint32(o, le);
+    const find = (ifd, tag) => { for (let i = 0, n = u16(ifd); i < n; i++) { const e = ifd + 2 + i * 12; if (u16(e) === tag) return e; } };
+    const text = (e, n) => { const o = base + u32(e + 8); let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(v.getUint8(o + i)); return s; };
+    const sub = find(base + u32(base + 4), 0x8769); if (!sub) return null;
+    const ifd = base + u32(sub + 8), e = find(ifd, 0x9003); if (!e) return null;
+    const m = /^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/.exec(text(e, 19)); if (!m) return null;
+    const z = find(ifd, 0x9011), zone = z && /^[+-]\d\d:\d\d/.exec(text(z, 6))?.[0];
+    const t = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${zone || ''}`);
+    return t > 0 ? t : null;
+  },
+  async prepare(file) {
+    const taken = Photo.takenAt(await file.slice(0, 262144).arrayBuffer()) || file.lastModified || Date.now();
+    const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+    try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new Error('One of those files is not a photo we can open.'); }
+    const make = (max, q) => new Promise((ok, no) => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => b ? ok(b) : no(new Error('That photo could not be read.')), 'image/jpeg', q);
+    });
+    const photo = await make(2000, 0.82), thumb = await make(480, 0.75);
+    URL.revokeObjectURL(url);
+    return { taken: Math.min(taken, Date.now()), photo, thumb, url: URL.createObjectURL(thumb) };
+  },
+};
+// Photos wait here until the server confirms them, so a weak signal or a closed app
+// cannot lose one. They go one at a time, and a photo is only sent again after its
+// last try failed. Each carries its own key, so the server never files it twice.
+const Outbox = {
+  list: [], busy: false, stuck: false, changed() {}, done() {}, db: null,
+  async open() {
+    try {
+      this.db = await new Promise((ok, no) => { const r = indexedDB.open('outbox', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+      this.list = (await this.store('readonly', s => s.getAll())).sort((a, b) => a.at - b.at);
+    } catch { this.db = null; }   // private browsing: photos wait in memory only
+  },
+  store(mode, fn) { return new Promise((ok, no) => { const t = this.db.transaction('photos', mode), r = fn(t.objectStore('photos')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); },
+  async save(p) { if (this.db) await this.store('readwrite', s => s.put(p)).catch(() => {}); },
+  async drop(p) { this.list = this.list.filter(x => x !== p); if (this.db) await this.store('readwrite', s => s.delete(p.key)).catch(() => {}); },
+  mine: uid => Outbox.list.filter(p => p.uid === uid),
+  async add(items) {
+    for (const p of items) { p.key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); p.at = Date.now(); this.list.push(p); await this.save(p); }
+    this.changed();
+  },
+  async flush(uid, send) {
+    if (this.busy) return;
+    this.busy = true; let sent = 0;
+    try {
+      for (let p; (p = this.mine(uid).find(p => !p.error));) {
+        this.stuck = false; this.changed();
+        try { await send(p); await this.drop(p); sent++; }
+        catch (e) {
+          // The server said no for good (for example, the job is complete), or there is no signal.
+          if (e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status)) { p.error = e.message; await this.save(p); } else { this.stuck = true; break; }
+        }
+      }
+    } finally { this.busy = false; this.changed(); }
+    if (sent) this.done(sent);
+  },
+};
+'use strict';
+const app = document.getElementById('app'), toastEl = document.getElementById('toast');
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const sv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = { cam: sv('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'), back: sv('<path d="M15 5l-7 7 7 7"/>'), out: sv('<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>'),
+  x: sv('<path d="M6 6l12 12M18 6L6 18"/>'), ok: sv('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'), home: sv('<path d="M3 12l9-8 9 8M6 10v10h12V10"/>'), chat: sv('<path d="M4 5h16v11H10l-5 4v-4H4z"/>'), team: sv('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-4 3-6 6.500-6s5.900 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>'), gear: sv('<circle cx="12" cy="12" r="2.800"/><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="9" stroke-width="3.500" stroke-dasharray="3.534 3.534"/>'), pics: sv('<path d="M3 5h18v14H3z"/><path d="M3 16l5-5 4 4 3-3 6 5"/><circle cx="16" cy="9" r="1.500"/>'), call: sv('<path d="M5 3h4l2 5-2.500 1.500a12 12 0 006 6L16 13l5 2v4a2 2 0 01-2 2A16 16 0 013 5a2 2 0 012-2z"/>'), warn: sv('<path d="M12 3l10 18H2zM12 10v5M12 18v.1"/>'), dash: sv('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'), share: sv('<path d="M12 15V3M8 6l4-4 4 4M7 10H5v11h14V10h-2"/>') };
+let me = null, seg = 0, who = 0, find = '', installEvent = null, draft = {};
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isApple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+
+
+let tt; function toast(t) { toastEl.textContent = tr(t); clearTimeout(tt); tt = setTimeout(() => toastEl.textContent = '', 4000); }
+const kept = new Map();   // last good answer for each screen, shown when the signal drops
+async function api(path, body, wait = 30000) {
+  let r; const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait);
+  try {
+    r = await fetch('/api' + path, body === undefined ? { signal: stop.signal } : { signal: stop.signal, method: 'POST', headers: { 'X-Empower': '1', ...(body instanceof FormData ? {} : { 'Content-Type': 'application/json' }) }, body: body instanceof FormData ? body : JSON.stringify(body) });
+  } catch { if (body === undefined && kept.has(path)) return kept.get(path); throw new Error(tr('No connection. Check your signal and try again.')); }
+  finally { clearTimeout(timer); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(tr(d.error || 'Something went wrong. Please try again.')), { status: r.status });
+  if (body === undefined) kept.set(path, d);
+  return d;
+}
+// Only crew screens and the login screens come in Spanish.
+let lang = 'en'; try { lang = localStorage.getItem('lang') || (/^es/i.test(navigator.language) ? 'es' : 'en'); } catch {}
+const es = () => lang === 'es' && (!me || me.role === 'crew');
+const tr = (s, v = {}) => ((es() && Object.hasOwn(ES, s) ? ES[s] : s) ?? '').replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+const loc = () => es() ? 'es-US' : [];
+const photosN = n => n === 1 ? tr('1 photo') : tr('{n} photos', { n });
+const crewName = n => es() ? String(n).replace(/^(.+)'s crew$/, 'Equipo de $1') : n;
+const slider = () => `<span class="lang ${lang}" role="group" aria-label="Language / Idioma"><button data-do="lang" data-l="en" aria-pressed="${lang === 'en'}">English</button><button data-do="lang" data-l="es" lang="es" aria-pressed="${lang === 'es'}">Español</button></span>`;
+const go = h => { if (location.hash === h) show(); else location.hash = h; };
+
+// ---------- words and dates ----------
+const clock = t => new Date(t).toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' });
+const day = t => { const a = new Date(t), y = new Date(); y.setDate(y.getDate() - 1); return a.toDateString() === new Date().toDateString() ? tr('Today') : a.toDateString() === y.toDateString() ? tr('Yesterday') : a.toLocaleDateString(loc(), { weekday: 'long', month: 'long', day: 'numeric' }); };
+const when = t => es() ? `${day(t).replace(/^[HA](?=oy|yer)/, c => c.toLowerCase())} a la${/^1:/.test(clock(t)) ? '' : 's'} ${clock(t)}` : `${day(t).replace(/^T(?=oday)/, 't').replace(/^Y/, 'y')} at ${clock(t)}`;
+const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayName = s => { const [y, m, d] = s.split('-'); return new Date(y, m - 1, d).toLocaleDateString(loc(), { weekday: 'short', month: 'short', day: 'numeric' }); };
+const due = j => j.done ? '<span class="due mut">' + tr('Job completed') + '</span>' : j.former ? '<span class="due mut">' + tr('Moved to another crew') + '</span>' : j.start > isoDay() ? `<span class="due mut">${tr('Starts {d}', { d: dayName(j.start) })}</span>` : !j.due ? '<span class="due mut">' + tr('No more photos due today') + '</span>'
+  : j.due <= Date.now() ? '<span class="due now">' + tr('Photos due now') + '</span>' : `<span class="due">${tr('Next photos at {t}', { t: clock(j.due) })}</span><span class="meter" aria-hidden="true"><i style="width:${Math.round(100 * Math.min(1, Math.max(.04, 1 - (j.due - Date.now()) / 5400000)))}%"></i></span>`;
+const phone = p => p ? p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3') : '';
+const SIDE = { front: 'Front', right: 'Right side', back: 'Back', left: 'Left side', damage: 'Existing damage' };
+const LAB = { pending: 'Waiting for approval', approved: 'Client can see this', retake: 'Retake needed', internal: 'Internal, client cannot see it', replaced: 'First version, kept on file' };
+const sideName = p => !p.side ? '' : p.side === 'damage' ? tr(SIDE.damage) : `${tr(p.phase === 'after' ? 'After' : 'Before')}, ${tr(SIDE[p.side]).toLowerCase()}`;
+
+// ---------- pieces ----------
+const bar = (t, back) => `<header class="top">${back ? `<a class="ic" href="${back}" aria-label="${tr('Back to the last screen')}">${I.back}</a>` : ''}${t ? `<h1>${E(t)}</h1>` : '<img src="img/logo.png" alt="Empower Roofing & Restoration">'}${me.role === 'crew' ? slider() : ''}${me.role !== 'client' ? '<a class="ic crm" href="./?app=crm" aria-label="Open the CRM">CRM</a>' : ''}<a class="ic" href="#/settings" aria-label="${tr('Settings')}">${I.gear}</a></header>`;
+const nav = on => me.role !== 'pm' ? '' : `<nav class="nav">${[['queue', me.admin ? 'Approve' : 'Needs approval', 'ok', me.pending], ['jobs', 'Jobs', 'home'], ['comments', 'Comments', 'chat', me.unread], me.admin ? ['admin', 'Dashboard', 'dash'] : ['people', 'People', 'team']].map(([k, l, i, n]) => `<a href="#/${k}"${k === on ? ' aria-current="page"' : ''}>${I[i]}<span>${l}</span>${n ? ` <span class="n">${n}</span>` : ''}</a>`).join('')}</nav>`;
+const pic = (id, size) => demo.pic(id, size);
+const splash = (inner, both = !me || me.role === 'crew') => `<div class="login">${both ? slider() : ''}<div class="lg"><img src="img/logo.png" alt="Empower Roofing & Restoration"><p class="vision">Vision</p><div class="peak" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="card">${inner}</div></div>`;
+function gallery(ps) {
+  let d = '', h = '';
+  for (const p of ps) {
+    const k = day(p.taken); if (k !== d) { h += (d ? '</div>' : '') + `<h3 class="day">${k}</h3><div class="grid${me.role === 'client' ? ' big' : ''}">`; d = k; }
+    const tag = p.fresh ? '<em class="new">New</em>' : p.status === 'pending' ? `<em>${tr('Waiting')}</em>` : p.status === 'retake' ? `<em class="retake">${tr('Retake')}</em>` : p.status === 'internal' ? `<em class="in">${tr('Internal')}</em>` : '';
+    h += `<a class="tile" href="#/photo/${p.id}"><img loading="lazy" src="${pic(p.id)}" alt="${E(p.note || 'Roof photo')}">${tag}<span>${p.side ? sideName(p) + '<br>' : ''}${clock(p.taken)}</span></a>`;
+  }
+  return h + (d ? '</div>' : '');
+}
+
+// ---------- screens ----------
+const band = (html, photo) => `<div class="band${photo ? ' pic' : ''}"${photo ? ` style="background-image:url(${pic(photo, 'full')})"` : ''}>${html}</div>`;
+const screens = {
+  async jobs() {
+    const js = await api('/jobs');
+    if (me.role === 'client') {
+      if (js.length === 1) return screens.job(js[0].id);
+      return bar() + `<main>${band('<h2>Your homes</h2>')}${js.map(j => jobRow(j)).join('') || '<p class="empty mut">Your project will show up here soon.</p>'}</main>${contactFoot(js[0])}`;
+    }
+    const l = js.filter(j => j.done === !!seg);
+    return bar() + `<main><div class="band"><h2>${me.role === 'pm' ? 'All jobs' : E(crewName(me.crew))}</h2>
+      <div class="seg">${['Active', 'Completed'].map((x, i) => `<button data-do="seg" data-i="${i}" aria-pressed="${seg === i}">${tr(x)}</button>`).join('')}</div></div>
+      ${l.map(jobRow).join('') || `<p class="empty mut">${tr(`No ${seg ? 'completed' : 'active'} jobs yet.`)}</p>`}
+      <div class="pad stack">${me.role === 'pm' ? '<button class="btn l" data-do="job-form">Add a job</button>' : me.lead ? `<button class="btn l" data-do="share">${tr('Share login with your crew')}</button>` : ''}</div></main>${nav('jobs')}`;
+  },
+  async job(id) {
+    const j = await api('/jobs/' + id), c = me.role === 'client';
+    const n = Outbox.mine(me.id).filter(p => String(p.job) === String(j.id) && p.phase === 'before').map(p => p.side), ready = j.ready || (j.before && j.before.every(s => s.photos || s.skip || n.includes(s.side)));
+    if (me.role === 'crew' && !j.done && !j.former && !ready) return sideScreen(j, 'before');
+    const head = c ? `<h2>${E(j.address)}</h2><p class="mut">${j.done ? 'Your roof is complete.' : j.start > isoDay() ? `Work starts ${dayName(j.start)}.` : 'Your roof is in progress.'}${j.gallery[0] ? ` Last photo ${when(j.gallery[0].taken)}.` : ''}</p>`
+      : `<p>${due(j)}</p>${me.role === 'pm' ? `<p class="mut">Client: ${E(j.client.name)}, ${phone(j.client.phone)}${j.client.removed ? ' (login turned off)' : ''}<br>Crew: ${E(j.crew.name)}<br>Project manager: ${E(j.pm.name)}<br>${{ ask: 'The client has not set up alerts yet.', app: 'The client gets app alerts.', declined: 'The client has alerts turned off.', text: 'The client gets text alerts.' }[j.client.alerts]}<br>${j.ready ? 'Before photos: every side accounted for.' : `Before photos: ${j.before.filter(s => s.photos || s.skip).length} of 4 sides.`}${['before', 'after'].flatMap(k => j[k].filter(s => s.skip).map(s => `<br>${k === 'after' ? 'Completion' : 'Before'}, ${SIDE[s.side].toLowerCase()} not photographed: ${E(s.skip.reason)} (${E(s.skip.name)}, ${when(s.skip.at)})`)).join('')}</p>` : ''}`;
+    const finish = me.role === 'pm' ? `<section class="sec"><h3>${j.done ? 'This job is complete' : j.todo.length ? 'Before you can mark this complete' : 'Ready to complete'}</h3>${j.todo.length ? `<ul class="todo">${j.todo.map(t => `<li>${E(t)}</li>`).join('')}</ul>` : `<button class="btn${j.done ? ' l' : ''}" style="margin-top:12px" data-do="complete" data-id="${j.id}" data-done="${j.done ? '' : 1}">${j.done ? 'Reopen job' : 'Mark complete'}</button>`}</section>` : '';
+    return bar(c ? '' : j.address, c ? '' : '#/jobs') + `<main>${me.role === 'pm' ? jobTabs(j, 0) : ''}${band(head, j.cover)}${me.role === 'pm' && !j.cover && !j.done ? `<div class="pad"><button class="btn" data-do="add" data-job="${j.id}" data-side="front" data-phase="before">${I.home}Add front of house photo</button></div>` : ''}${finish}${gallery(j.gallery) || `<p class="empty mut">${c ? 'Photos will show up here once your project manager approves them.' : tr('No photos yet.')}</p>`}</main>
+      ${c ? contactFoot(j) : j.done || j.former ? '' : `<div class="foot"><button class="btn" data-do="add" data-job="${j.id}">${I.cam}${tr('Add photos')}</button><div class="two"><button class="btn l" data-do="add" data-job="${j.id}" data-side="damage" data-phase="before">${tr('Existing damage')}</button><a class="btn l" href="#/finish/${j.id}">${tr('Completion photos')}${j.after.every(s => s.photos || s.skip) ? ' \u2713' : ''}</a></div></div>`}`;
+  },
+  async finish(id) { const j = await api('/jobs/' + id); if (me.role === 'client' || j.done || j.former) return screens.job(id); return sideScreen(j, 'after'); },
+  // The project manager's Edit tab: everything about the job, the client's login, and photos taken down.
+  async edit(id) {
+    const [j, { crews, managers }] = await Promise.all([api('/jobs/' + id), api('/people')]);
+    return bar(j.address, '#/jobs') + `<main>${jobTabs(j, 1)}<form class="sec" data-form="job" data-id="${j.id}"><h3>Job</h3>${jobFields(j, crews, managers)}
+      <h3 style="margin-top:24px">Client</h3>${field('client', 'Client name', `required value="${E(j.client.name)}"`)}${field('phone', 'Client mobile number', `type="tel" required value="${phone(j.client.phone)}"`)}${field('email', 'Client email', `type="email" required value="${E(j.client.email)}"`)}<p class="mut" style="margin-top:8px">A new number logs out the old one and gets its own login text.</p><p class="err"></p><button class="btn">Save changes</button></form>
+      <section class="sec"><h3>Client login</h3><p class="mut">${j.client.removed ? 'Turned off. The client cannot see any photos.' : 'On. It only opens their own home.'}</p>${j.client.removed ? '' : `<button class="lnk" data-do="invite" data-id="${j.id}">Send their login link again</button><br>`}<button class="lnk" data-do="access" data-id="${j.client.id}" data-on="${j.client.removed ? 1 : ''}">${j.client.removed ? 'Turn their login back on' : 'Turn off their login'}</button></section>
+      ${j.done ? '' : `<section class="sec"><h3>Header photo</h3><button class="lnk" data-do="add" data-job="${j.id}" data-side="front" data-phase="before">${j.cover ? 'Change' : 'Add'} front of house photo</button></section>`}
+      ${j.trash?.length ? `<section class="sec"><h3>Deleted photos</h3><p class="mut">Only admins see these.</p>${j.trash.map(p => `<div class="person"><img src="${pic(p.id)}" alt=""><span>${p.side ? sideName(p) + '<br>' : ''}<span class="mut">${E(p.by)}, ${when(p.taken)}</span></span><button class="lnk" data-do="restore" data-kind="photos" data-id="${p.id}">Restore</button></div>`).join('')}</section>` : ''}
+      ${me.admin ? `<section class="sec"><h3>Delete job</h3><p class="mut">It disappears for the crew, the client and project managers. An admin can restore it from the dashboard.</p><button class="lnk red" data-do="delete-job" data-id="${j.id}" data-name="${E(j.address)}">Delete this job</button></section>` : ''}</main>`;
+  },
+  async photo(id) {
+    const p = await api('/photos/' + id), c = me.role === 'client';
+    return bar(c ? 'Your roof' : p.address, `#/job/${p.job}`) + `<main><img class="hero" src="${pic(p.id, 'full')}" alt="${E(p.note || 'Roof photo')}"><div class="sec" style="margin-top:14px">${c ? '' : `<span class="st ${p.status}">${tr(LAB[p.status])}</span>`}
+      ${p.status === 'retake' ? `<p><b>${E(tr(p.reason))}</b></p>` : ''}<p>${E(p.note)}</p><p class="mut">${p.side ? `${sideName(p)}. ` : ''}${tr('Taken by {name}, {when}', { name: E(p.by), when: when(p.taken) })}${me.role === 'pm' ? `<br>Received ${when(p.received)}${p.first ? `<br><a class="lnk" href="#/photo/${p.first}">See the first version of this photo</a>` : ''}` : ''}</p>
+      ${p.status === 'retake' && !p.done ? `<div style="margin-top:16px"><button class="btn" data-do="add" data-job="${p.job}" data-side="${p.side || ''}" data-phase="${p.phase || ''}" data-replaces="${p.id}" data-note="${E(p.note)}">${I.cam}${tr('Take it again')}</button></div>` : ''}
+      ${me.role !== 'pm' ? '' : (p.status === 'pending' ? decide(p) : p.status === 'internal' ? `<button class="btn" style="margin-top:14px" data-do="approve" data-ids="${p.id}">Share with client</button>` : p.status === 'approved' ? `<button class="lnk" data-do="internal" data-id="${p.id}">Hide from client</button><br>` : '') + `<button class="lnk red" data-do="delete-photo" data-id="${p.id}" data-job="${p.job}" data-side="${p.side || ''}">Delete photo</button>`}
+      ${p.comments && (c || p.status === 'approved') ? `<div style="margin-top:10px">${p.comments.map(m => `<div class="cm ${E(m.role)}"><b>${E(m.name)}</b> <span class="mut">${when(m.at)}</span><p>${E(m.body)}</p></div>`).join('')}</div>
+        <form class="say" data-form="comment" data-id="${p.id}"><input id="say" name="body" maxlength="1000" autocomplete="off" aria-label="Your comment" placeholder="${c ? 'Write to your project manager' : 'Reply to the client'}" value="${E(draft[p.id])}"><button>Send</button></form><p class="err"></p>` : ''}</div></main>`;
+  },
+  async queue() {
+    const q = await api('/queue'), by = Object.groupBy ? Object.groupBy(q, p => p.job) : q.reduce((a, p) => ((a[p.job] ||= []).push(p), a), {});
+    return bar() + `<main><div class="band"><h2>${q.length ? 'Needs approval' : 'All caught up'}</h2><p class="mut">${q.length ? 'Clients cannot see these yet.' : 'New crew photos show up here before the client sees them.'}</p></div>
+      ${Object.values(by).map(ps => ps.map(p => `<article class="post"><a href="#/photo/${p.id}"><img class="hero" loading="lazy" src="${pic(p.id, 'full')}" alt="${E(p.note || 'Roof photo')}"></a><div class="pad"><h3>${E(p.address)}</h3><p>${p.side ? `<b>${sideName(p)}.</b> ` : ''}${E(p.note)}</p><p class="mut">${E(p.by)}, ${when(p.taken)}</p>${decide(p)}</div></article>`).join('')
+        + (ps.length > 1 ? `<div class="pad"><button class="btn k" data-do="approve" data-ids="${ps.map(p => p.id)}">Approve all ${ps.length} for ${E(ps[0].address)}</button></div>` : '')).join('')}</main>${nav('queue')}`;
+  },
+  async comments() {
+    const l = await api('/comments');
+    return bar() + `<main>${band('<h2>Client comments</h2>')}${l.map(c => `<a class="row" href="#/photo/${c.photo}"><img src="${pic(c.photo)}" alt=""><span><b>${E(c.name)}${c.unread ? ' <span class="n">New</span>' : ''}</b><span>${E(c.body)}</span><br><span class="mut">${E(c.address)}, ${when(c.at)}</span></span></a>`).join('') || '<p class="empty mut">Comments from clients will show up here.</p>'}</main>${nav('comments')}`;
+  },
+  async people() {
+    const { crews, managers } = await api('/people');
+    const who = (p, lead) => `<div class="person"><span><b>${E(p.name)}</b><br><span class="mut">${p.phone ? (lead ? 'Crew lead, ' : '') + phone(p.phone) : 'Joined by shared link'}</span></span>${p.id === me.id || (!lead && !me.admin) ? '' : `<button class="lnk" data-do="remove" data-id="${p.id}" data-name="${E(p.name)}">Remove</button>`}</div>`;
+    return bar() + `<main>${band('<h2>People</h2>')}${crews.map(c => `<section class="sec"><h3>${E(c.name)}</h3>${c.people.map(p => who(p, 1)).join('')}<button class="lnk" data-do="share" data-crew="${c.id}">Share crew login</button></section>`).join('') || '<p class="empty mut">Add a crew before you add your first job.</p>'}
+      <section class="sec"><h3>Project managers</h3>${managers.map(p => who(p)).join('')}</section><div class="pad stack"><button class="btn" data-do="form" data-k="crew">Add a crew</button>${me.admin ? '<button class="btn l" data-do="form" data-k="manager">Add a project manager</button>' : ''}</div></main>${nav(me.admin ? 'admin' : 'people')}`;
+  },
+  async admin() {
+    const a = await api('/admin'), kinds = ['All', 'Managers', 'Crew', 'Clients', 'Off'], kind = u => u.off ? 4 : { pm: 1, crew: 2, client: 3 }[u.role], l = a.users.filter(u => !who || kind(u) === who);
+    return bar() + `<main><div class="band"><h2>Dashboard</h2><div class="stats">${[[a.active, 'Active jobs', '#/jobs'], [a.late, 'Late on photos', '#/jobs'], [a.pending, 'To approve', '#/queue'], [a.users.filter(u => !u.off).length, 'People', '#/admin']].map(([n, t, h]) => `<a href="${h}"><b>${n}</b>${t}</a>`).join('')}</div></div>
+      <div class="sec"><h3>All users</h3><input id="find" type="search" aria-label="Search people" placeholder="Search name, number or address" value="${E(find)}" style="margin-top:10px"><div class="chips">${kinds.map((k, i) => `<button data-do="who" data-i="${i}" aria-pressed="${who === i}">${k} ${i ? a.users.filter(u => kind(u) === i).length : a.users.length}</button>`).join('')}</div>
+      ${l.map(u => `<button class="person user" data-do="user" data-id="${u.id}" data-q="${E([u.name, u.phone, phone(u.phone), u.email, u.crew, ...u.jobs].join(' ').toLowerCase())}"><span><b>${E(u.name)}</b> <em class="role ${u.off ? 'off' : u.role}">${u.off ? 'Off' : roleOf(u)}</em><br><span class="mut">${[u.phone ? phone(u.phone) : 'Joined by crew link', u.role === 'client' ? u.jobs.join(', ') : u.role === 'crew' ? E(u.crew) : `${u.jobs.length} active job${u.jobs.length === 1 ? '' : 's'}`].map((x, i) => i && u.role !== 'crew' ? E(x) : x).filter(Boolean).join('<br>')}<br>${u.seen ? 'Last opened ' + when(u.seen) : 'Has not logged in yet'}</span></span></button>`).join('') || '<p class="mut">Nobody here.</p>'}</div>
+      ${a.trash.length ? `<section class="sec"><h3>Deleted jobs</h3>${a.trash.map(j => `<div class="person"><span>${E(j.address)}</span><button class="lnk" data-do="restore" data-kind="jobs" data-id="${j.id}">Restore</button></div>`).join('')}</section>` : ''}
+      <div class="pad stack"><a class="btn" href="#/people">Crews and crew links</a><button class="btn l" data-do="form" data-k="manager">Add a project manager</button></div></main>${nav('admin')}`;
+  },
+  async settings() {
+    const on = me.alerts === 'app' || me.alerts === 'text', home = standalone();
+    return bar(tr('Settings'), '#/' + (me.role === 'pm' ? 'queue' : 'jobs')) + `<main><section class="sec" style="margin-top:14px"><h3>${E(me.name)}</h3><p class="mut">${me.role === 'crew' ? E(crewName(me.crew)) : me.role === 'client' ? 'Client' : roleOf(me)}</p></section>
+      ${me.role === 'pm' ? `<form class="sec" data-form="contact"><h3>Number clients call</h3><p class="mut">Clients see this when they tap Contact my project manager.</p>${field('phone', 'Phone number', `type="tel" required value="${phone(me.contact)}"`)}<p class="err"></p><button class="btn">Save number</button></form>` : ''}
+      <section class="sec"><h3>${tr('Alerts')}</h3><p class="mut">${me.alerts === 'text' ? `On. We text the number ending in ${E(me.tel)}.` : tr(on ? 'On for this login.' : 'Off.')}</p>
+        ${me.alerts === 'app' ? '' : `<button class="btn" style="margin-top:12px" data-do="alerts">${tr('Turn on app alerts')}</button>`}${me.role === 'client' && me.alerts !== 'text' ? '<button class="btn l" style="margin-top:12px" data-do="texts-on">Text me instead</button><p class="mut" style="margin-top:8px">Message and data rates may apply. Reply STOP any time.</p>' : ''}${on ? `<button class="lnk" data-do="alerts-off">${tr('Turn off alerts')}</button>` : ''}</section>
+      <section class="sec"><h3>${tr('Get the app')}</h3>${home ? `<p class="mut">${tr('You are using it now.')}</p>` : installEvent ? `<p class="mut">${tr('Add Empower Vision to your home screen')}</p><button class="btn" style="margin-top:12px" data-do="install" data-back="1">${tr('Add to home screen')}</button>` : `<p class="mut">${tr('Add Empower Vision to your home screen')}</p>${howTo()}`}</section>
+      <div class="pad"><button class="btn l" data-do="logout">${tr('Log out')}</button></div></main>`;
+  },
+};
+const roleOf = u => u.role === 'pm' ? (u.admin ? 'Admin' : 'Project manager') : u.role === 'crew' ? (u.lead ? 'Crew lead' : 'Crew') : 'Client';
+const jobTabs = (j, on) => `<div class="tabs">${[['job', 'Photos'], ['edit', 'Edit']].map(([k, l], i) => `<a href="#/${k}/${j.id}"${i === on ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
+const contactFoot = j => j?.pm ? `<div class="foot"><button class="btn k" data-do="contact" data-name="${E(j.pm.name)}" data-tel="${E(j.pm.phone)}">${I.call}Contact my project manager</button></div>` : '';
+const pickOne = (n, l, list, on) => `<label for="f-${n}">${l}</label><select id="f-${n}" name="${n}">${list.map(c => `<option value="${c.id}"${c.id === on ? ' selected' : ''}>${E(c.name)}</option>`).join('')}</select>`;
+const jobFields = (j, crews, managers) => field('address', 'Address', `required maxlength="200" value="${E(j?.address)}"`) + pickOne('crew', 'Crew', crews, j?.crew.id) + pickOne('pm', 'Project manager', managers, j ? j.pm.id : me.id) + field('start', 'Start date', `type="date" required value="${j ? j.start : isoDay()}"`);
+// One record of the whole house before anyone touches it, and a matching one at the end.
+function sideScreen(j, phase) {
+  const after = phase === 'after', out = Outbox.mine(me.id).filter(p => String(p.job) === String(j.id) && p.phase === phase), sides = j[phase], ok = s => s.photos || s.skip || out.some(p => p.side === s.side);
+  const n = sides.filter(ok).length, dmg = j.gallery.filter(p => p.side === 'damage').length + out.filter(p => p.side === 'damage').length, bad = j.gallery.filter(p => p.status === 'retake' && p.phase === phase);
+  return bar(j.address, after ? '#/job/' + j.id : '#/jobs') + `<main>${band(`<h2>${tr(after ? 'Completion photos' : 'Before you start')}</h2><p>${tr(after ? 'Photograph every side of the finished house. The job cannot be marked complete without these.' : 'Photograph every side of the house. This shows what was already there before our work.')}</p><span class="meter"><i style="width:${n * 25}%"></i></span><p class="mut">${tr('{n} of 4 sides done', { n })}</p>`)}
+    ${bad.map(p => `<a class="sec side" href="#/photo/${p.id}"><span><b>${tr('Retake needed')}</b><br><span class="mut">${tr(SIDE[p.side] || 'Photo')}: ${E(tr(p.reason))}</span></span></a>`).join('')}
+    ${sides.map(s => { const p = j.gallery.find(p => p.side === s.side && p.phase === phase), wait = out.some(p => p.side === s.side); return `<section class="sec side${ok(s) ? ' ok' : ''}">${p ? `<img src="${pic(p.id)}" alt="">` : houseIcon(s.side)}<span><b>${tr(SIDE[s.side])}</b><br><span class="mut">${s.photos ? photosN(s.photos) : wait ? tr('Saved on this phone') : s.skip ? tr('Skipped: {why}', { why: E(tr(s.skip.reason)) }) : s.side === 'front' ? tr('From the street, whole house') : tr('Whole side, roof to ground')}</span>${ok(s) || s.side === 'front' ? '' : `<br><button class="lnk" data-do="skip" data-job="${j.id}" data-phase="${phase}" data-side="${s.side}">${tr("Can't get to this side")}</button>`}</span><button class="btn${ok(s) ? ' l' : ''}" data-do="add" data-job="${j.id}" data-phase="${phase}" data-side="${s.side}" aria-label="${tr(ok(s) ? 'Add another photo' : 'Take photo')}, ${tr(SIDE[s.side])}">${I.cam}</button></section>`; }).join('')}
+    ${after ? '' : `<section class="sec side">${houseIcon('damage')}<span><b>${tr('Existing damage')}</b><br><span class="mut">${dmg ? photosN(dmg) : tr('Gutters, siding, windows, driveway')}</span></span><button class="btn l" data-do="add" data-job="${j.id}" data-phase="before" data-side="damage" aria-label="${tr('Add photos')}, ${tr('Existing damage')}">${I.cam}</button></section>`}</main>`;
+}
+// A house seen from above with the side to photograph marked in orange.
+const houseIcon = side => `<svg class="plan" viewBox="0 0 48 48" aria-hidden="true"><path fill="#252425" d="M12 12h24v24H12z"/><path stroke="#777" stroke-width="1.5" d="M12 12l12 12 12-12M12 36l12-12 12 12"/>${{ front: '<path d="M10 41h28"/>', back: '<path d="M10 7h28"/>', right: '<path d="M41 10v28"/>', left: '<path d="M7 10v28"/>', damage: '<path d="M20 15l6 7-5 4 6 8"/>' }[side].replace('<path', '<path fill="none" stroke="#f87036" stroke-width="5" stroke-linecap="round"')}</svg>`;
+const jobRow = j => `<a class="row" href="#/job/${j.id}">${j.cover ? `<img src="${pic(j.cover)}" alt="">` : '<span class="no"></span>'}<span><b>${E(j.address)}</b><span class="mut">${me.role === 'pm' ? E(j.crew.name) + (j.pending ? `, ${j.pending} to approve` : '') : photosN(j.photos)}</span><br>${me.role === 'client' ? '' : me.role === 'crew' && !j.done && !j.former && !j.ready ? `<span class="due now">${tr('Before photos needed')}</span>` : due(j)}</span></a>`;
+const decide = p => `<div class="two"><button class="btn l" data-do="retake" data-id="${p.id}">Ask for retake</button><button class="btn" data-do="approve" data-ids="${p.id}">Approve</button></div><button class="lnk" data-do="internal" data-id="${p.id}">Keep internal, do not show the client</button>`;
+
+function loginScreen(tel) { return demo.login();
+  app.innerHTML = splash(tel ? `<form data-form="verify" data-tel="${E(tel)}"><h2>${tr('Enter your code')}</h2><p class="mut">${tr('If {tel} has a login, we just texted it a 6-digit code.', { tel: E(tel) })}</p><label for="code">${tr('Code')}</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required><p class="err"></p><button class="btn">${tr('Log in')}</button></form><button class="lnk" data-do="login">${tr('Use a different number')}</button>`
+    : `<form data-form="start"><h2>${tr('Log in')}</h2><p class="mut">${tr('We\'ll text you a code. There is no password.')}</p><label for="tel">${tr('Mobile number')}</label><input id="tel" name="phone" type="tel" autocomplete="tel" required><p class="err"></p><button class="btn">${tr('Text me a code')}</button></form><p class="legal"><a href="/privacy">${tr('Privacy')}</a> <a href="/terms">${tr('Terms')}</a></p>`);
+  app.querySelector('input').focus();
+}
+
+const howTo = () => `<ol class="how">${isApple ? `<li>${tr('Tap the Share button {icon} in your browser.', { icon: I.share })}</li><li>${tr('Choose {a}, then {b}.', { a: `<b>${tr('Add to Home Screen')}</b>`, b: `<b>${tr('Add')}</b>` })}</li>` : `<li>${tr('Open your browser menu.')}</li><li>${tr('Choose {a} or {b}.', { a: `<b>${tr('Add to Home Screen')}</b>`, b: `<b>${tr('Install app')}</b>` })}</li>`}<li>${tr('Open Vision from your home screen.')}</li></ol>`;
+// The first screen after logging in: add the app to the home screen, then turn on alerts.
+function setupScreen() {
+  if (me.role === 'pm' && !me.contact) { app.innerHTML = splash(`<form data-form="contact"><h2>What number should clients call?</h2><p>Clients on your jobs see it when they tap Contact my project manager.</p>${field('phone', 'Phone number', `type="tel" autocomplete="tel" required value="${phone(me.phone)}"`)}<p class="err"></p><button class="btn">Save number</button></form>`); return; }
+  const c = me.role === 'client', what = c ? 'when new photos of your roof are ready' : me.role === 'pm' ? 'when photos are due or need approval' : 'when photos are due';
+  const no = `<button class="btn l" style="margin-top:10px" data-do="decline">${tr('No thanks')}</button>`;
+  if (standalone() || (!isApple && !installEvent && 'PushManager' in window)) app.innerHTML = splash(`<h2>${tr('Turn on alerts')}</h2><p>${tr(`Get an alert ${what}.`)}</p><button class="btn" style="margin-top:18px" data-do="alerts">${tr('Turn on alerts')}</button>${no}`);
+  else if (installEvent) app.innerHTML = splash(`<h2>${tr('Add Empower Vision to your home screen')}</h2><p>${tr(`It opens like any other app and alerts you ${what}.`)}</p><button class="btn" style="margin-top:18px" data-do="install">${tr('Add to home screen')}</button>${no}`);
+  else app.innerHTML = splash(`<h2>${tr('Add Empower Vision to your home screen')}</h2><p>${tr(`It opens like any other app and alerts you ${what}.`)}</p>${howTo()}${no}`);
+}
+const needsSetup = () => (me.role === 'pm' && !me.contact) || (me.alerts === 'ask' && !location.hash.startsWith('#/settings'));
+addEventListener('beforeinstallprompt', () => { if (me && needsSetup()) setupScreen(); });
+async function turnOnAlerts() {
+  if (!('PushManager' in window)) throw new Error(tr('This browser cannot show alerts.'));
+  if (await Notification.requestPermission() !== 'granted') throw new Error(tr('Alerts are blocked. You can allow them in your phone settings.'));
+  const k = me.pushKey.replace(/-/g, '+').replace(/_/g, '/'), key = Uint8Array.from(atob(k), c => c.charCodeAt(0));
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  await api('/push', { sub: sub.toJSON() });
+}
+
+// ---------- pop-up sheets ----------
+function sheet(html) {
+  document.querySelector('dialog')?.remove();
+  const d = document.createElement('dialog'); d.innerHTML = `<div>${html}<button class="ic x" data-do="close" aria-label="${tr('Close')}">${I.x}</button></div>`;
+  d.addEventListener('close', () => { d.remove(); picks = []; }); document.body.append(d); d.show(); return d;
+}
+const closeSheet = () => document.querySelector('dialog')?.close();
+const field = (n, l, a = '') => `<label for="f-${n}">${l}</label><input id="f-${n}" name="${n}" ${a}>`;
+const FORMS = {
+  crew: ['Add a crew', '/crews', () => field('lead', 'Crew lead', 'required') + field('phone', 'Crew lead mobile number', 'type="tel" required') + field('name', 'Crew name (optional)'), 'Add crew'],
+  manager: ['Add a project manager', '/managers', () => field('name', 'Name', 'required') + field('phone', 'Mobile number', 'type="tel" required'), 'Add project manager'],
+};
+let picks = [];
+function addSheet({ job, replaces = '', note = '', side = '', phase = '' }) {
+  const front = side === 'front', one = replaces || front;
+  picks = [];
+  const d = sheet(`<h2>${tr(replaces ? 'Take it again' : side ? SIDE[side] : 'Add photos')}</h2>${front ? `<p class="mut">${tr('Stand at the street and get the whole house in. This becomes the header for this job.')}</p>` : ''}<form data-form="photos" data-side="${side}" data-phase="${phase}" data-job="${job}" data-replaces="${replaces}"><div class="dots"></div><div class="src"><label class="btn k file">${I.cam}<span>${tr('Open camera')}</span><input type="file" accept="image/*" capture="environment"></label><label class="btn l file">${I.pics}<span>${tr('Photo library')}</span><input type="file" accept="image/*" ${one ? '' : 'multiple'}></label></div>${field('note', tr('Note for the client (optional)'), `maxlength="300" value="${E(note)}" placeholder="${tr(side && phase !== 'after' ? 'Point out anything already damaged' : 'What are we looking at?')}"`)}<p class="err"></p><button class="btn" disabled>${me.role === 'pm' ? 'Share with client' : tr('Send for approval')}</button></form>`);
+  const paint = () => { d.querySelector('.dots').innerHTML = picks.map(p => `<img src="${p.url}" alt="${tr('Chosen photo')}">`).join(''); d.querySelector('form > .btn').disabled = !picks.length; };
+  for (const i of d.querySelectorAll('[type=file]')) i.addEventListener('change', async ev => {
+    const files = [...ev.target.files]; ev.target.value = ''; const err = d.querySelector('.err'); err.textContent = '';
+    for (const f of files) { try { const p = await Photo.prepare(f); picks = one ? [p] : [...picks, p]; } catch (e) { err.textContent = tr(e.message); } paint(); }
+  });
+}
+
+// ---------- actions ----------
+const acts = {
+  login: () => loginScreen(),
+  close: closeSheet,
+  async lang(b) {
+    lang = b.dataset.l; try { localStorage.setItem('lang', lang); } catch {}
+    // Move the slider first, then redraw the screen in the new language.
+    b.parentNode.className = 'lang ' + lang; await new Promise(r => setTimeout(r, 180));
+    if (me) { api('/lang', { lang }).catch(() => {}); return show(); }
+    if (location.pathname.startsWith('/join/')) return boot();
+    loginScreen(document.querySelector('[data-form=verify]')?.dataset.tel);
+  },
+  seg: b => { seg = +b.dataset.i; show(); },
+  add: b => addSheet(b.dataset),
+  async logout(b) {
+    const left = Outbox.mine(me.id).length;
+    if (left && !b.dataset.sure) return sheet(`<h2>${tr('Photos are still sending')}</h2><p>${tr('{n} not sent yet. They stay on this phone and send the next time you log in here.', { n: photosN(left) })}</p><button class="btn" style="margin-top:16px" data-do="logout" data-sure="1">${tr('Log out')}</button>`);
+    closeSheet();
+    const reg = await navigator.serviceWorker?.getRegistration(), sub = await reg?.pushManager?.getSubscription();
+    await api('/logout', { endpoint: sub?.endpoint }); await sub?.unsubscribe(); me = null; kept.clear(); drawOut(); demo.login();
+  },
+  async install(b) { const e = installEvent; installEvent = null; e.prompt(); if ((await e.userChoice).outcome === 'accepted') me.alerts === 'ask' ? setupScreen() : show(); else if (!b.dataset.back) await acts.decline(); },
+  async alerts() { await api('/push', {}); me.alerts = 'app'; toast('Alerts are on.'); show(); },
+  async decline() { me.alerts = (await api('/alerts/decline', {})).alerts; if (me.role === 'client') toast('No problem. We emailed you a way to get texts. You can also turn alerts on in Settings.'); show(); },
+  async 'alerts-off'() { await api('/alerts/off', {}); toast('Alerts are off.'); show(); },
+  async 'texts-on'() { await api('/alerts/text', {}); toast('Text alerts are on.'); show(); },
+  contact(b) { sheet(`<h2>${E(b.dataset.name)}</h2><p>Your project manager</p><a class="btn" style="margin-top:16px" href="tel:${E(b.dataset.tel)}">${I.call}Call ${phone(b.dataset.tel)}</a>`); },
+  async internal(b) { await api(`/photos/${b.dataset.id}/internal`, {}); toast('Kept internal. The client cannot see it.'); show(); },
+  'delete-photo'(b) { sheet(`<h2>Delete this photo?</h2><p>${b.dataset.side ? 'This photo is part of the record of the house. ' : ''}The crew and the client will no longer see it. An admin can restore it.</p><button class="btn red" style="margin-top:16px" data-do="delete-photo-yes" data-id="${b.dataset.id}" data-job="${b.dataset.job}">Delete photo</button>`); },
+  async 'delete-photo-yes'(b) { await api(`/photos/${b.dataset.id}/delete`, {}); closeSheet(); toast('Photo deleted.'); go('#/job/' + b.dataset.job); },
+  'delete-job'(b) { sheet(`<h2>Delete ${E(b.dataset.name)}?</h2><p>The crew, the client and project managers will no longer see this job or its photos. You can restore it from the dashboard.</p><button class="btn red" style="margin-top:16px" data-do="delete-job-yes" data-id="${b.dataset.id}">Delete job</button>`); },
+  async 'delete-job-yes'(b) { await api(`/jobs/${b.dataset.id}/delete`, {}); closeSheet(); toast('Job deleted.'); go('#/admin'); },
+  async restore(b) { await api(`/${b.dataset.kind}/${b.dataset.id}/restore`, {}); toast('Restored.'); show(); },
+  async access(b) { await api(`/users/${b.dataset.id}/access`, { on: !!b.dataset.on }); closeSheet(); toast(b.dataset.on ? 'Login turned on.' : 'Login turned off.'); show(); },
+  async 'make-admin'(b) { await api(`/users/${b.dataset.id}/admin`, { on: !!b.dataset.on }); closeSheet(); toast('Saved.'); show(); },
+  who(b) { who = +b.dataset.i; show(); },
+  async user(b) {
+    const u = (await api('/admin')).users.find(u => u.id === +b.dataset.id), mine = u.id === me.id;
+    sheet(`<h2>${E(u.name)}</h2><p class="mut">${roleOf(u)}${u.crew ? ', ' + E(u.crew) : ''}${u.off ? ' (login off)' : ''}<br>${u.jobs.length ? E(u.jobs.join(', ')) : 'No active jobs'}<br>${{ ask: 'Alerts not set up yet', app: 'Gets app alerts', text: 'Gets text alerts', declined: 'Alerts are off' }[u.alerts]}</p><form data-form="post" data-path="/users/${u.id}">${field('name', 'Name', `required value="${E(u.name)}"`)}${field('phone', 'Mobile number', `type="tel" value="${phone(u.phone)}"`)}${u.role === 'client' ? field('email', 'Email', `type="email" required value="${E(u.email)}"`) : ''}<p class="err"></p><button class="btn">Save changes</button></form>
+      ${mine ? '' : `<button class="lnk" data-do="access" data-id="${u.id}" data-on="${u.off ? 1 : ''}">${u.off ? 'Turn login back on' : 'Turn off login'}</button>`}${u.role === 'pm' && !mine && !u.off ? `<br><button class="lnk" data-do="make-admin" data-id="${u.id}" data-on="${u.admin ? '' : 1}">${u.admin ? 'Remove admin access' : 'Make an admin'}</button>` : ''}`);
+  },
+  'out-try': () => flush(),
+  async 'out-drop'() { for (const p of Outbox.mine(me.id).filter(p => p.error)) await Outbox.drop(p); drawOut(); show(true); },
+  async approve(b) { const r = await api('/approve', { ids: b.dataset.ids.split(',') }); toast(r.approved ? `Approved. The client can see ${r.approved > 1 ? 'them' : 'it'} now.` : 'Already reviewed.'); show(); },
+  retake(b) { sheet(`<h2>What should the crew fix?</h2><div class="chips">${['Too blurry', 'Too dark', 'Show more of the roof', 'Move closer'].map(w => `<button data-do="why" aria-pressed="false">${w}</button>`).join('')}</div><form data-form="retake" data-id="${b.dataset.id}">${field('reason', 'Reason', 'maxlength="200" required')}<p class="err"></p><button class="btn">Send to the crew</button></form>`); },
+  skip(b) { sheet(`<h2>${tr("Can't get to: {side}", { side: tr(SIDE[b.dataset.side]).toLowerCase() })}</h2><p>${tr('The reason is saved with your name and the time.')}</p><div class="chips">${['Locked gate', 'Dog in the yard', 'Blocked by trees or a fence'].map(w => `<button data-do="why" aria-pressed="false">${tr(w)}</button>`).join('')}</div><form data-form="skip" data-job="${b.dataset.job}" data-phase="${b.dataset.phase}" data-side="${b.dataset.side}">${field('reason', tr('Reason'), 'maxlength="200" required')}<p class="err"></p><button class="btn">${tr('Skip this side')}</button></form>`); },
+  why(b) { for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); document.getElementById('f-reason').value = b.textContent; },
+  async complete(b) { await api(`/jobs/${b.dataset.id}/complete`, { done: !!b.dataset.done }); toast(b.dataset.done ? 'Job marked complete. Reminders have stopped.' : 'Job is active again.'); show(); },
+  form(b) { const [t, path, body, btn] = FORMS[b.dataset.k]; sheet(`<h2>${t}</h2><form data-form="post" data-path="${path}">${body()}<p class="err"></p><button class="btn">${btn}</button></form>`); },
+  async 'job-form'() {
+    const { crews, managers } = await api('/people');
+    if (!crews.length) { toast('Add a crew first.'); return go('#/people'); }
+    sheet(`<h2>Add a job</h2><form data-form="post" data-path="/jobs">${jobFields(null, crews, managers)}${field('client', 'Client name', 'required')}${field('phone', 'Client mobile number', 'type="tel" required')}${field('email', 'Client email', 'type="email" required')}<label class="tick"><input type="checkbox" name="agreed" value="1" required><span>The client agreed to get texts about this project</span></label><p class="err"></p><button class="btn">Add job and invite the client</button></form>`);
+  },
+  async invite(b) { await api(`/jobs/${b.dataset.id}/invite`, {}); closeSheet(); toast('Login link sent.'); },
+  async share(b) {
+    const { link } = await api('/share', { crew: b.dataset.crew, reset: b.dataset.reset });
+    sheet(`<h2>${tr('Share crew login')}</h2><p>${tr('Anyone who opens this link joins the crew with just their name, and sees only this crew\'s jobs.')}</p><label for="f-link">${tr('Link')}</label><input id="f-link" readonly value="${E(link)}"><button class="btn" style="margin-top:14px" data-do="send-link">${tr('Share link')}</button><button class="lnk" data-do="share" data-reset="1" data-crew="${b.dataset.crew || ''}">${tr('Make a new link and turn off the old one')}</button>`);
+  },
+  async 'send-link'() { const url = document.getElementById('f-link').value; if (navigator.share) await navigator.share({ title: 'Empower Vision', url }).catch(() => {}); else { await navigator.clipboard.writeText(url); toast('Link copied.'); } },
+  remove(b) { sheet(`<h2>Remove ${E(b.dataset.name)}?</h2><p>They will be logged out right away. Their photos stay on the jobs.</p><button class="btn" style="margin-top:16px" data-do="remove-yes" data-id="${b.dataset.id}">Remove login</button>`); },
+  async 'remove-yes'(b) { await api(`/users/${b.dataset.id}/access`, { on: false }); closeSheet(); toast('Login removed.'); show(); },
+  async texts(b) { await api('/texts/' + b.dataset.t, { on: !!b.dataset.on }); textsScreen(b.dataset.t); },
+};
+const forms = {
+  async start(f) { await api('/login/start', { phone: f.phone.value, lang }); loginScreen(f.phone.value); },
+  async verify(f) { await api('/login/verify', { phone: f.dataset.tel, code: f.code.value, lang }); await boot(); },
+  async join(f) { await api('/join/' + f.dataset.t, { name: f.elements.name.value, lang }); history.replaceState(null, '', '/'); await boot(); },
+  async comment(f) { await api(`/photos/${f.dataset.id}/comments`, { body: f.body.value }); delete draft[f.dataset.id]; await show(); document.querySelector('main').scrollTop = 1e6; },
+  async retake(f) { await api(`/photos/${f.dataset.id}/retake`, { reason: f.reason.value }); closeSheet(); toast('Sent back to the crew.'); show(); },
+  async skip(f) { await api(`/jobs/${f.dataset.job}/skip`, { phase: f.dataset.phase, side: f.dataset.side, reason: Object.keys(ES).find(k => ES[k] === f.reason.value.trim()) || f.reason.value }); closeSheet(); show(); },
+  async post(f) { const r = await api(f.dataset.path, Object.fromEntries(new FormData(f))); closeSheet(); toast('Saved.'); if (r.id) go('#/job/' + r.id); else show(); },
+  async contact(f) { await api('/contact', { phone: f.phone.value }); toast('Number saved.'); show(); },
+  async job(f) { await api('/jobs/' + f.dataset.id, Object.fromEntries(new FormData(f))); toast('Saved.'); document.activeElement?.blur(); show(); },
+  // Photos go to the outbox first, so the crew can close the sheet and keep working.
+  async photos(f) {
+    const { job, side, phase, replaces } = f.dataset, items = picks.map(({ taken, photo, thumb }) => ({ uid: me.id, job, side, phase, replaces, note: f.note.value, taken, photo, thumb }));
+    picks = []; await Outbox.add(items); closeSheet(); flush();
+    if (phase === 'after') show(true); else if (replaces) go('#/job/' + job); else show(true);
+  },
+};
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-do]'); if (!b || b.disabled) return;
+  b.disabled = true;
+  try { await acts[b.dataset.do](b); } catch (e) { toast(e.message); if (e.status === 401) boot(); } finally { b.disabled = false; }
+});
+document.addEventListener('submit', async ev => {
+  ev.preventDefault(); const f = ev.target, btn = f.querySelector('button:not([data-do])'), err = f.querySelector('.err') || f.parentNode.querySelector('.err'), label = btn.textContent;
+  if (btn.disabled) return; btn.disabled = true; if (err) err.textContent = '';
+  try { await forms[f.dataset.form](f); } catch (e) { if (err) err.textContent = tr(e.message); else toast(e.message); btn.textContent = label; } finally { btn.disabled = false; }
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'say') draft[ev.target.form.dataset.id] = ev.target.value; if (ev.target.id === 'find') { find = ev.target.value; filter(); } });
+function filter() { const q = find.trim().toLowerCase(); for (const b of app.querySelectorAll('[data-q]')) b.hidden = !b.dataset.q.includes(q); }
+
+// ---------- photos on their way ----------
+const outEl = document.getElementById('out');
+const flush = () => me && Outbox.flush(me.id, p => {
+  const d = new FormData(); d.append('photo', p.photo, 'p.jpg'); d.append('thumb', p.thumb, 't.jpg');
+  for (const k of ['key', 'taken', 'note', 'side', 'phase', 'replaces']) if (p[k]) d.append(k, p[k]);
+  return api(`/jobs/${p.job}/photos`, d, 90000);
+});
+function drawOut() {
+  const l = me ? Outbox.mine(me.id) : [], bad = l.filter(p => p.error), n = l.length - bad.length;
+  outEl.innerHTML = (n ? `<p>${Outbox.stuck ? `${I.warn}<span>${tr('{n} saved on this phone. They will send when you have signal.', { n: photosN(n) })}</span><button class="lnk" data-do="out-try">${tr('Try now')}</button>` : `<i class="spin"></i><span>${tr('Sending {n}', { n: photosN(n) })}</span>`}</p>` : '')
+    + (bad.length ? `<p class="bad">${I.warn}<span>${tr('{n} could not be sent.', { n: photosN(bad.length) })} ${E(tr(bad[0].error))}</span><button class="lnk" data-do="out-drop">${tr('Discard')}</button></p>` : '');
+}
+Outbox.changed = drawOut;
+Outbox.done = n => { toast(me?.role === 'pm' ? 'Shared with the client.' : n > 1 ? tr('{n} photos sent for approval.', { n }) : tr('Photo sent for approval.')); if (!busy()) show(true); };
+addEventListener('online', flush);
+setInterval(flush, 20000);
+
+// ---------- start and refresh ----------
+let turn = 0, lastKey = '';
+async function show(quiet) {
+  document.documentElement.lang = es() ? 'es' : 'en';
+  const mine = ++turn;
+  try {
+    me = await api('/me');
+    if (needsSetup()) return setupScreen();
+    const [, name = me.role === 'pm' ? 'queue' : 'jobs', id] = location.hash.split('/'), s = Object.hasOwn(screens, name) ? name : 'jobs';
+    const html = await screens[s](id); if (mine !== turn) return;
+    const y = lastKey === location.hash ? app.querySelector('main')?.scrollTop : 0;
+    lastKey = location.hash; if (show.html !== html || !app.querySelector('main')) { app.innerHTML = html; show.html = html; const m = app.querySelector('main'); if (m) m.scrollTop = y || 0; filter(); }
+  } catch (e) {
+    if (mine !== turn) return;
+    if (e.status === 401) { me = null; return loginScreen(); }
+    if (quiet) return;
+    if (e.status === 404 || e.status === 403) { toast(e.message); return location.hash === '#/jobs' ? null : go('#/jobs'); }
+    toast(e.message);
+    if (!app.innerHTML) app.innerHTML = splash(`<h2>${tr('Could not load')}</h2><p>${E(e.message)}</p><button class="btn" style="margin-top:16px">${tr('Try again')}</button>`), app.querySelector('.btn').addEventListener('click', () => location.reload());
+  }
+}
+addEventListener('hashchange', () => { if (!picks.length) closeSheet();   // an alert must not throw away chosen photos
+  if (me) show(); });
+const busy = () => !me || document.hidden || document.querySelector('dialog') || document.activeElement?.matches('input') || !app.querySelector('main');
+setInterval(() => { if (!busy()) show(true); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!busy()) show(true); });
+
+async function textsScreen(t) {
+  try {
+    const x = await api('/texts/' + t);
+    app.innerHTML = splash(x.on ? `<h2>Text alerts are on</h2><p>We'll text the number ending in ${E(x.phone)} when new photos of your roof are ready.</p><button class="btn l" style="margin-top:16px" data-do="texts" data-t="${E(t)}">Turn off texts</button>`
+      : `<h2>Get texts about your roof</h2><p>Empower Roofing will text the number ending in ${E(x.phone)} when new photos are approved. Message and data rates may apply. Reply STOP any time.</p><button class="btn" style="margin-top:16px" data-do="texts" data-on="1" data-t="${E(t)}">Turn on texts</button>`, false);
+  } catch (e) { app.innerHTML = splash(`<h2>${E(e.message)}</h2>`); }
+}
+async function boot() {
+  if (!Outbox.db) await Outbox.open();
+  const [, kind, t] = location.pathname.split('/');
+  if (kind === 'texts') return textsScreen(t);
+  if (kind === 'join') {
+    try { const { crew } = await api('/join/' + t); app.innerHTML = splash(`<form data-form="join" data-t="${E(t)}"><h2>${tr('Join {crew}', { crew: E(crewName(crew)) })}</h2><p class="mut">${tr('Your name shows on the photos you take.')}</p>${field('name', tr('Your name'), 'required maxlength="60" autocomplete="name"')}<p class="err"></p><button class="btn">${tr('Join crew')}</button></form>`); }
+    catch (e) { app.innerHTML = splash(`<h2>${tr('Link not working')}</h2><p>${E(e.message)}</p>`); }
+    return;
+  }
+  if (kind === 'install') {
+    try { await api('/me'); } catch { try { await api('/install/' + t, {}); } catch {} }
+    history.replaceState(null, '', '/' + location.hash);
+  }
+  // Refetch the manifest once logged in, so an iPhone home screen app opens logged in.
+  try { await api('/me'); const l = document.querySelector('link[rel=manifest]'), n = l.cloneNode(); n.href = '/app.webmanifest?' + Date.now(); l.replaceWith(n); } catch {}
+  await show(); drawOut(); flush();
+}
+boot();
+
+}
+start();
+</script></body></html>
