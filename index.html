@@ -33,6 +33,9 @@ html.glass button.o:hover{background:linear-gradient(100deg,#ff7d45,#ffa155)}
 html.glass button.o:active{transform:translateY(2px);box-shadow:0 1px 0 #b8430b}
 html.glass input,html.glass select,html.glass textarea{background:rgba(255,255,255,.9);border-color:rgba(120,110,100,.35);border-radius:10px}
 html.glass h1{letter-spacing:-.3px}
+html.glass body.kmon main,html.glass body.m3d main{-webkit-backdrop-filter:none;backdrop-filter:none;background:none;border:0;box-shadow:none}
+html.glass body.kmon::before,html.glass body.kmon::after,html.glass body.m3d::before,html.glass body.m3d::after{display:none}
+html.glass body.kmon #lookPill,body.m3d #lookPill{display:none}
 #lookPill{display:none}
 html.glass #lookPill{display:flex;position:fixed;right:12px;bottom:12px;z-index:50;align-items:center;gap:8px;background:rgba(22,21,22,.75);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 6px 6px 14px;font:700 13px Lato,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 html.glass #lookPill a{background:#fbb454;color:#111;text-decoration:none;border-radius:999px;padding:7px 12px}
@@ -372,6 +375,11 @@ mark.fix{background:#fff3a3;padding:0 2px}
 #v-map.km .leaflet-top{top:56px}
 .leaflet-control-layers input{width:auto!important;min-height:0!important;height:auto!important;margin:0 6px 0 0}.leaflet-control-layers label{display:flex;align-items:center;font-size:13px;margin:2px 0}
 body.kmon{overflow:hidden}body.kmon header{visibility:hidden}
+#map3d{display:none;position:fixed;inset:0;z-index:950;background:#111}body.m3d #map3d{display:block}body.m3d{overflow:hidden}body.m3d header{visibility:hidden}
+#m3dUi{display:none;position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:1050;gap:8px}body.m3d #m3dUi{display:flex}body.m3d.kmon #m3dUi{top:calc(env(safe-area-inset-top) + 84px)}
+#m3dUi button{min-height:44px;background:rgba(18,18,18,.82);color:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#map3d .mapboxgl-popup-content{font:14px/1.4 Lato,Inter,system-ui,sans-serif;color:#151515;border-radius:12px;padding:12px 14px}#map3d .mapboxgl-popup-content button{min-height:34px;padding:6px 12px}
+body.m3d.kmon .mapboxgl-ctrl-top-right{top:76px}
 </style>
 <section id="v-map" hidden>
   <h1>Map</h1><p class="sub">Your jobs, hail reports and door-knocking pins in one place.</p>
@@ -385,13 +393,13 @@ body.kmon{overflow:hidden}body.kmon header{visibility:hidden}
     <select id="hailDays" aria-label="Hail time window"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
     <select id="hailMin" aria-label="Smallest hail to show"><option value="0.75">3/4" and up</option><option value="1" selected>1" and up</option><option value="1.75">1.75" and up</option><option value="2.5">2.5" and up</option></select>
     <label><input type="checkbox" id="mlKnock" checked> Door knocks</label></span>
-    <span style="flex:1"></span><button class="g sm" id="goSgf">Springfield</button><button class="g sm" id="goKc">Kansas City</button><button class="g sm" id="goMe">Where I am</button>
+    <span style="flex:1"></span><button class="g sm" id="goSgf">Springfield</button><button class="g sm" id="goKc">Kansas City</button><button class="g sm" id="goMe">Where I am</button><button class="o sm" id="go3d" title="Tilt, turn and see roofs in 3D">3D</button>
   </div>
   <div class="row nocrew" style="margin-bottom:10px;gap:10px"><button class="o" id="kmStart">Start knocking</button><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="knockTap"> Tap the map to drop pins</label></div>
   <p id="mapMsg" class="fine" style="color:var(--red)"></p>
   <div class="card" id="knockPanel" hidden></div>
-  <div id="mapBox"></div>
-  <div class="kmui" id="kmTop"><button class="g sm" id="kmDone">Done</button><div id="kmInfo" class="fine"></div><button class="g sm" id="kmCenter" aria-label="Center on me">◎ Me</button></div>
+  <div id="mapBox"></div><div id="map3d" aria-label="3D map"></div><div id="m3dUi"><button type="button" id="m3dClose">◀ 2D map</button><button type="button" id="m3dStyle">Street map</button></div>
+  <div class="kmui" id="kmTop"><button class="g sm" id="kmDone">Done</button><div id="kmInfo" class="fine"></div><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="o sm" id="km3d">3D</button><button class="g sm" id="kmCenter" aria-label="Center on me">◎ Me</button></span></div>
   <div class="kmui" id="kmBar"><button data-kq="nh" style="background:#8d8d8d">Not home</button><button data-kq="ni" style="background:#c62828">No</button><button data-kq="cb" style="background:#e0a100;color:#111">Come back</button><button data-kq="int" style="background:#1e6fd9">Interested</button><button data-kq="appt" style="background:#1f7a3a">Appt set</button></div>
   <div class="mapcols nocrew"><div class="card" id="hailList"></div><div class="card" id="knockStats"></div></div>
   <div class="card nocrew" id="hailNear"></div>
@@ -2616,7 +2624,7 @@ async function geoJobs(){
 }
 const stageColor=s=>['sold','production'].includes(s)?'#F26A21':['complete','invoiced','paid'].includes(s)?'#1f7a3a':s==='lost'?'#9a9a9a':'#121212';
 function drawJobs(){
-  if(!MAP)return;const L=window.L;ML.jobs.clearLayers();if(!$('#mlJobs').checked)return;
+  g3Refresh();if(!MAP)return;const L=window.L;ML.jobs.clearLayers();if(!$('#mlJobs').checked)return;
   visibleJobs().filter(j=>j.geo&&j.geo.lat!=null&&j.stage!=='lost').forEach(j=>{
     L.circleMarker([j.geo.lat,j.geo.lng],{radius:8,color:'#fff',weight:2,fillColor:stageColor(j.stage),fillOpacity:1}).addTo(ML.jobs)
      .bindPopup(`<b>${esc(j.name1||jobNo(j))}</b><br>${esc(j.addr||'')}<br>${esc(STAGES[SI[j.stage]]?.[1]||'')}${canMoney()&&calc(j).total?' · '+money(calc(j).total):''}<br><button class="o sm" data-open="${j.id}" style="margin-top:6px">Open job</button>`)});
@@ -2638,6 +2646,7 @@ async function drawHail(){
   const min=+$('#hailMin').value;H=H.filter(h=>h.mag>=min);
   H.forEach(h=>L.circleMarker([h.lat,h.lng],{radius:5+h.mag*4,color:hailColor(h.mag),weight:2,fillColor:hailColor(h.mag),fillOpacity:.35}).addTo(ML.hail)
     .bindPopup(`<b>${h.mag}" hail</b> · ${hailDate(h.at)}<br>${esc([h.city,h.st].filter(Boolean).join(', '))}${h.county?' ('+esc(h.county)+' Co.)':''}<br><span class="fine">${esc(h.remark).slice(0,220)}</span>`));
+  g3Refresh();
   const top=[...H].sort((a,b)=>b.mag-a.mag||(a.at<b.at?1:-1)).slice(0,15);
   if($('#hailNear'))$('#hailNear').innerHTML=hailNearHtml(H);
   if(box)box.innerHTML=`<h2>Biggest hail, last ${$('#hailDays').selectedOptions[0].textContent.replace(/^Last /,'').toLowerCase()}</h2>${top.length?`<table class="l" style="font-size:14px">${top.map((h,i)=>`<tr><td><b style="color:${hailColor(h.mag)}">${h.mag}"</b></td><td>${esc([h.city,h.st].filter(Boolean).join(', '))}</td><td>${hailDate(h.at)}</td><td style="text-align:right"><button class="g sm" data-hgo="${h.lat},${h.lng}">Show</button></td></tr>`).join('')}</table><p class="fine" style="margin-top:6px">${H.length} report${H.length===1?'':'s'} from the National Weather Service offices in Springfield and Kansas City. Reports are spotter and public sightings, so hail likely fell around each dot too.</p>`:'<p class="fine">No hail that size reported in this window.</p>'}`;
@@ -2646,7 +2655,7 @@ async function loadKnocks(){
   if(!sb)return;try{const since=new Date(Date.now()-180*864e5).toISOString();const r=await sb.from('knocks').select('*').gte('updated_at',since).order('updated_at',{ascending:false}).limit(5000);if(!r.error&&r.data)KNOCKS=r.data;else if(r.error)KNOCKS.err=r.error.message}catch(e){}
 }
 function drawKnocks(){
-  if(!MAP)return;const L=window.L;ML.knock.clearLayers();if(!$('#mlKnock')||!$('#mlKnock').checked)return;
+  g3Refresh();if(!MAP)return;const L=window.L;ML.knock.clearLayers();if(!$('#mlKnock')||!$('#mlKnock').checked)return;
   KNOCKS.forEach(k=>{const c=kst(k.status)[2];L.circleMarker([k.lat,k.lng],{radius:k.id===knockSel?10:7,color:k.id===knockSel?'#111':'#fff',weight:2,fillColor:c,fillOpacity:1}).addTo(ML.knock).bindTooltip(`${esc(kst(k.status)[1])} · ${esc(repShort(k.rep))}`,{direction:'top'}).on('click',ev=>{window.L.DomEvent.stopPropagation(ev);knockSel=k.id;renderKnockPanel();drawKnocks()})});
 }
 function knockStats(){
@@ -2674,6 +2683,57 @@ async function saveKnock(k,patch){
   try{const r=await sb.from('knocks').upsert({id:k.id,lat:k.lat,lng:k.lng,addr:k.addr,city:k.city,zip:k.zip,status:k.status,name:k.name,phone:k.phone,note:k.note,rep:k.rep,job_id:k.job_id,created_at:k.created_at,updated_at:k.updated_at});if(r.error)throw r.error;setSync('Pin saved')}
   catch(e){setSync(/relation|does not exist|schema cache|column/i.test(e.message||'')?'Door-knocking pins need the one-time database update.':'Pin not saved. Check your signal.',1)}
 }
+/* ---------- 3D map (Mapbox GL): smooth, full screen, tilt and turn ---------- */
+let G3=null,G3sat=true,G3p=null;
+function loadGL(){return G3p||(G3p=new Promise((ok,no)=>{
+  const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.css';document.head.appendChild(c);
+  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.js';s.onload=()=>ok(window.mapboxgl);s.onerror=()=>{G3p=null;no(new Error('3d'))};document.head.appendChild(s)}))}
+function g3Data(){
+  const pt=(lng,lat,p)=>({type:'Feature',geometry:{type:'Point',coordinates:[lng,lat]},properties:p});
+  const jobs=!$('#mlJobs')||$('#mlJobs').checked?visibleJobs().filter(j=>j.geo&&j.geo.lat!=null&&j.stage!=='lost').map(j=>pt(j.geo.lng,j.geo.lat,{id:j.id,c:stageColor(j.stage)})):[];
+  const knocks=$('#mlKnock')&&$('#mlKnock').checked?KNOCKS.filter(k=>k.lat!=null).map(k=>pt(k.lng,k.lat,{id:k.id,c:kst(k.status)[2],sel:k.id===knockSel?1:0})):[];
+  let H=[];if($('#mlHail')&&$('#mlHail').checked){const c=HAIL[String(+$('#hailDays').value)];if(c)H=c.f.filter(h=>h.mag>=+$('#hailMin').value)}
+  const hail=H.map(h=>pt(h.lng,h.lat,{m:h.mag,c:hailColor(h.mag),t:`${h.mag}" hail · ${hailDate(h.at)}`}));
+  return{jobs,knocks,hail};
+}
+function g3Refresh(){if(!G3||!G3.isStyleLoaded())return;const d=g3Data();for(const k of ['jobs','knocks','hail']){const s=G3.getSource('e_'+k);if(s)s.setData({type:'FeatureCollection',features:d[k]})}}
+function g3Layers(){
+  if(!G3||G3.getSource('e_jobs'))return;
+  if(!G3.getSource('mbdem')){G3.addSource('mbdem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});G3.setTerrain({source:'mbdem',exaggeration:1})}
+  const d=g3Data(),fc=f=>({type:'geojson',data:{type:'FeatureCollection',features:f}}),top=G3.getStyle().imports?{slot:'top'}:{};
+  G3.addSource('e_hail',fc(d.hail));G3.addSource('e_knocks',fc(d.knocks));G3.addSource('e_jobs',fc(d.jobs));
+  G3.addLayer({id:'e_hail',type:'circle',source:'e_hail',...top,paint:{'circle-radius':['+',6,['*',5,['get','m']]],'circle-color':['get','c'],'circle-opacity':.3,'circle-stroke-color':['get','c'],'circle-stroke-width':2,'circle-pitch-alignment':'map'}});
+  G3.addLayer({id:'e_knocks',type:'circle',source:'e_knocks',...top,paint:{'circle-radius':['case',['==',['get','sel'],1],11,8],'circle-color':['get','c'],'circle-stroke-color':['case',['==',['get','sel'],1],'#111','#fff'],'circle-stroke-width':2.5}});
+  G3.addLayer({id:'e_jobs',type:'circle',source:'e_jobs',...top,paint:{'circle-radius':9,'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2.5}});
+}
+async function open3d(){
+  const tok=String(db.settings.mapboxToken||'').trim();if(!tok){setSync('3D needs the Mapbox map key in Settings.',1);return}
+  let gl;try{gl=await loadGL()}catch(e){setSync("The 3D map couldn't load. Check your connection.",1);return}
+  document.body.classList.add('m3d');
+  const c=MAP?MAP.getCenter():{lat:n(db.settings.wxLat)||37.209,lng:n(db.settings.wxLon)||-93.292},z=MAP?Math.max(MAP.getZoom(),16):16;
+  if(!G3){
+    gl.accessToken=tok;
+    G3=new gl.Map({container:'map3d',style:'mapbox://styles/mapbox/standard-satellite',center:[c.lng,c.lat],zoom:z,pitch:62,bearing:-20,antialias:true,attributionControl:true});
+    G3.addControl(new gl.NavigationControl({visualizePitch:true}),'top-right');
+    G3.addControl(new gl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true,showUserHeading:true}),'top-right');
+    G3.on('style.load',()=>{g3Layers();g3Refresh()});
+    G3.on('click','e_jobs',e=>{const f=e.features[0],j=db.jobs.find(x=>x.id===f.properties.id);if(!j)return;e.preventDefault();e.originalEvent.stopPropagation();
+      new gl.Popup({offset:12}).setLngLat(f.geometry.coordinates).setHTML(`<b>${esc(j.name1||jobNo(j))}</b><br>${esc(j.addr||'')}<br>${esc(STAGES[SI[j.stage]]?.[1]||'')}<br><button class="o sm" data-open="${j.id}" style="margin-top:6px">Open job</button>`).addTo(G3)});
+    G3.on('click','e_knocks',e=>{e.preventDefault();knockSel=e.features[0].properties.id;renderKnockPanel();drawKnocks()});
+    G3.on('click','e_hail',e=>{if(e.defaultPrevented)return;const f=e.features[0];e.preventDefault();new gl.Popup({offset:8}).setLngLat(e.lngLat).setHTML(`<b>${esc(f.properties.t)}</b>`).addTo(G3)});
+    G3.on('click',e=>{if(e.defaultPrevented)return;if(role()==='crew')return;if(KMODE||($('#knockTap')&&$('#knockTap').checked))addKnock(e.lngLat.lat,e.lngLat.lng,'nh').then(()=>{renderKnockPanel();drawKnocks();if(typeof kmInfo==='function')kmInfo()})});
+    for(const l of ['e_jobs','e_knocks','e_hail']){G3.on('mouseenter',l,()=>G3.getCanvas().style.cursor='pointer');G3.on('mouseleave',l,()=>G3.getCanvas().style.cursor='')}
+  }else{G3.jumpTo({center:[c.lng,c.lat],zoom:z});setTimeout(()=>G3.resize(),30)}
+  g3Refresh();
+}
+function close3d(){if(G3&&MAP){const c=G3.getCenter();MAP.setView([c.lat,c.lng],Math.min(19,Math.round(G3.getZoom())))}document.body.classList.remove('m3d');if(MAP)setTimeout(()=>MAP.invalidateSize(),60)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('#go3d,#km3d,#m3dClose,#m3dStyle,#map3d [data-open]');if(!b)return;
+  if(b.id==='go3d'||b.id==='km3d')return open3d();
+  if(b.id==='m3dClose')return close3d();
+  if(b.id==='m3dStyle'&&G3){G3sat=!G3sat;G3.setStyle('mapbox://styles/mapbox/'+(G3sat?'standard-satellite':'standard'));b.textContent=G3sat?'Street map':'Satellite';return}
+  if(b.dataset.open)close3d();
+},true);
 async function addKnock(lat,lng,status='nh'){
   const near=KNOCKS.filter(x=>x.lat!=null&&distM(x,{lat,lng})<18).sort((a,b)=>distM(a,{lat,lng})-distM(b,{lat,lng}))[0];
   if(near){knockSel=near.id;await saveKnock(near,{status,rep:user?.email||near.rep});setSync(`Updated ${near.addr||'that door'}: ${kst(status)[1]}`);return near}
@@ -3077,7 +3137,7 @@ async function startKnock(){
   MAP.once('dragstart',()=>{KFOLLOW=false});
 }
 function stopKnock(){
-  KMODE=false;endLoc();$('#v-map').classList.remove('km');document.body.classList.remove('kmon');if(KWATCH!=null)navigator.geolocation.clearWatch(KWATCH);KWATCH=null;
+  KMODE=false;endLoc();if(document.body.classList.contains('m3d'))close3d();$('#v-map').classList.remove('km');document.body.classList.remove('kmon');if(KWATCH!=null)navigator.geolocation.clearWatch(KWATCH);KWATCH=null;
   try{KLOCK&&KLOCK.release()}catch(e){}KLOCK=null;knockSel=null;renderKnockPanel();setTimeout(()=>MAP&&MAP.invalidateSize(),60);
 }
 document.addEventListener('click',async e=>{
