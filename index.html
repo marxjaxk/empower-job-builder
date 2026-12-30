@@ -33,9 +33,9 @@ html.glass button.o:hover{background:linear-gradient(100deg,#ff7d45,#ffa155)}
 html.glass button.o:active{transform:translateY(2px);box-shadow:0 1px 0 #b8430b}
 html.glass input,html.glass select,html.glass textarea{background:rgba(255,255,255,.9);border-color:rgba(120,110,100,.35);border-radius:10px}
 html.glass h1{letter-spacing:-.3px}
-html.glass body.kmon main,html.glass body.m3d main{-webkit-backdrop-filter:none;backdrop-filter:none;background:none;border:0;box-shadow:none}
-html.glass body.kmon::before,html.glass body.kmon::after,html.glass body.m3d::before,html.glass body.m3d::after{display:none}
-html.glass body.kmon #lookPill,body.m3d #lookPill{display:none}
+html.glass body.kmon main,html.glass body.kx main{-webkit-backdrop-filter:none;backdrop-filter:none;background:none;border:0;box-shadow:none}
+html.glass body.kmon::before,html.glass body.kmon::after,html.glass body.kx::before,html.glass body.kx::after{display:none}
+html.glass body.kmon #lookPill,body.kx #lookPill{display:none}
 #lookPill{display:none}
 html.glass #lookPill{display:flex;position:fixed;right:12px;bottom:12px;z-index:50;align-items:center;gap:8px;background:rgba(22,21,22,.75);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 6px 6px 14px;font:700 13px Lato,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 html.glass #lookPill a{background:#fbb454;color:#111;text-decoration:none;border-radius:999px;padding:7px 12px}
@@ -375,11 +375,26 @@ mark.fix{background:#fff3a3;padding:0 2px}
 #v-map.km .leaflet-top{top:56px}
 .leaflet-control-layers input{width:auto!important;min-height:0!important;height:auto!important;margin:0 6px 0 0}.leaflet-control-layers label{display:flex;align-items:center;font-size:13px;margin:2px 0}
 body.kmon{overflow:hidden}body.kmon header{visibility:hidden}
-#map3d{display:none;position:fixed;inset:0;z-index:950;background:#111}body.m3d #map3d{display:block}body.m3d{overflow:hidden}body.m3d header{visibility:hidden}
-#m3dUi{display:none;position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:1050;gap:8px}body.m3d #m3dUi{display:flex}body.m3d.kmon #m3dUi{top:calc(env(safe-area-inset-top) + 84px)}
-#m3dUi button{min-height:44px;background:rgba(18,18,18,.82);color:#fff;border-radius:999px;padding:8px 16px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#map3d,#kxUi{display:none}body.kx #map3d{display:block;position:fixed;inset:0;z-index:950;background:#111}body.kx{overflow:hidden}body.kx header{visibility:hidden}
+body.kx #kxUi{display:block}
+#kxTop{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;background:#fff;box-shadow:0 1px 0 #e6e6e6}
+#kxTop button{background:none;color:#121212;min-height:44px}#kxBranch{font-size:19px;font-weight:600;display:flex;align-items:center;gap:6px}#kxBranch::before{content:"";width:18px;height:18px;background:var(--o);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 21V4h11l-2 4 2 4H7' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 21V4h11l-2 4 2 4H7' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}#kxBranch::after{content:"⌄";font-size:18px;margin-top:-6px}
+.kxi{width:48px;padding:0;display:grid;place-items:center}.kxi svg,.kxb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#kxTop .kxi svg{stroke:var(--o)}
+body.kx #map3d{top:calc(env(safe-area-inset-top) + 56px)}
+#kxSearch{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 72px);z-index:1000;display:flex;gap:8px}
+#kxQ{flex:1;min-height:50px;border-radius:12px;border:0;padding:0 18px;font-size:17px;background:rgba(246,247,250,.96);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.kxb{width:52px;min-height:50px;padding:0;display:grid;place-items:center;border-radius:12px;background:rgba(246,247,250,.96);color:#222;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.kxb[aria-pressed=true]{background:var(--o);color:#fff}
+#kxResults{position:fixed;left:12px;right:76px;top:calc(env(safe-area-inset-top) + 128px);z-index:1001;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}
+#kxResults button{display:block;width:100%;text-align:left;background:#fff;color:#151515;border-radius:0;border-bottom:1px solid #eee;font-weight:500}
+#kxLayers{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 128px);z-index:1001;background:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}#kxLayers label{display:flex;gap:10px;align-items:center;min-height:40px;font-weight:600}
+#kxTools{position:fixed;left:12px;top:45%;z-index:1000;display:flex;flex-direction:column;gap:10px}
+#kxStats{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:1000;background:rgba(18,18,18,.82);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap}#kxStats:empty{display:none}
+body.kx #knockPanel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:1100;max-height:58vh;overflow:auto;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.35);border-radius:16px}
+body.kx .mapboxgl-ctrl-bottom-right{bottom:56px}body.kx .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-geolocate{display:none}
 #map3d .mapboxgl-popup-content{font:14px/1.4 Lato,Inter,system-ui,sans-serif;color:#151515;border-radius:12px;padding:12px 14px}#map3d .mapboxgl-popup-content button{min-height:34px;padding:6px 12px}
-body.m3d.kmon .mapboxgl-ctrl-top-right{top:76px}
+body.kx.kmon #kxTop,body.kx.kmon #kxSearch{display:none}body.kx.kmon #map3d{top:0}
 </style>
 <section id="v-map" hidden>
   <h1>Map</h1><p class="sub">Your jobs, hail reports and door-knocking pins in one place.</p>
@@ -398,7 +413,24 @@ body.m3d.kmon .mapboxgl-ctrl-top-right{top:76px}
   <div class="row nocrew" style="margin-bottom:10px;gap:10px"><button class="o" id="kmStart">Start knocking</button><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="knockTap"> Tap the map to drop pins</label></div>
   <p id="mapMsg" class="fine" style="color:var(--red)"></p>
   <div class="card" id="knockPanel" hidden></div>
-  <div id="mapBox"></div><div id="map3d" aria-label="3D map"></div><div id="m3dUi"><button type="button" id="m3dClose">◀ 2D map</button><button type="button" id="m3dStyle">Street map</button></div>
+  <div id="mapBox"></div><div id="map3d" aria-label="Map"></div>
+  <div id="kxUi">
+    <div id="kxTop"><button type="button" id="kxClose" class="kxi" aria-label="Close the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button type="button" id="kxBranch">Springfield</button>
+      <button type="button" id="kxList" class="kxi" aria-label="Lists, hail and door stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="18" r="1.3"/></svg></button></div>
+    <div id="kxSearch"><input id="kxQ" type="search" placeholder="Search location…" aria-label="Search location" autocomplete="off"><button type="button" id="kxLay" class="kxb" aria-label="Map filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button></div>
+    <div id="kxResults" hidden></div>
+    <div id="kxLayers" hidden><label><input type="checkbox" id="kxJobs" checked> Jobs</label><label><input type="checkbox" id="kxDoors" checked> Doors knocked</label><label><input type="checkbox" id="kxHail" checked> Hail</label></div>
+    <div id="kxTools">
+      <button type="button" id="kxDraw" class="kxb" aria-label="Draw a territory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></button>
+      <button type="button" id="kxStyle" class="kxb" aria-label="Switch satellite or street map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></button>
+      <button type="button" id="kx3d" class="kxb" aria-label="3D tilt" aria-pressed="false"><b style="font-size:15px">3D</b></button>
+      <button type="button" id="kxMe" class="kxb" aria-label="Where I am"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <button type="button" id="kxIn" class="kxb" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-5-5M8 10.5h5M10.5 8v5"/></svg></button>
+      <button type="button" id="kxOut" class="kxb" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-5-5M8 10.5h5"/></svg></button>
+    </div>
+    <div id="kxStats"></div>
+  </div>
   <div class="kmui" id="kmTop"><button class="g sm" id="kmDone">Done</button><div id="kmInfo" class="fine"></div><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="o sm" id="km3d">3D</button><button class="g sm" id="kmCenter" aria-label="Center on me">◎ Me</button></span></div>
   <div class="kmui" id="kmBar"><button data-kq="nh" style="background:#8d8d8d">Not home</button><button data-kq="ni" style="background:#c62828">No</button><button data-kq="cb" style="background:#e0a100;color:#111">Come back</button><button data-kq="int" style="background:#1e6fd9">Interested</button><button data-kq="appt" style="background:#1f7a3a">Appt set</button></div>
   <div class="mapcols nocrew"><div class="card" id="hailList"></div><div class="card" id="knockStats"></div></div>
@@ -2683,59 +2715,124 @@ async function saveKnock(k,patch){
   try{const r=await sb.from('knocks').upsert({id:k.id,lat:k.lat,lng:k.lng,addr:k.addr,city:k.city,zip:k.zip,status:k.status,name:k.name,phone:k.phone,note:k.note,rep:k.rep,job_id:k.job_id,created_at:k.created_at,updated_at:k.updated_at});if(r.error)throw r.error;setSync('Pin saved')}
   catch(e){setSync(/relation|does not exist|schema cache|column/i.test(e.message||'')?'Door-knocking pins need the one-time database update.':'Pin not saved. Check your signal.',1)}
 }
-/* ---------- 3D map (Mapbox GL): smooth, full screen, tilt and turn ---------- */
-let G3=null,G3sat=true,G3p=null;
-function loadGL(){return G3p||(G3p=new Promise((ok,no)=>{
+/* ---------- Knock map (Mapbox GL): full screen, smooth, clusters, exact pins, 3D tilt ---------- */
+let KX=null,KXsat=true,KXp=null,KX3d=false,KXgeo=null;
+function loadGL(){return KXp||(KXp=new Promise((ok,no)=>{
   const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.css';document.head.appendChild(c);
-  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.js';s.onload=()=>ok(window.mapboxgl);s.onerror=()=>{G3p=null;no(new Error('3d'))};document.head.appendChild(s)}))}
-function g3Data(){
+  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.js';s.onload=()=>ok(window.mapboxgl);s.onerror=()=>{KXp=null;no(new Error('gl'))};document.head.appendChild(s)}))}
+const kxOn=()=>document.body.classList.contains('kx');
+// Teardrop pins with a white symbol, drawn once and handed to the map as pictures.
+function kxPin(color,glyph){
+  const r=2,w=44*r,h=56*r,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.scale(r,r);
+  x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=4;x.shadowOffsetY=2;
+  x.beginPath();x.moveTo(22,53);x.bezierCurveTo(16,44,4,34,4,21);x.arc(22,21,18,Math.PI,0);x.bezierCurveTo(40,34,28,44,22,53);x.closePath();x.fillStyle=color;x.fill();
+  x.shadowColor='transparent';x.lineWidth=2;x.strokeStyle='#fff';x.stroke();
+  x.strokeStyle='#fff';x.fillStyle='#fff';x.lineWidth=3;x.lineCap='round';x.lineJoin='round';x.beginPath();
+  const g={x:()=>{x.moveTo(15,14);x.lineTo(29,28);x.moveTo(29,14);x.lineTo(15,28);x.stroke()},
+    ok:()=>{x.moveTo(14,21);x.lineTo(20,27);x.lineTo(30,15);x.stroke()},
+    house:()=>{x.moveTo(13,22);x.lineTo(22,13);x.lineTo(31,22);x.moveTo(16,20);x.lineTo(16,29);x.lineTo(28,29);x.lineTo(28,20);x.stroke()},
+    clock:()=>{x.arc(22,21,9,0,Math.PI*2);x.moveTo(22,15);x.lineTo(22,21);x.lineTo(26,24);x.stroke()},
+    eye:()=>{x.moveTo(12,21);x.quadraticCurveTo(22,10,32,21);x.quadraticCurveTo(22,32,12,21);x.stroke();x.beginPath();x.arc(22,21,3.5,0,Math.PI*2);x.fill()},
+    star:()=>{for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?4.5:10;x[i?'lineTo':'moveTo'](22+rr*Math.cos(a),21+rr*Math.sin(a))}x.closePath();x.fill()},
+    dot:()=>{x.arc(22,21,5,0,Math.PI*2);x.fill()}}[glyph];g();
+  return{width:w,height:h,data:new Uint8Array(x.getImageData(0,0,w,h).data.buffer)};
+}
+const KXG={nh:'house',ni:'x',cb:'clock',int:'eye',appt:'ok',lead:'star'};
+function kxImages(){
+  if(!KX)return;KST.forEach(s=>{const id='kp_'+s[0];if(!KX.hasImage(id))KX.addImage(id,kxPin(s[2],KXG[s[0]]||'dot'),{pixelRatio:2})});
+  [['js_open','#121212'],['js_sold','#F26A21'],['js_done','#1f7a3a']].forEach(([id,c])=>{if(!KX.hasImage(id))KX.addImage(id,kxPin(c,'house'),{pixelRatio:2})});
+  if(!KX.hasImage('kp_sel'))KX.addImage('kp_sel',kxPin('#111','dot'),{pixelRatio:2});
+}
+function kxData(){
   const pt=(lng,lat,p)=>({type:'Feature',geometry:{type:'Point',coordinates:[lng,lat]},properties:p});
-  const jobs=!$('#mlJobs')||$('#mlJobs').checked?visibleJobs().filter(j=>j.geo&&j.geo.lat!=null&&j.stage!=='lost').map(j=>pt(j.geo.lng,j.geo.lat,{id:j.id,c:stageColor(j.stage)})):[];
-  const knocks=$('#mlKnock')&&$('#mlKnock').checked?KNOCKS.filter(k=>k.lat!=null).map(k=>pt(k.lng,k.lat,{id:k.id,c:kst(k.status)[2],sel:k.id===knockSel?1:0})):[];
+  const on=id=>!$(id)||$(id).checked,f=[];
+  if(on('#mlJobs'))visibleJobs().filter(j=>j.geo&&j.geo.lat!=null&&j.stage!=='lost').forEach(j=>f.push(pt(j.geo.lng,j.geo.lat,{k:'job',id:j.id,icon:['sold','production'].includes(j.stage)?'js_sold':['complete','invoiced','paid'].includes(j.stage)?'js_done':'js_open'})));
+  if(role()!=='crew'&&on('#mlKnock'))KNOCKS.filter(k=>k.lat!=null).forEach(k=>f.push(pt(k.lng,k.lat,{k:'door',id:k.id,icon:'kp_'+(kst(k.status)[0]),sel:k.id===knockSel?1:0})));
   let H=[];if($('#mlHail')&&$('#mlHail').checked){const c=HAIL[String(+$('#hailDays').value)];if(c)H=c.f.filter(h=>h.mag>=+$('#hailMin').value)}
   const hail=H.map(h=>pt(h.lng,h.lat,{m:h.mag,c:hailColor(h.mag),t:`${h.mag}" hail · ${hailDate(h.at)}`}));
-  return{jobs,knocks,hail};
+  const terr=(db.settings.territories||[]).filter(t=>t.pts&&t.pts.length>2).map(t=>({type:'Feature',geometry:{type:'Polygon',coordinates:[[...t.pts.map(p=>[p[1],p[0]]),[t.pts[0][1],t.pts[0][0]]]]},properties:{c:t.color||'#F26A21',n:t.name||''}}));
+  const team=Object.values(typeof RLOC==='object'?RLOC:{}).filter(x=>x.active&&x.email!==myEmail()&&x.lat!=null&&Date.now()-Date.parse(x.updated_at)<20*60e3).map(x=>pt(x.lng,x.lat,{n:(x.name||x.email).split(/[\s@]/)[0]}));
+  return{pins:f,hail,terr,team};
 }
-function g3Refresh(){if(!G3||!G3.isStyleLoaded())return;const d=g3Data();for(const k of ['jobs','knocks','hail']){const s=G3.getSource('e_'+k);if(s)s.setData({type:'FeatureCollection',features:d[k]})}}
-function g3Layers(){
-  if(!G3||G3.getSource('e_jobs'))return;
-  if(!G3.getSource('mbdem')){G3.addSource('mbdem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});G3.setTerrain({source:'mbdem',exaggeration:1})}
-  const d=g3Data(),fc=f=>({type:'geojson',data:{type:'FeatureCollection',features:f}}),top=G3.getStyle().imports?{slot:'top'}:{};
-  G3.addSource('e_hail',fc(d.hail));G3.addSource('e_knocks',fc(d.knocks));G3.addSource('e_jobs',fc(d.jobs));
-  G3.addLayer({id:'e_hail',type:'circle',source:'e_hail',...top,paint:{'circle-radius':['+',6,['*',5,['get','m']]],'circle-color':['get','c'],'circle-opacity':.3,'circle-stroke-color':['get','c'],'circle-stroke-width':2,'circle-pitch-alignment':'map'}});
-  G3.addLayer({id:'e_knocks',type:'circle',source:'e_knocks',...top,paint:{'circle-radius':['case',['==',['get','sel'],1],11,8],'circle-color':['get','c'],'circle-stroke-color':['case',['==',['get','sel'],1],'#111','#fff'],'circle-stroke-width':2.5}});
-  G3.addLayer({id:'e_jobs',type:'circle',source:'e_jobs',...top,paint:{'circle-radius':9,'circle-color':['get','c'],'circle-stroke-color':'#fff','circle-stroke-width':2.5}});
+const FC=f=>({type:'FeatureCollection',features:f});
+function g3Refresh(){if(!KX||!KX.isStyleLoaded()||!KX.getSource('e_pins'))return;const d=kxData();KX.getSource('e_pins').setData(FC(d.pins));KX.getSource('e_hail').setData(FC(d.hail));KX.getSource('e_terr').setData(FC(d.terr));KX.getSource('e_team').setData(FC(d.team));kxStats()}
+function kxLayers(){
+  if(!KX||KX.getSource('e_pins'))return;kxImages();
+  if(!KX.getSource('mbdem')){KX.addSource('mbdem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});KX.setTerrain({source:'mbdem',exaggeration:1})}
+  const d=kxData(),top=KX.getStyle().imports?{slot:'top'}:{};
+  KX.addSource('e_terr',{type:'geojson',data:FC(d.terr)});KX.addSource('e_hail',{type:'geojson',data:FC(d.hail)});KX.addSource('e_team',{type:'geojson',data:FC(d.team)});
+  KX.addSource('e_pins',{type:'geojson',data:FC(d.pins),cluster:true,clusterRadius:46,clusterMaxZoom:16});
+  KX.addLayer({id:'e_terr',type:'fill',source:'e_terr',...top,paint:{'fill-color':['get','c'],'fill-opacity':.14}});
+  KX.addLayer({id:'e_terrl',type:'line',source:'e_terr',...top,paint:{'line-color':['get','c'],'line-width':2.5}});
+  KX.addLayer({id:'e_hail',type:'circle',source:'e_hail',...top,paint:{'circle-radius':['+',6,['*',5,['get','m']]],'circle-color':['get','c'],'circle-opacity':.28,'circle-stroke-color':['get','c'],'circle-stroke-width':2,'circle-pitch-alignment':'map'}});
+  KX.addLayer({id:'e_clu',type:'circle',source:'e_pins',filter:['has','point_count'],...top,paint:{'circle-color':'#111','circle-radius':['step',['get','point_count'],20,10,24,100,29],'circle-stroke-color':'#fff','circle-stroke-width':3}});
+  KX.addLayer({id:'e_cluo',type:'circle',source:'e_pins',filter:['has','point_count'],...top,paint:{'circle-color':'rgba(0,0,0,0)','circle-radius':['step',['get','point_count'],25,10,29,100,34],'circle-stroke-color':'#111','circle-stroke-width':3}});
+  KX.addLayer({id:'e_clun',type:'symbol',source:'e_pins',filter:['has','point_count'],...top,layout:{'text-field':['get','point_count_abbreviated'],'text-size':15,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'text-allow-overlap':true},paint:{'text-color':'#fff'}});
+  KX.addLayer({id:'e_pin',type:'symbol',source:'e_pins',filter:['!',['has','point_count']],...top,layout:{'icon-image':['case',['==',['get','sel'],1],'kp_sel',['get','icon']],'icon-anchor':'bottom','icon-size':['case',['==',['get','sel'],1],1.25,1],'icon-allow-overlap':true,'icon-ignore-placement':true}});
+  KX.addLayer({id:'e_team',type:'symbol',source:'e_team',...top,layout:{'text-field':['get','n'],'text-size':13,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'text-allow-overlap':true},paint:{'text-color':'#fff','text-halo-color':'#1a73e8','text-halo-width':6}});
 }
-async function open3d(){
-  const tok=String(db.settings.mapboxToken||'').trim();if(!tok){setSync('3D needs the Mapbox map key in Settings.',1);return}
-  let gl;try{gl=await loadGL()}catch(e){setSync("The 3D map couldn't load. Check your connection.",1);return}
-  document.body.classList.add('m3d');
-  const c=MAP?MAP.getCenter():{lat:n(db.settings.wxLat)||37.209,lng:n(db.settings.wxLon)||-93.292},z=MAP?Math.max(MAP.getZoom(),16):16;
-  if(!G3){
+function kxStats(){const el=$('#kxStats');if(!el)return;const me2=myEmail(),t=new Date().toDateString(),M=KNOCKS.filter(k=>String(k.rep||'').toLowerCase()===me2&&new Date(k.created_at).toDateString()===t);
+  el.textContent=role()==='crew'?'':`${M.length} doors today · ${M.filter(k=>k.status!=='nh').length} talked · ${M.filter(k=>['appt','lead'].includes(k.status)).length} appts`}
+async function openKX(opts={}){
+  const tok=String(db.settings.mapboxToken||'').trim();if(!tok)return false;
+  let gl;try{gl=await loadGL()}catch(e){setSync("The map couldn't load. Check your connection.",1);return false}
+  document.body.classList.add('kx');
+  const c=MAP?MAP.getCenter():{lat:n(db.settings.wxLat)||37.209,lng:n(db.settings.wxLon)||-93.292};
+  if(!KX){
     gl.accessToken=tok;
-    G3=new gl.Map({container:'map3d',style:'mapbox://styles/mapbox/standard-satellite',center:[c.lng,c.lat],zoom:z,pitch:62,bearing:-20,antialias:true,attributionControl:true});
-    G3.addControl(new gl.NavigationControl({visualizePitch:true}),'top-right');
-    G3.addControl(new gl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true,showUserHeading:true}),'top-right');
-    G3.on('style.load',()=>{g3Layers();g3Refresh()});
-    G3.on('click','e_jobs',e=>{const f=e.features[0],j=db.jobs.find(x=>x.id===f.properties.id);if(!j)return;e.preventDefault();e.originalEvent.stopPropagation();
-      new gl.Popup({offset:12}).setLngLat(f.geometry.coordinates).setHTML(`<b>${esc(j.name1||jobNo(j))}</b><br>${esc(j.addr||'')}<br>${esc(STAGES[SI[j.stage]]?.[1]||'')}<br><button class="o sm" data-open="${j.id}" style="margin-top:6px">Open job</button>`).addTo(G3)});
-    G3.on('click','e_knocks',e=>{e.preventDefault();knockSel=e.features[0].properties.id;renderKnockPanel();drawKnocks()});
-    G3.on('click','e_hail',e=>{if(e.defaultPrevented)return;const f=e.features[0];e.preventDefault();new gl.Popup({offset:8}).setLngLat(e.lngLat).setHTML(`<b>${esc(f.properties.t)}</b>`).addTo(G3)});
-    G3.on('click',e=>{if(e.defaultPrevented)return;if(role()==='crew')return;if(KMODE||($('#knockTap')&&$('#knockTap').checked))addKnock(e.lngLat.lat,e.lngLat.lng,'nh').then(()=>{renderKnockPanel();drawKnocks();if(typeof kmInfo==='function')kmInfo()})});
-    for(const l of ['e_jobs','e_knocks','e_hail']){G3.on('mouseenter',l,()=>G3.getCanvas().style.cursor='pointer');G3.on('mouseleave',l,()=>G3.getCanvas().style.cursor='')}
-  }else{G3.jumpTo({center:[c.lng,c.lat],zoom:z});setTimeout(()=>G3.resize(),30)}
-  g3Refresh();
+    KX=new gl.Map({container:'map3d',style:'mapbox://styles/mapbox/standard-satellite',center:[c.lng,c.lat],zoom:MAP?MAP.getZoom():11,pitch:0,antialias:true,attributionControl:true,dragRotate:true,touchPitch:true});
+    KXgeo=new gl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true,showUserHeading:true,showAccuracyCircle:true});KX.addControl(KXgeo,'bottom-right');
+    KX.on('style.load',()=>{kxLayers();g3Refresh()});
+    KX.on('styleimagemissing',()=>kxImages());
+    KX.on('click',e=>{
+      const hit=KX.queryRenderedFeatures([[e.point.x-14,e.point.y-30],[e.point.x+14,e.point.y+6]],{layers:['e_pin','e_clu','e_cluo','e_clun'].filter(l=>KX.getLayer(l))});
+      const clu=hit.find(f=>f.properties.point_count);
+      if(clu){KX.getSource('e_pins').getClusterExpansionZoom(clu.properties.cluster_id,(err,z)=>{if(!err)KX.easeTo({center:clu.geometry.coordinates,zoom:z+.3,duration:450})});return}
+      const p=hit.find(f=>f.properties.k);
+      if(p&&p.properties.k==='job'){const j=db.jobs.find(x=>x.id===p.properties.id);if(!j)return;
+        new gl.Popup({offset:[0,-44]}).setLngLat(p.geometry.coordinates).setHTML(`<b>${esc(j.name1||jobNo(j))}</b><br>${esc(j.addr||'')}<br>${esc(STAGES[SI[j.stage]]?.[1]||'')}<br><button class="o sm" data-open="${j.id}" style="margin-top:6px">Open job</button>`).addTo(KX);return}
+      if(p&&p.properties.k==='door'){knockSel=p.properties.id;renderKnockPanel();g3Refresh();return}
+      const hh=KX.getLayer('e_hail')&&KX.queryRenderedFeatures(e.point,{layers:['e_hail']})[0];
+      if(hh&&!(KMODE||$('#knockTap')?.checked)){new gl.Popup({offset:8}).setLngLat(e.lngLat).setHTML(`<b>${esc(hh.properties.t)}</b>`).addTo(KX);return}
+      if(role()==='crew')return;
+      if(knockSel){knockSel=null;renderKnockPanel();g3Refresh();return}   // first tap closes the open door
+      addKnock(e.lngLat.lat,e.lngLat.lng,'nh',true).then(()=>{renderKnockPanel();drawKnocks();if(typeof kmInfo==='function')kmInfo()});
+    });
+    for(const l of ['e_pin','e_clu','e_clun']){KX.on('mouseenter',l,()=>KX.getCanvas().style.cursor='pointer');KX.on('mouseleave',l,()=>KX.getCanvas().style.cursor='')}
+  }else setTimeout(()=>KX.resize(),30);
+  if(opts.tilt){KX3d=true;KX.easeTo({pitch:62,bearing:-20,zoom:Math.max(KX.getZoom(),17),duration:800})}
+  if(opts.me&&KXgeo)setTimeout(()=>{try{KXgeo.trigger()}catch(e){}},400);
+  g3Refresh();kxStats();$('#kxBranch').textContent=branchName();return true;
 }
-function close3d(){if(G3&&MAP){const c=G3.getCenter();MAP.setView([c.lat,c.lng],Math.min(19,Math.round(G3.getZoom())))}document.body.classList.remove('m3d');if(MAP)setTimeout(()=>MAP.invalidateSize(),60)}
+const branchName=()=>{if(!KX)return 'Springfield';const c=KX.getCenter(),s=db.settings;return Math.hypot(c.lat-(n(s.kcLat)||39.368),c.lng-(n(s.kcLon)||-94.779))<Math.hypot(c.lat-(n(s.wxLat)||37.209),c.lng-(n(s.wxLon)||-93.292))?'Kansas City':'Springfield'};
+function closeKX(){if(KX&&MAP){const c=KX.getCenter();MAP.setView([c.lat,c.lng],Math.min(19,Math.round(KX.getZoom())))}document.body.classList.remove('kx');$('#kxLayers').hidden=true;if(MAP)setTimeout(()=>MAP.invalidateSize(),60)}
+const open3d=()=>openKX({tilt:true}),close3d=closeKX;
+async function kxSearch(q){
+  const box=$('#kxResults');if(!q.trim()){box.hidden=true;return}
+  try{const c=KX.getCenter(),r=await(await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&country=us&limit=5&proximity=${c.lng},${c.lat}&access_token=${encodeURIComponent(db.settings.mapboxToken)}`)).json();
+    const F=r.features||[];box.innerHTML=F.map((f,i)=>`<button type="button" data-kxgo="${f.geometry.coordinates.join(',')}">${esc(f.properties.full_address||f.properties.name||'')}</button>`).join('')||'<p class="fine" style="padding:10px">No places found.</p>';box.hidden=false}catch(e){}
+}
+let kxT=null;
+document.addEventListener('input',e=>{if(e.target.id==='kxQ'){clearTimeout(kxT);kxT=setTimeout(()=>kxSearch(e.target.value),300)}});
 document.addEventListener('click',e=>{
-  const b=e.target.closest('#go3d,#km3d,#m3dClose,#m3dStyle,#map3d [data-open]');if(!b)return;
+  const b=e.target.closest('#go3d,#km3d,#kxClose,#kxList,#kxStyle,#kxLay,#kxMe,#kxIn,#kxOut,#kxDraw,#kxBranch,#kx3d,[data-kxgo],#map3d [data-open]');if(!b)return;
   if(b.id==='go3d'||b.id==='km3d')return open3d();
-  if(b.id==='m3dClose')return close3d();
-  if(b.id==='m3dStyle'&&G3){G3sat=!G3sat;G3.setStyle('mapbox://styles/mapbox/'+(G3sat?'standard-satellite':'standard'));b.textContent=G3sat?'Street map':'Satellite';return}
-  if(b.dataset.open)close3d();
+  if(b.id==='kxClose'){closeKX();return show('jobs')}
+  if(b.id==='kxList')return closeKX();
+  if(b.id==='kxDraw'){closeKX();setTimeout(()=>$('#tdStart')?.click(),200);return}
+  if(b.id==='kxStyle'&&KX){KXsat=!KXsat;KX.setStyle('mapbox://styles/mapbox/'+(KXsat?'standard-satellite':'standard'));return}
+  if(b.id==='kxLay'){$('#kxLayers').hidden=!$('#kxLayers').hidden;return}
+  if(b.id==='kx3d'&&KX){KX3d=!KX3d;KX.easeTo({pitch:KX3d?62:0,bearing:KX3d?-20:0,zoom:KX3d?Math.max(KX.getZoom(),17):KX.getZoom(),duration:700});b.setAttribute('aria-pressed',KX3d);return}
+  if(b.id==='kxMe'&&KXgeo){try{KXgeo.trigger()}catch(x){}return}
+  if(b.id==='kxIn'&&KX)return KX.zoomIn({duration:300});
+  if(b.id==='kxOut'&&KX)return KX.zoomOut({duration:300});
+  if(b.id==='kxBranch'&&KX){const kc=b.textContent!=='Kansas City',s=db.settings;KX.flyTo({center:kc?[n(s.kcLon)||-94.779,n(s.kcLat)||39.368]:[n(s.wxLon)||-93.292,n(s.wxLat)||37.209],zoom:11.5,pitch:0,bearing:0,duration:1400});b.textContent=kc?'Kansas City':'Springfield';return}
+  if(b.dataset.kxgo&&KX){const [lng,lat]=b.dataset.kxgo.split(',').map(Number);KX.flyTo({center:[lng,lat],zoom:18,duration:1200});$('#kxResults').hidden=true;$('#kxQ').blur();return}
+  if(b.dataset.open)closeKX();
 },true);
-async function addKnock(lat,lng,status='nh'){
-  const near=KNOCKS.filter(x=>x.lat!=null&&distM(x,{lat,lng})<18).sort((a,b)=>distM(a,{lat,lng})-distM(b,{lat,lng}))[0];
+document.addEventListener('change',e=>{if(e.target.closest('#kxLayers')){const m={kxJobs:'#mlJobs',kxDoors:'#mlKnock',kxHail:'#mlHail'}[e.target.id];if(m&&$(m)){$(m).checked=e.target.checked;$(m).dispatchEvent(new Event('change',{bubbles:true}))}setTimeout(g3Refresh,50)}});
+async function addKnock(lat,lng,status='nh',exact=false){
+  const near=exact?null:KNOCKS.filter(x=>x.lat!=null&&distM(x,{lat,lng})<6).sort((a,b)=>distM(a,{lat,lng})-distM(b,{lat,lng}))[0];
   if(near){knockSel=near.id;await saveKnock(near,{status,rep:user?.email||near.rep});setSync(`Updated ${near.addr||'that door'}: ${kst(status)[1]}`);return near}
   const k={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),lat:+lat.toFixed(6),lng:+lng.toFixed(6),status,rep:user?.email||'',created_at:new Date().toISOString(),addr:'Looking up the address…',city:'',zip:''};
   KNOCKS.unshift(k);knockSel=k.id;LASTNEW={id:k.id,at:Date.now()};drawKnocks();renderKnockPanel();
@@ -3137,7 +3234,7 @@ async function startKnock(){
   MAP.once('dragstart',()=>{KFOLLOW=false});
 }
 function stopKnock(){
-  KMODE=false;endLoc();if(document.body.classList.contains('m3d'))close3d();$('#v-map').classList.remove('km');document.body.classList.remove('kmon');if(KWATCH!=null)navigator.geolocation.clearWatch(KWATCH);KWATCH=null;
+  KMODE=false;endLoc();if(kxOn())closeKX();$('#v-map').classList.remove('km');document.body.classList.remove('kmon');if(KWATCH!=null)navigator.geolocation.clearWatch(KWATCH);KWATCH=null;
   try{KLOCK&&KLOCK.release()}catch(e){}KLOCK=null;knockSel=null;renderKnockPanel();setTimeout(()=>MAP&&MAP.invalidateSize(),60);
 }
 document.addEventListener('click',async e=>{
@@ -3534,7 +3631,7 @@ document.addEventListener('click',async e=>{
 
 /* ---------- views ---------- */
 let view='loading';
-function show(v){
+function show(v){if(v!=="map"&&typeof kxOn==="function"&&kxOn())closeKX();
   if(user&&((v==='settings'&&!isOwner())||(v==='reports'&&!canMoney())))v='jobs';
   if(v==='jobs'&&window.__wantKnock&&user&&role()!=='crew')v='map';
   if(v!=='map'&&typeof KMODE!=='undefined'&&KMODE)stopKnock();
@@ -3550,7 +3647,7 @@ function show(v){
   if(v==='jobs'){renderJobs();loadWx().then(()=>{if(view==='jobs')renderJobs()});loadAll().then(ok=>{if(ok&&view==='jobs')renderJobs()})}
   if(v==='job'){if(!cur())return show('jobs');renderForm();renderSummary();renderFlow();autoDocs(cur())}
   if(v==='docs')renderDocs();
-  if(v==='map'){renderMap();if(window.__wantKnock&&role()!=='crew'){window.__wantKnock=0;setTimeout(startKnock,900)}}
+  if(v==='map'){renderMap();if(!window.__kxSkip)openKX();window.__kxSkip=0;if(window.__wantKnock&&role()!=='crew'){window.__wantKnock=0;setTimeout(startKnock,900)}}
   if(v==='settings'){renderSettings();renderTeam();renderAcct();renderPrices();renderTpl()}
   scrollTo(0,0);
 }
