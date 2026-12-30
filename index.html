@@ -996,7 +996,7 @@ const orderLines=(j,c)=>j.orderLines||orderAuto(j,c);
 
 function hdr(title,j,extra=''){const s=db.settings;return `<div class="dh"><div class="lg">EMPOWER<small>ROOFING &amp; RESTORATION</small></div><div class="dt"><b>${title}</b>${esc(jobNo(j))}<br>${fmtD(j.created)}${extra}</div></div>`}
 function parties(j,lab='Prepared for'){const s=db.settings;return `<div class="two"><div><b>${lab}</b><br>${esc(j.name1)}<br>${esc(j.addr)}<br>${esc(j.cityLine)} ${esc(j.zip||'')}<br>${esc(j.phone)}${j.email?'<br>'+esc(j.email):''}</div>
-<div><b>${esc(s.bizName)}</b><br>${esc(s.owner)}, Owner<br>${s.addr?esc(s.addr)+'<br>':''}${esc(s.phone)}<br>${esc(s.email)}<br>${esc(s.web)}</div></div>`}
+${(()=>{const E=ent(j),C=contact(j);return `<div><b>${esc(E.name)}</b><br>${esc(C.name)}, ${esc(C.title)}<br>${esc(E.street)}<br>${esc(E.city)}<br>${esc(C.phone)}<br>${esc(C.email)}<br>${esc(s.web)}</div>`})()}</div>`}
 
 /* Customer-facing line items, in Empower's own words (from the JobNimbus Full Roof Replacement package). */
 const RI={
@@ -1069,16 +1069,16 @@ function docEstimate(j,c){
   <p class="fine">Colors are confirmed with you before materials are ordered. Decking replacement, if needed, is billed per board as listed and shown to you with photos.</p>
   <h4>Payment</h4><p>${pay}</p>
   <h4>Warranty</h4><p>Every Empower roof comes with our ${s.warrantyYears}-year workmanship warranty${c.none||c.metal?'':c.flat?', plus the membrane manufacturer\'s warranty':', plus the Owens Corning manufacturer warranty on your shingles'}. If something we installed isn't right, we come back and fix it.</p>
-  <p class="fine">Questions? Call or text ${esc(s.owner.split(' ')[0])} at ${esc(s.phone)}. This estimate is valid for ${s.validDays} days. Damaged decking found after tear-off is billed at ${money(s.deckPrice)} per board${j.deckInc&&n(j.deckExp)?' beyond the boards already included':''}.</p></div>`;
+  <p class="fine">Questions? Call or text ${esc(cFirst(j))} at ${esc(contact(j).phone)}. This estimate is valid for ${s.validDays} days. Damaged decking found after tear-off is billed at ${money(s.deckPrice)} per board${j.deckInc&&n(j.deckExp)?' beyond the boards already included':''}.</p></div>`;
 }
 
 function docOrder(j,c){
   const s=db.settings;
   return `<div class="paper">${hdr('MATERIAL ORDER',j)}
-  <div class="two"><div><b>Supplier:</b> ${esc(j.supplier==='ABC Supply'&&s.abcBranch?s.abcBranch:j.supplier||'')}<br><b>Account:</b> ${esc(s.bizName)}${j.supplier==='ABC Supply'&&s.abcAccount?' #'+esc(s.abcAccount):''}<br><b>Ordered by:</b> ${esc(s.owner)}, ${esc(s.phone)}</div>
+  <div class="two"><div><b>Supplier:</b> ${esc(j.supplier==='ABC Supply'&&s.abcBranch?s.abcBranch:j.supplier||'')}<br><b>Account:</b> ${esc(s.bizName)}${j.supplier==='ABC Supply'&&s.abcAccount?' #'+esc(s.abcAccount):''}<br><b>Ordered by:</b> ${esc(contact(j).name)}, ${esc(contact(j).phone)}<br><b>Bill to:</b> ${esc(ent(j).name)}, ${esc(ent(j).street)}, ${esc(ent(j).city)}</div>
   <div><b>Job:</b> ${esc((j.name1||'').split(/\s+/).pop())} (${esc(jobNo(j))})<br><b>Deliver to:</b> ${esc(j.delAddr||[j.addr,j.cityLine,j.zip].filter(Boolean).join(', '))}<br><b>Delivery date:</b> ${j.delDate?fmtD(j.delDate):'TBD'}<br><b>Drop:</b> ${esc(j.drop||'')}</div></div>
   <table><tr><th>#</th><th>Item</th><th class="n">Qty</th><th>Unit</th></tr>${orderLines(j,c).map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.item)}</td><td class="n">${esc(l.qty)}</td><td>${esc(l.unit)}</td></tr>`).join('')}</table>
-  <p class="fine" style="margin-top:14px">Please call ${esc(s.phone)} before delivery with any substitutions or backorders.</p></div>`;
+  <p class="fine" style="margin-top:14px">Please call ${esc(contact(j).name)} at ${esc(contact(j).phone)} before delivery with any substitutions or backorders.</p></div>`;
 }
 
 function docWO(j,c){
@@ -1087,7 +1087,7 @@ function docWO(j,c){
   const pay=c.metal?(j.system==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):c.flat?n(j.flatLabor):n(s.crewRate)+(c.steep?n(s.crewSteep):0);
   return `<div class="paper">${hdr('WORK ORDER',j)}
   <div class="two"><div><b>Customer:</b> ${esc(j.name1)}<br><b>Address:</b> ${esc([j.addr,j.cityLine,j.zip].filter(Boolean).join(', '))}<br><b>Phone:</b> ${esc(j.phone)}</div>
-  <div><b>Start date:</b> ${j.startDate?fmtD(j.startDate):'TBD'}<br><b>Crew:</b> ${esc(j.crew||'TBD')}<br><b>Materials:</b> ${esc(j.supplier||'')}${j.delDate?', '+fmtD(j.delDate):''}</div></div>
+  <div><b>Start date:</b> ${j.startDate?fmtD(j.startDate):'TBD'}<br><b>Crew:</b> ${esc(j.crew||'TBD')}<br><b>Materials:</b> ${esc(j.supplier||'')}${j.delDate?', '+fmtD(j.delDate):''}<br><b>Job contact:</b> ${esc(contact(j).name)}, ${esc(contact(j).phone)}</div></div>
   <h4>Specs</h4><table>${spec.map(x=>`<tr><td style="width:38%"><b>${esc(x[0])}</b></td><td>${esc(x[1])}</td></tr>`).join('')}</table>
   <h4>Scope</h4><ul>${scope(j,c).map(x=>`<li>${x}</li>`).join('')}</ul>
   ${j.crewNotes?`<h4>Notes</h4><p style="font-weight:600">${esc(j.crewNotes)}</p>`:''}
@@ -1097,6 +1097,16 @@ function docWO(j,c){
   <div class="sig"><div>Crew lead signature / date</div><div>Empower approval / date</div></div></div>`;
 }
 
+/* Who the customer, crew and supplier deal with on a job: the assigned rep if there is one, otherwise the branch owner (KC = Ryan, Springfield = Marcus). */
+function contact(j){
+  const s=db.settings,kc=j&&branchOf(j)==='kc';
+  const base=kc?{name:s.kcContact||'Ryan Borylo',phone:s.kcPhone||'816-678-9623',email:s.kcEmail||'office@empowerrestorations.com',title:'Owner'}:{name:s.owner||'',phone:s.phone||'',email:s.email||'',title:'Owner'};
+  const r=j?repOf(j):null;
+  if(r&&String(r.name||'').trim()&&r.role!=='crew')return{name:r.name,phone:String(r.phone||'').trim()||base.phone,email:r.email||base.email,title:r.role==='owner'?'Owner':'Project Manager'};
+  return base;
+}
+const cFirst=j=>String(contact(j).name||'').split(/\s+/)[0];
+const sender=j=>String(me().name||contact(j).name||'').split(/\s+/)[0];
 /* Which Empower company signs: KC-area jobs use Empower Restorations, LLC (Platte City); everything else Springfield. */
 function ent(j){
   const s=db.settings,z=String(j.zip||'').trim(),kc=String(s.kcZips||'640,641,644,645,660,661,662').split(',').map(x=>x.trim()).filter(Boolean);
@@ -1117,7 +1127,7 @@ function docContract(j,c,ds=false){
   const ridgeType=isShingle(j)?(j.system==='elite'?'Owens Corning ProEdge FLEX':'Owens Corning ProEdge'):c.metal?'Metal ridge cap':c.flat?'N/A (flat roof)':'';
   const kv=(rows)=>`<table class="kv">${rows.filter(r=>r).map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td>${r[2]!==undefined?`<th>${r[2]}</th><td>${r[3]}</td>`:'<th></th><td></td>'}</tr>`).join('')}</table>`;
   const ownerBox=`<div class="boxes"><div class="box"><h6>Owner (Insured)</h6><b>${v(j.name1)}</b><br>${v(j.addr)}<br>${v(cityZip)}<br>${v(j.phone)}${j.email?'<br>'+esc(j.email):''}</div>
-    <div class="box"><h6>Contractor</h6><b>${esc(E.name)}</b><br>${esc(E.street)}<br>${esc(E.city)}<br>${esc(s.phone)}<br>Job ${esc(jobNo(j))} · ${fmtD(j.created)}</div></div>
+    <div class="box"><h6>Contractor</h6><b>${esc(E.name)}</b><br>${esc(E.street)}<br>${esc(E.city)}<br>${esc(contact(j).phone)}<br>Job ${esc(jobNo(j))} · ${fmtD(j.created)}</div></div>
     ${ins?`<div class="insline"><span><i>Insurance</i> ${v(j.carrier)}</span><span><i>Policy #</i> ${v(j.policy)}</span><span><i>Claim #</i> ${v(j.claim)}</span></div>`:''}`;
   const nz=(x,t)=>n(x)?`${n(x)} ${t}`:'None';
   const vent=c.flat?'N/A (flat roof)':j.vent==='ridge'?`Ridge vent, ${n(j.ridgeVentLF)} LF`:j.vent==='box'?`Turtle vents, ${n(j.boxvents)}`:'Keep existing';
@@ -1171,7 +1181,7 @@ function docContract(j,c,ds=false){
    <p><b>12. Insurance Deductible.</b> If Customer plans to use the proceeds of an insurance policy to pay for any work under this Agreement, Company shall not pay, waive, rebate or promise to pay, waive or rebate all or part of any insurance deductible applicable to the insurance claim for payment for the work under this Agreement.</p>
    <p><b>13. Miscellaneous.</b> This Agreement constitutes the entire agreement and understanding of Company and Customer relating to all of the subject matter hereof and supersedes all prior communications. COMMUNICATIONS NOT WRITTEN IN THIS AGREEMENT, OR MADE IN WRITING PURSUANT THERETO, ARE AGREED TO BE INVALID AND NOT RELIED ON. Except as provided herein, this Agreement cannot be canceled or amended without written mutual agreement of both parties. Company and Customer agree that if any provision of this Agreement is determined to be unenforceable for any reason, such determination will not invalidate or render unenforceable any of the remaining provisions hereof.</p>
    <p><b>WE ACCEPT</b> the prices, specifications, and terms as stated in this bid proposal are approved on behalf of all owners of the subject property. We authorize you to draw up all necessary contract documents so work can begin.</p>
-   <div class="sig"><div>${anc('/sig1/')}Owner's Signature: ${esc(j.name1)}</div><div>${anc('/date1/')}Date</div><div>${esc(s.owner)}, for ${esc(E.name)}</div><div>Date</div></div></div>`;
+   <div class="sig"><div>${anc('/sig1/')}Owner's Signature: ${esc(j.name1)}</div><div>${anc('/date1/')}Date</div><div>${esc(contact(j).name)}, for ${esc(E.name)}</div><div>Date</div></div></div>`;
   const projHdr=`<p>Project Owner's Name: <b>${v(j.name1)}</b><br>Project address: <b>${v(j.addr)}</b><br>City, State, Zip: <b>${v(cityZip)}</b></p>`;
   const notices=`<div class="paper ctr pb">${hdrC(E,'REQUIRED MISSOURI NOTICES')}${projHdr}
    <h5>NOTICE TO OWNER (per RSMo § 429.012)</h5>
@@ -1190,7 +1200,7 @@ function docContract(j,c,ds=false){
   const driveway=`<div class="paper ctr pb">${hdrC(E,'DRIVEWAY DAMAGE RELEASE FORM')}
    <p>The party signing this document hereby certifies that he or she is authorized to permit all sub-contracted delivery companies and their subsidiaries, affiliates, employees and agents, entry onto the property whose address appears below, to deliver roofing and/or building materials.</p>
    <p>That delivery includes entry of all sub-contracted vehicles onto any driveways on said property. All sub-contracted vehicles may cause compressions or cracks in the driveway due to its weight (in excess of 8 tons). In connection with subcontracted companies' delivery of materials and presence on the property, you hereby release said companies from any liability for damages to any improvements on or at the property, including without limitation, damage to driveways, sidewalks, curbs, walkways, lawns, sprinkler systems, gardens, septic systems, drain fields, shrubbery, lawns or flower beds. This release shall bind all parties who are in any way responsible for the condition of the property or construction activities thereon, including without limitation, any owner, occupant or tenant of the property.</p>
-   <div class="sig"><div>Signature of Representative: ${esc(s.owner)}</div><div>${anc('/sig1/')}Signature of Homeowner</div><div>${anc('/date1/')}Date</div><div>Property Address: ${esc([j.addr,cityZip].filter(Boolean).join(', '))}</div></div></div>`;
+   <div class="sig"><div>Signature of Representative: ${esc(contact(j).name)}</div><div>${anc('/sig1/')}Signature of Homeowner</div><div>${anc('/date1/')}Date</div><div>Property Address: ${esc([j.addr,cityZip].filter(Boolean).join(', '))}</div></div></div>`;
   return page1+page2+terms+notices+(ins?cancel+cancel:'')+driveway;
 }
 function hdrC(E,title){return `<div class="dh"><div class="lg">EMPOWER<small>${esc(E.name.toUpperCase())}</small></div><div class="dt"><b>${title}</b></div></div>`}
@@ -1610,9 +1620,9 @@ function docInvoice(j,c){
   <table style="margin-top:10px"><tr><th>Date</th><th>Payment</th><th class="n">Amount</th></tr><tr><td>${fmtD(inv.date)}</td><td><b>Contract total</b></td><td class="n"><b>${money(inv.total)}</b></td></tr>
   ${(j.payments||[]).map(p=>`<tr><td>${fmtD(p.date)}</td><td>${esc(p.method)} received</td><td class="n">−${money(p.amt)}</td></tr>`).join('')}</table>
   <div class="tot"><span>Balance due</span><b>${money(bal)}</b></div>
-  <p>${bal>0?`Payment is due on receipt. Make checks payable to ${esc(s.bizName)}${s.addr?' and mail to '+esc(s.addr):''}.${c.ins?' If your insurance company sends the depreciation check to you, please sign it over to us.':''}`:'Paid in full. Thank you for choosing Empower.'}</p>
+  <p>${bal>0?`Payment is due on receipt. Make checks payable to ${esc(ent(j).name)} and mail to ${esc(ent(j).street)}, ${esc(ent(j).city)}.${c.ins?' If your insurance company sends the depreciation check to you, please sign it over to us.':''}`:'Paid in full. Thank you for choosing Empower.'}</p>
   <p>Your ${s.warrantyYears}-year Empower workmanship warranty is active once the balance is paid.</p>
-  <p class="fine">Questions about this invoice? Call or text ${esc(s.phone)} or email ${esc(s.email)}.</p></div>`;
+  <p class="fine">Questions about this invoice? Call or text ${esc(contact(j).name)} at ${esc(contact(j).phone)} or email ${esc(contact(j).email)}.</p></div>`;
 }
 
 /* ---------- DocuSign ---------- */
@@ -1632,7 +1642,7 @@ async function sendDS(j){
   j.dsSending=true;j.dsError='';renderFlow();setSync('Sending to DocuSign…');
   try{
     const{data,error}=await sb.functions.invoke('docusign',{body:{jobId:j.id,html:contractForDS(j),signerName:j.name1,signerEmail:j.email,subject:`Your Empower Roofing agreement (${jobNo(j)})`,
-      message:`Hi ${(j.name1||'').split(/\s+/)[0]}, here's your agreement with Empower Roofing & Restoration. Please review and sign when you're ready. Call or text ${db.settings.phone} with any questions.`}});
+      message:`Hi ${(j.name1||'').split(/\s+/)[0]}, here's your agreement with Empower Roofing & Restoration. Please review and sign when you're ready. Call or text ${contact(j).phone} with any questions.`}});
     if(error){let msg=error.message;try{const b=await error.context?.json();if(b?.error)msg=b.error}catch(e){}throw new Error(msg)}
     j.docusign={envelopeId:data.envelopeId,status:'sent',to:j.email,at:new Date().toISOString()};log(j,'Contract sent through DocuSign to '+j.email);setSync('Sent');
   }catch(e){j.dsError="DocuSign didn't send: "+(e.message||e)+'. You can send it by hand instead.';setSync('DocuSign error',1)}
@@ -1689,7 +1699,7 @@ const SETF=[
  ['Add-on prices',[['gutterPrice','Gutters per LF (with roof)','num'],['gutterOnlyPrice','Gutters per LF (gutter-only job)','num'],['soffitPrice','Soffit per LF','num'],['deckPrice','Decking per board','num']]],
  ['Your costs',[['crewRate','Crew per square','num'],['crewSteep','Crew extra above 8/12','num'],['rpanelLabor','R-panel labor per square','num'],['gutterCost','Gutters installed cost per LF','num'],['deckCost','Decking cost per sheet','num'],['taxRate','Sales tax on materials, default %','num','Springfield minimum is 8.1%. Use your supplier invoice rate.'],['overhead','Overhead, % of job price','num','Insurance, fuel, office, vehicles, software, etc.'],['crewOnWaste','Pay crew on order squares (with waste)','chk']]],
  ['Terms',[['deposit','Retail deposit %','num'],['target','Target margin %','num'],['validDays','Estimate valid (days)','num'],['warrantyYears','Workmanship warranty (years)','num']]],
- ['Companies on contracts',[['bizShort','Springfield company short name','text','Used in the contract wording'],['addr','Springfield street address','text'],['bizCity','Springfield city, state, ZIP','text'],['kcName','KC company legal name','text'],['kcShort','KC company short name','text'],['kcStreet','KC street address','text'],['kcCity','KC city, state, ZIP','text'],['kcZips','ZIP codes that use the KC company','text','Starts of ZIP codes, separated by commas']]],
+ ['Companies on contracts',[['bizShort','Springfield company short name','text','Used in the contract wording'],['addr','Springfield street address','text'],['bizCity','Springfield city, state, ZIP','text'],['kcName','KC company legal name','text'],['kcShort','KC company short name','text'],['kcStreet','KC street address','text'],['kcCity','KC city, state, ZIP','text'],['kcContact','KC contact person','text','Name on KC estimates, contracts, orders, work orders and texts when nobody is assigned to the job. Springfield uses the Owner name above.'],['kcPhone','KC contact phone','text'],['kcEmail','KC contact email','text'],['kcZips','ZIP codes that use the KC company','text','Starts of ZIP codes, separated by commas']]],
  ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['abcRep','ABC rep email','text','Orders go here when you tap Send order to supplier'],['srsRep','SRS rep email','text'],['qxoRep','QXO rep email','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
  ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['helpLink','Training guide link (Help button)','text','Share the guide with your team so the link opens for them'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num']]],
  ['Getting paid online',[['payLink','Online payment link (Stripe or Square)','text','Make a payment link where the customer types the amount, then paste it here. A Pay button shows on the links you text.'],['finLink','Financing application link','text','From your financing company. Shows an Apply button on retail estimates and contracts.'],['finName','Financing company name','text'],['finApr','Financing APR % (for the monthly payment example)','num'],['finMonths','Financing term in months','num'],['finShow','Show a monthly payment example on retail estimates','chk','Check the exact wording with your lender before turning this on.']]],
@@ -1729,10 +1739,11 @@ const NOAPP=new Set(['hideFromMap','created','soldAt','actMat','actCrew','actOth
 const MONEYK=new Set(['metalLabor','flatLabor','a2labor','a2mat','soffitCost','otherCost','matMode','matPerSQ','matQuote','quoteTaxed','taxRate','disposal','permit','crewPayOnWO']);
 function renderTeam(){
   const T=db.settings.team||[];
-  $('#teamArea').innerHTML=`<h2>Team and access</h2><p class="fd">Add everyone who signs in, using the email they log in with. Reps see only their own jobs and never your costs or margins. Crew leads see sold and in-production jobs, work orders and photos. While no owner is listed here, everyone sees everything. Each person also needs a login: Supabase, Authentication, Add user.</p>
-  <div class="scroll"><table class="l"><thead><tr><th>Name</th><th>Login email</th><th>Role</th><th style="width:110px">Commission %</th><th>Paid on</th><th style="width:50px"></th></tr></thead><tbody>${T.map((t,i)=>`<tr>
+  $('#teamArea').innerHTML=`<h2>Team and access</h2><p class="fd">Add everyone who signs in, using the email they log in with. Reps see only their own jobs and never your costs or margins. Crew leads see sold and in-production jobs, work orders and photos. While no owner is listed here, everyone sees everything. Each person also needs a login: use Invite someone under App logins below. Whoever is the job's rep becomes the name and phone customers, crews and suppliers see on that job; jobs with nobody assigned use the branch owner (Springfield: you, KC: the KC contact).</p>
+  <div class="scroll"><table class="l"><thead><tr><th>Name</th><th>Login email</th><th>Phone</th><th>Role</th><th style="width:110px">Commission %</th><th>Paid on</th><th style="width:50px"></th></tr></thead><tbody>${T.map((t,i)=>`<tr>
    <td><input data-tq="${i}" data-f="name" value="${esc(t.name||'')}" aria-label="Name"></td>
    <td><input data-tq="${i}" data-f="email" value="${esc(t.email||'')}" inputmode="email" aria-label="Email"></td>
+   <td><input data-tq="${i}" data-f="phone" value="${esc(t.phone||'')}" inputmode="tel" aria-label="Phone" style="max-width:140px"></td>
    <td><select data-tq="${i}" data-f="role" aria-label="Role">${ROLES.map(([a,b])=>`<option value="${a}"${t.role===a?' selected':''}>${b}</option>`).join('')}</select></td>
    <td><input data-tq="${i}" data-f="comm" type="number" step="any" inputmode="decimal" value="${esc(t.comm??'')}" aria-label="Commission percent"></td>
    <td><select data-tq="${i}" data-f="basis" aria-label="Commission paid on"><option value="profit"${t.basis!=='revenue'?' selected':''}>Gross profit</option><option value="revenue"${t.basis==='revenue'?' selected':''}>Job total</option></select></td>
@@ -1798,7 +1809,7 @@ function docSupp(j,c){
   ${meas.length?`<h4>Our measurements</h4><table>${meas.map(x=>`<tr><td>${x[0]}</td><td class="n">${esc(x[1])}</td></tr>`).join('')}</table>`:''}
   <p>Attached: the measurement report${ph?` and ${ph} photo${ph>1?'s':''}`:' and photos'}. Please call or email with any questions, or to set up a re-inspection.</p>
   <p class="fine">${esc(E.name)} is not acting as a public adjuster. This letter documents the work needed to complete the repair.</p>
-  <p style="margin-top:22px">${esc(s.owner)}<br>${esc(E.name)}<br>${esc(s.phone)} · ${esc(s.email)}</p></div>`;
+  <p style="margin-top:22px">${esc(contact(j).name)}<br>${esc(E.name)}<br>${esc(contact(j).phone)} · ${esc(contact(j).email)}</p></div>`;
 }
 function docCOC(j,c){
   const E=ent(j),S=j.scope||{},d=depInfo(j,c);
@@ -1821,7 +1832,7 @@ function docLien(j,c){
   <table><tr><td>Owner</td><td>${esc(j.name1)}</td></tr><tr><td>Property</td><td>${esc(jobAddr(j))}</td></tr><tr><td>Contractor</td><td>${esc(E.name)}, ${esc(E.street)}, ${esc(E.city)}</td></tr><tr><td>Contract total</td><td>${money(tot)}</td></tr><tr><td>Paid to date</td><td>${money(paid)}</td></tr></table>
   ${paid<tot-0.005?`<div class="warn np">This job still has a balance of ${money(tot-paid)}. Give this waiver only after final payment clears.</div>`:''}
   <p style="margin-top:14px">${fxm(`Having received final payment of ${money(tot)} for labor, services, equipment and materials furnished to the property above, ${esc(E.name)} waives and releases any and all mechanic's lien rights and claims against the property and its owner for work performed through ${fmtD(last)}. ${esc(E.name)} confirms that its suppliers and subcontractors for this job have been paid or will be paid from these funds.`)}</p>
-  <div class="sig"><div>${esc(E.name)}<br>By ${esc(db.settings.owner)}, authorized signer / date</div><div>Received by owner / date</div></div>
+  <div class="sig"><div>${esc(E.name)}<br>By ${esc(contact(j).name)}, authorized signer / date</div><div>Received by owner / date</div></div>
   <p class="fine np" style="margin-top:14px">The highlighted wording is new. Have your attorney check it before you use it the first time.</p></div>`;
 }
 function docWarranty(j,c){
@@ -1831,7 +1842,7 @@ function docWarranty(j,c){
   <table><tr><td>System installed</td><td>${esc(sys)}${j.color?', '+esc(j.color):''}</td></tr><tr><td>Completed</td><td>${fmtD(d)}</td></tr><tr><td>Workmanship warranty</td><td>${y} years, through ${fmtD(addYears(d,y))}</td></tr>${isShingle(j)?`<tr><td>Manufacturer warranty</td><td>Owens Corning ${j.ocPP?'Preferred Protection':'limited warranty'}${j.ocReg?', registered '+fmtD(j.ocReg):''}</td></tr>`:''}</table>
   <h4>What this covers</h4><p>${fxm(`${esc(E.name)} warrants its installation workmanship on the work listed above for ${y} years from the completion date. If a leak or failure is caused by how we installed the work, we will repair it at no cost to you.`)}</p>
   <h4>What this does not cover</h4><p>${fxm('Damage from hail, wind beyond the manufacturer ratings, falling objects, fire, or other storms or acts of nature; damage caused by other contractors, satellite or solar installers, or foot traffic; lack of normal maintenance; and defects in materials, which are covered by the manufacturer warranty.')}</p>
-  <h4>To make a claim</h4><p>Call ${esc(s.phone)} or email ${esc(s.email)} with your job number (${esc(jobNo(j))}) and photos if you can. Keep this certificate with your home records; it transfers to the next owner if you sell the home.</p>
+  <h4>To make a claim</h4><p>Call ${esc(contact(j).phone)} or email ${esc(contact(j).email)} with your job number (${esc(jobNo(j))}) and photos if you can. Keep this certificate with your home records; it transfers to the next owner if you sell the home.</p>
   <div class="sig"><div>${esc(E.name)} / date</div><div></div></div>
   <p class="fine np" style="margin-top:14px">The highlighted wording is new. Have your attorney check it before you use it the first time.</p></div>`;
 }
@@ -1839,9 +1850,9 @@ function docWarranty(j,c){
 /* ===================== Customer texts ===================== */
 const first=j=>String(j.name1||'').trim().split(/[\s&,]+/)[0]||'there';
 const TEXTS=[
- ['Measurements ordered',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. We've ordered the measurements for ${j.addr}. I'll have your estimate ready soon.`],
+ ['Measurements ordered',j=>`Hi ${first(j)}, this is ${sender(j)} with Empower Roofing & Restoration. We've ordered the measurements for ${j.addr}. I'll have your estimate ready soon.`],
  ['Estimate ready',j=>`Hi ${first(j)}, your estimate for ${j.addr} is ready. When is a good time to go over it together?`],
- ['Contract sent',j=>`Hi ${first(j)}, I just sent your contract for e-signature. Call or text me at ${db.settings.phone} with any questions.`],
+ ['Contract sent',j=>`Hi ${first(j)}, I just sent your contract for e-signature. Call or text me at ${contact(j).phone} with any questions.`],
  ['Materials scheduled',j=>`Thanks ${first(j)}! Your materials are scheduled for ${j.delDate?fmtD(j.delDate):'delivery soon'}. We'll confirm your start date shortly.`],
  ['Crew starting',j=>`Hi ${first(j)}, your crew starts ${j.startDate?fmtD(j.startDate):'soon'}. Please move cars out of the driveway and keep pets inside that day. Thank you!`],
  ['Weather delay',j=>`Hi ${first(j)}, the forecast isn't safe for roofing on ${j.startDate?fmtD(j.startDate):'your start day'}, so we're moving your start. I'll send the new date as soon as it's set.`],
@@ -2009,7 +2020,7 @@ function renderReports(){
 const SUPREP={'ABC Supply':'abcRep','SRS (Roof Hub)':'srsRep','QXO':'qxoRep'};
 function supplierMsg(j){
   const s=db.settings,acct=j.supplier==='ABC Supply'&&s.abcAccount?` (account #${s.abcAccount})`:'';
-  return `Material order for ${s.bizName}${acct}\nJob: ${(j.name1||'').split(/\s+/).pop()} (${jobNo(j)})\nDeliver to: ${j.delAddr||jobAddr(j)}\nDelivery date: ${j.delDate?fmtD(j.delDate):'please call to schedule'}\nDrop: ${j.drop||'Rooftop'}\nThe order is attached. Please call ${s.owner} at ${s.phone} with any substitutions or backorders. Thank you!`;
+  return `Material order for ${ent(j).name}${acct}\nJob: ${(j.name1||'').split(/\s+/).pop()} (${jobNo(j)})\nDeliver to: ${j.delAddr||jobAddr(j)}\nDelivery date: ${j.delDate?fmtD(j.delDate):'please call to schedule'}\nDrop: ${j.drop||'Rooftop'}\nThe order is attached. Please call ${contact(j).name} at ${contact(j).phone} with any substitutions or backorders. Thank you!`;
 }
 async function sendOrder(btn){
   const j=cur();if(!j)return;const s=db.settings,to=String(s[SUPREP[j.supplier]]||'').trim();
@@ -2264,7 +2275,7 @@ function billCard(j,c){
 
 /* ===================== Follow-ups: what's gone quiet, with a ready text ===================== */
 const FOLLOW=[
- ['Checking in',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. Just checking in about your roof at ${j.addr}. Do you have a few minutes this week to go over it?`],
+ ['Checking in',j=>`Hi ${first(j)}, this is ${sender(j)} with Empower Roofing & Restoration. Just checking in about your roof at ${j.addr}. Do you have a few minutes this week to go over it?`],
  ['Contract nudge',j=>`Hi ${first(j)}, just making sure the contract came through for ${j.addr}. Any questions I can answer? Once it's signed we'll get you on the schedule.`],
  ['Balance reminder',j=>{const b=Math.max(0,n(j.invoice?.total)-paidTotal(j));return `Hi ${first(j)}, friendly reminder that the balance for your roof at ${j.addr} is ${money(b)}. Let me know if you have any questions. Thank you!`}]];
 const lastTouch=j=>Math.max(n(j.updated),...(j.log||[]).map(l=>Date.parse(l.at)||0),j.created?Date.parse(j.created+'T12:00:00')||0:0);
@@ -2330,7 +2341,7 @@ function docCssVars(){const cs=getComputedStyle(document.documentElement);return
 async function makeShare(j,kind){
   const html=shareHtml(j,kind);
   const token=newToken(),title=`${SHARE_KINDS[kind]} for ${j.name1||'you'}`,co=kind==='co'?(j.cos||[])[curCO]:null;
-  const row={token,job_id:j.id,kind,title,contact:db.settings.phone,html,created_by:user?.email||''};
+  const row={token,job_id:j.id,kind,title,contact:contact(j).phone,html,created_by:user?.email||''};
   if(kind==='contract'||(co&&co.status!=='signed')){row.signable=true}
   if(co)row.ref=`${curCO}|${co.at||''}`;
   const r=await sb.from('shares').insert(row);
@@ -2762,7 +2773,7 @@ function docStatus(j,c){
    <div style="background:#fff4ec;border-left:4px solid #F26A21;padding:12px 14px;border-radius:6px;margin-bottom:16px;font-size:14px">${next}</div>
    <table style="width:100%;border-collapse:collapse;font-size:14px">${steps.map((x,i)=>`<tr><td style="width:34px;padding:8px 0;border-bottom:1px solid #eee"><span style="display:inline-block;width:24px;height:24px;border-radius:50%;text-align:center;line-height:24px;font-weight:700;${x[1]?'background:#1f7a3a;color:#fff':i===curI?'border:2px solid #F26A21;color:#F26A21;line-height:20px':'border:2px solid #ccc;color:#bbb;line-height:20px'}">${x[1]?'✓':i+1}</span></td><td style="padding:8px 0;border-bottom:1px solid #eee;${i===curI?'font-weight:700':''}">${x[0]}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right;color:#555">${x[1]||i===curI?esc(x[2]):''}</td></tr>`).join('')}</table>
    ${docs?`<p style="margin:16px 0 0;font-size:14px"><b>Your documents:</b> ${docs}</p>`:''}
-   <p style="margin:16px 0 0;font-size:14px">Questions? Call or text ${rep&&rep.name?esc(rep.name.split(/\s+/)[0])+' or ':''}our office at <b>${esc(s.phone)}</b>.</p></div>`;
+   <p style="margin:16px 0 0;font-size:14px">Questions? Call or text ${esc(cFirst(j))} at <b>${esc(contact(j).phone)}</b>.</p></div>`;
 }
 const STHASH={},STT={};
 function statusTick(j){if(!j||!(j.shares||[]).some(x=>x.kind==='status'))return;clearTimeout(STT[j.id]);STT[j.id]=setTimeout(()=>refreshStatus(j),4000)}
@@ -2787,8 +2798,8 @@ async function mergePicks(){
 }
 function pickTodos(js){return js.filter(j=>j.pickAt&&!(j.approved&&n(j.approvedAt)>j.pickAt)&&SI[j.stage]<SI.sold).map(j=>[0,j,`${esc(j.name1||jobNo(j))} picked ${esc(j.pickName||'an option')} on their phone. Check the numbers, approve, and text the contract`])}
 /* ---- Storms: hail near past customers and old leads ---- */
-FOLLOW.push(['Hail check',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. Hail was reported near ${j.addr} recently. We'd be glad to do a free roof check to make sure everything held up. Want me to swing by this week?`],
- ['Yearly roof checkup',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. It's been a year since we did your roof at ${j.addr}. We offer a free yearly checkup to catch anything early. Want us to stop by?`]);
+FOLLOW.push(['Hail check',j=>`Hi ${first(j)}, this is ${sender(j)} with Empower Roofing & Restoration. Hail was reported near ${j.addr} recently. We'd be glad to do a free roof check to make sure everything held up. Want me to swing by this week?`],
+ ['Yearly roof checkup',j=>`Hi ${first(j)}, this is ${sender(j)} with Empower Roofing & Restoration. It's been a year since we did your roof at ${j.addr}. We offer a free yearly checkup to catch anything early. Want us to stop by?`]);
 const FUIX=l=>FOLLOW.findIndex(x=>x[0]===l);
 function nearHail(H,km=3){
   const out=[],now=Date.now();
@@ -3056,7 +3067,7 @@ const myEmail=()=>String(user?.email||'').toLowerCase().trim();
 const teamName=e=>{const t=teamOf().find(x=>String(x.email).toLowerCase().trim()===String(e||'').toLowerCase().trim());return t?(t.name||t.email):(e?String(e).split('@')[0]:'')};
 /* ---- Appointments ---- */
 function allAppts(js){const A=[];(js||visibleJobs()).forEach(j=>(j.appts||[]).forEach(a=>A.push({...a,j})));return A.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))}
-function apptText(j,a){return `Hi ${first(j)}, this is ${(teamName(a.rep)||me().name||db.settings.owner||'').split(' ')[0]} with Empower Roofing & Restoration. Confirming your ${a.type.toLowerCase()} at ${j.addr||'your home'} on ${new Date(a.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}${a.time?' at '+t12(a.time):''}. Reply here if you need to change it. Thank you!`}
+function apptText(j,a){return `Hi ${first(j)}, this is ${(teamName(a.rep)||me().name||contact(j).name||'').split(' ')[0]} with Empower Roofing & Restoration. Confirming your ${a.type.toLowerCase()} at ${j.addr||'your home'} on ${new Date(a.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}${a.time?' at '+t12(a.time):''}. Reply here if you need to change it. Thank you!`}
 function apptCard(j){
   const A=(j.appts||[]).slice().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),today=todayISO();
   const reps=teamOf(['owner','manager','rep']);
@@ -3356,7 +3367,7 @@ function docInspection(j){
   const row=(a,b)=>b?`<tr><td style="width:42%">${a}</td><td><b>${b}</b></td></tr>`:'';
   const maxHit=Math.max(0,...hits.map(x=>n(x[1])));
   return `<div class="paper">${hdr('ROOF INSPECTION REPORT',j,I.date?'<br>Inspected '+fmtD(I.date):'')}
-   <div class="two"><div><b>Property</b><br>${esc(j.name1||'')}<br>${esc(jobAddr(j))}</div><div><b>Inspected by</b><br>${esc(me().name||s.owner||'')}<br>${esc(s.bizName||'Empower Roofing & Restoration')}<br>${esc(s.phone||'')}</div></div>
+   <div class="two"><div><b>Property</b><br>${esc(j.name1||'')}<br>${esc(jobAddr(j))}</div><div><b>Inspected by</b><br>${esc(me().name||contact(j).name||'')}<br>${esc(ent(j).name)}<br>${esc(contact(j).phone)}</div></div>
    ${I.rec?`<div class="tot" style="background:${I.rec==='none'?'#1f7a3a':'#111'}"><span>${esc(lab(INSP_REC,'rec'))}</span></div>`:''}
    <h4>Roof</h4><table>${row('Roof age',I.age?esc(I.age)+' years':'')}${row('Layers',esc(I.layers||''))}${row('Current roof',esc(lab([['3tab','3-tab shingles'],['arch','Architectural shingles'],['metal','Metal'],['flat','Flat / low slope'],['other','Other']],'kind')))}${row('Pitch',j.pitch?esc(j.pitch)+'/12':'')}${row('Decking',esc(lab([['good','Solid'],['soft','Soft spots found'],['rot','Rotted or delaminated decking found']],'deck')))}${row('Ventilation',esc(lab([['ok','Adequate'],['poor','Not enough intake or exhaust']],'vent')))}</table>
    ${hits.length||I.wind||I.gran?`<h4>Storm damage</h4><table>${hits.map(([x,h])=>row(`Hail hits, ${x.toLowerCase()} slope (10×10 ft test square)`,esc(h))).join('')}${row('Missing or creased shingles',I.wind?esc(I.wind):'')}${row('Granule loss',esc(lab([['none','None to light'],['mod','Moderate'],['heavy','Heavy']],'gran')))}${row('Leaks or interior damage',I.leak==='yes'?'Yes':I.leak==='no'?'None found':'')}</table>
@@ -3365,7 +3376,7 @@ function docInspection(j){
    ${j.storms&&j.storms.list&&j.storms.list.length?`<h4>Recent storms near this address</h4><table>${j.storms.list.slice(0,5).map(x=>`<tr><td>${new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td>${x.type} ${esc(x.size)}</td><td class="n">${(x.d/1609).toFixed(1)} mi away</td></tr>`).join('')}</table><p class="fine">National Weather Service storm reports.</p>`:''}
    ${I.notes?`<h4>Notes</h4><p>${esc(I.notes).replace(/\n/g,'<br>')}</p>`:''}
    ${INSPIMG.length?`<h4>Photos</h4><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${INSPIMG.map(p=>`<figure style="margin:0;break-inside:avoid"><img src="${p.src}" style="width:100%;height:150px;object-fit:cover;border-radius:4px;display:block"><figcaption style="font-size:10px;color:#555;margin-top:2px">${esc(p.cap)}</figcaption></figure>`).join('')}</div>`:''}
-   <p class="fine" style="margin-top:14px">This report describes what our inspector saw on the date above. It is not an insurance determination; your insurance company decides coverage. Questions? Call or text ${esc(s.phone||'')}.</p></div>`;
+   <p class="fine" style="margin-top:14px">This report describes what our inspector saw on the date above. It is not an insurance determination; your insurance company decides coverage. Questions? Call or text ${esc(contact(j).name)} at ${esc(contact(j).phone)}.</p></div>`;
 }
 /* ---- Photo markup ---- */
 let MK=null;
@@ -3641,10 +3652,10 @@ document.addEventListener('change',e=>{
 const fileCache=new Map();
 function shareText(j,f){
   const who=j.name1||'',where=[j.addr,j.cityLine].filter(Boolean).join(', ');
-  if(/Work Order/.test(f.name))return `Work order for ${who}, ${where}.${j.startDate?' Start date: '+fmtD(j.startDate)+'.':''} Call ${db.settings.phone} with questions.`;
-  if(/Material Order/.test(f.name))return `Material order for ${jobNo(j)}. Deliver to ${j.delAddr||where}${j.delDate?' on '+fmtD(j.delDate):''}, ${(j.drop||'').toLowerCase()} drop. Account ${db.settings.abcAccount||''}. Call ${db.settings.phone} with any questions.`;
+  if(/Work Order/.test(f.name))return `Work order for ${who}, ${where}.${j.startDate?' Start date: '+fmtD(j.startDate)+'.':''} Call ${contact(j).name} at ${contact(j).phone} with questions.`;
+  if(/Material Order/.test(f.name))return `Material order for ${jobNo(j)}. Deliver to ${j.delAddr||where}${j.delDate?' on '+fmtD(j.delDate):''}, ${(j.drop||'').toLowerCase()} drop. Account ${db.settings.abcAccount||''}. Call ${contact(j).name} at ${contact(j).phone} with any questions.`;
   if(/Invoice/.test(f.name))return `Hi ${who.split(/\s+/)[0]}, here's your invoice from Empower Roofing & Restoration. Thank you for trusting us with your home!`;
-  if(/Estimate/.test(f.name))return `Hi ${who.split(/\s+/)[0]}, here's your estimate from Empower Roofing & Restoration. Call or text ${db.settings.phone} with any questions.`;
+  if(/Estimate/.test(f.name))return `Hi ${who.split(/\s+/)[0]}, here's your estimate from Empower Roofing & Restoration. Call or text ${contact(j).phone} with any questions.`;
   return `${f.name}: ${who}, ${where}`;
 }
 async function shareFile(btn,j,f){
