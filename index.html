@@ -368,7 +368,7 @@ body.kmon{overflow:hidden}body.kmon header{visibility:hidden}
   <div class="mapcols nocrew"><div class="card" id="hailList"></div><div class="card" id="knockStats"></div></div>
   <div class="card nocrew" id="hailNear"></div>
   <div class="card nocrew" id="terrCard"></div>
-  <p class="fine nocrew">Job colors: <b style="color:#121212">●</b> lead to contract sent · <b style="color:#F26A21">●</b> sold and in production · <b style="color:#1f7a3a">●</b> complete and paid. Map data from OpenStreetMap; hail reports from the National Weather Service through Iowa State's Mesonet.</p>
+  <p class="fine nocrew">Job colors: <b style="color:#121212">●</b> lead to contract sent · <b style="color:#F26A21">●</b> sold and in production · <b style="color:#1f7a3a">●</b> complete and paid. Map from Mapbox and OpenStreetMap; hail reports from the National Weather Service through Iowa State's Mesonet.</p>
 </section>
 
 <style>a.btnl{display:inline-flex;align-items:center;text-decoration:none;border-radius:8px;font-weight:600}a.g.btnl{background:#e6e6e2;color:var(--ink)}a.sm.btnl{min-height:34px;padding:4px 12px;font-size:14px}
@@ -1701,7 +1701,7 @@ const SETF=[
  ['Terms',[['deposit','Retail deposit %','num'],['target','Target margin %','num'],['validDays','Estimate valid (days)','num'],['warrantyYears','Workmanship warranty (years)','num']]],
  ['Companies on contracts',[['bizShort','Springfield company short name','text','Used in the contract wording'],['addr','Springfield street address','text'],['bizCity','Springfield city, state, ZIP','text'],['kcName','KC company legal name','text'],['kcShort','KC company short name','text'],['kcStreet','KC street address','text'],['kcCity','KC city, state, ZIP','text'],['kcContact','KC contact person','text','Name on KC estimates, contracts, orders, work orders and texts when nobody is assigned to the job. Springfield uses the Owner name above.'],['kcPhone','KC contact phone','text'],['kcEmail','KC contact email','text'],['kcZips','ZIP codes that use the KC company','text','Starts of ZIP codes, separated by commas']]],
  ['Supplier and warranty',[['abcBranch','ABC Supply branch','text'],['abcAccount','ABC account #','text'],['abcRep','ABC rep email','text','Orders go here when you tap Send order to supplier'],['srsRep','SRS rep email','text'],['qxoRep','QXO rep email','text'],['ocPPPrice','OC Preferred Protection warranty price per SQ','num','What you charge the customer'],['ocPPCost','OC Preferred Protection cost to you per SQ','num']]],
- ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['helpLink','Training guide link (Help button)','text','Share the guide with your team so the link opens for them'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num']]],
+ ['Reviews and weather',[['reviewLink','Google review link','text','Goes in the review request text'],['helpLink','Training guide link (Help button)','text','Share the guide with your team so the link opens for them'],['wxLat','Springfield weather latitude','num'],['wxLon','Springfield weather longitude','num'],['kcLat','KC weather latitude','num'],['kcLon','KC weather longitude','num'],['mapboxToken','Mapbox map key (public pk. token)','text','Powers the Map page. Leave blank to use the free OpenStreetMap map.']]],
  ['Getting paid online',[['payLink','Online payment link (Stripe or Square)','text','Make a payment link where the customer types the amount, then paste it here. A Pay button shows on the links you text.'],['finLink','Financing application link','text','From your financing company. Shows an Apply button on retail estimates and contracts.'],['finName','Financing company name','text'],['finApr','Financing APR % (for the monthly payment example)','num'],['finMonths','Financing term in months','num'],['finShow','Show a monthly payment example on retail estimates','chk','Check the exact wording with your lender before turning this on.']]],
  ['DocuSign',[['dsEnabled','Send contracts through DocuSign as soon as I approve','chk','Turn on after the DocuSign server function is set up']]],
  ['Materials',[['ecoUnderlay','Economy underlayment','text'],['premUnderlay','Standard / Elite underlayment','text']]]];
@@ -2664,9 +2664,13 @@ async function renderMap(){
   let L;try{L=await loadLeaflet()}catch(e){$('#mapMsg').textContent="The map couldn't load. Check your connection and open Map again.";return}
   if(!MAP){
     const s=db.settings;MAP=L.map('mapBox',{zoomControl:true}).setView([n(s.wxLat)||37.209,n(s.wxLon)||-93.292],10);
-    const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(MAP);
-    const sat=L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:19,attribution:'Imagery: USGS'});
-    L.control.layers({'Street map':osm,'Satellite':sat},null,{position:'topright',collapsed:innerWidth<700}).addTo(MAP);
+    const MBT=String(s.mapboxToken||'').trim(),osmL=()=>L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'});
+    const mbx=id=>!MBT?osmL():L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/'+id+'/tiles/512/{z}/{x}/{y}@2x?access_token='+encodeURIComponent(MBT),{tileSize:512,zoomOffset:-1,maxZoom:21,attribution:'&copy; <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'});
+    const base={'Street map':mbx('streets-v12'),'Satellite':mbx('satellite-streets-v12'),'Dark':mbx('dark-v11')};
+    let pick='Street map';try{pick=localStorage.getItem('ejbMapStyle')||pick}catch(e){}
+    (base[pick]||base['Street map']).addTo(MAP);
+    MAP.on('baselayerchange',e=>{try{localStorage.setItem('ejbMapStyle',e.name)}catch(x){}});
+    L.control.layers(base,null,{position:'topright',collapsed:innerWidth<700}).addTo(MAP);
     ML={hail:L.layerGroup().addTo(MAP),jobs:L.layerGroup().addTo(MAP),knock:L.layerGroup().addTo(MAP),me:L.layerGroup().addTo(MAP)};
     MAP.on('click',e=>{if(cr)return;if(TDRAW){TDRAW.pts.push([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);drawTerr();$('#terrCard').innerHTML=terrCard();return}if(KMODE||$('#knockTap').checked)addKnock(e.latlng.lat,e.latlng.lng,'nh')});
   }
