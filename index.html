@@ -325,7 +325,7 @@ mark.fix{background:#fff3a3;padding:0 2px}
   <h1>Calendar</h1><p class="sub" id="calWx"></p>
   <style>.calw{overflow-x:auto}.calg{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:6px;min-width:860px}
   .calh{font-size:12px;font-weight:700;color:var(--mut);text-align:center}
-  .cald{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:96px;padding:6px}.cald.past{opacity:.55}.cald.today{border:2px solid var(--o)}.cald.wet{background:#fdecea}
+  .cald{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:96px;padding:6px;cursor:pointer}.cald.pick{outline:3px solid #1a73e8;outline-offset:-1px}#calAdd .row{gap:6px;flex-wrap:wrap}.cald.past{opacity:.55}.cald.today{border:2px solid var(--o)}.cald.wet{background:#fdecea}
   .cdn{display:flex;justify-content:space-between;gap:4px;font-size:12px;margin-bottom:4px;flex-wrap:wrap}.cdn .wx{color:var(--mut);font-size:11px}.cald.wet .wx{color:var(--red);font-weight:700}
   .cj{display:block;width:100%;text-align:left;font-size:12px;font-weight:400;padding:4px 6px;margin:3px 0;min-height:0;border-radius:6px;background:#fff4ec;color:var(--ink);border-left:3px solid var(--o)}
   .cj.dl{background:#eef3fb;border-left-color:#3a6fb0}.cj.bad{background:#fdecea;border-left-color:var(--red)}</style>
@@ -1914,23 +1914,37 @@ async function loadWx(){
 const isKCjob=j=>ent(j).street===(db.settings.kcStreet||'21905 NW 164th St');
 const wxFor=(j,iso)=>WX[isKCjob(j)?'kc':'sgf']?.d?.[iso];
 const badDay=w=>!!w&&(w.rain>=50||w.wind>=25);
-let calStart=0;
+let calStart=0,calPick='';
 function renderCal(){
   const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7)+calStart*7);
   const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
   const days=[...Array(28)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return iso(d)}),today=todayISO();
   const js=visibleJobs().filter(j=>j.stage!=='lost'),W=WX.sgf?.d||{};
-  $('#cal').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="g sm" id="calPrev">← Earlier</button><button class="g sm" id="calNow">This week</button><button class="g sm" id="calNext">Later →</button><span style="flex:1"></span><button class="g sm" id="icsAll">Add upcoming jobs to my phone calendar</button></div>
-  <div class="calw"><div class="calg">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="calh">${d}</div>`).join('')}${days.map((ds,i)=>{
+  $('#cal').innerHTML=`<div class="row" style="margin-bottom:10px"><button class="g sm" id="calPrev">← Earlier</button><button class="g sm" id="calNow">This week</button><button class="g sm" id="calNext">Later →</button><label style="display:inline-flex;align-items:center;gap:6px;font-size:14px">Go to <input type="date" id="calJump" value="${calPick||''}" style="max-width:165px;min-height:36px" aria-label="Go to date"></label><span style="flex:1"></span><button class="g sm" id="icsAll">Add upcoming jobs to my phone calendar</button></div>
+  <div id="calAdd"></div><p class="fine" style="margin:0 0 8px;color:var(--mut)">Tap any day to add an appointment, start date or delivery.</p><div class="calw"><div class="calg">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="calh">${d}</div>`).join('')}${days.map((ds,i)=>{
     const w=W[ds],st=js.filter(j=>j.startDate===ds),dl=js.filter(j=>j.delDate===ds),dn=+ds.slice(8);
-    return `<div class="cald${ds===today?' today':''}${ds<today?' past':''}${badDay(w)?' wet':''}"><div class="cdn"><b>${dn}${dn===1||i===0?' '+new Date(ds+'T12:00:00').toLocaleString('en-US',{month:'short'}):''}</b>${w?`<span class="wx">${Math.round(w.hi)}° · ${w.rain}% rain${w.wind>=20?' · '+Math.round(w.wind)+' mph':''}</span>`:''}</div>
+    return `<div data-calday="${ds}" class="cald${ds===calPick?' pick':''}${ds===today?' today':''}${ds<today?' past':''}${badDay(w)?' wet':''}"><div class="cdn"><b>${dn}${dn===1||i===0?' '+new Date(ds+'T12:00:00').toLocaleString('en-US',{month:'short'}):''}</b>${w?`<span class="wx">${Math.round(w.hi)}° · ${w.rain}% rain${w.wind>=20?' · '+Math.round(w.wind)+' mph':''}</span>`:''}</div>
      ${st.map(j=>`<button class="cj${badDay(wxFor(j,ds))?' bad':''}" data-open="${j.id}"><b>Start</b> ${esc(j.name1||'')}${j.crew?' · '+esc(j.crew):''}</button>`).join('')}
      ${dl.map(j=>`<button class="cj dl" data-open="${j.id}"><b>Delivery</b> ${esc(j.name1||'')}</button>`).join('')}
      ${allAppts(js).filter(a=>a.date===ds).map(a=>`<button class="cj ap" data-open="${a.j.id}"${a.done?' style="opacity:.5"':''}><b>${a.time?t12(a.time):''} ${esc(a.type)}</b> ${esc(a.j.name1||'')}${a.rep?' · '+esc(teamName(a.rep).split(' ')[0]):''}</button>`).join('')}
      ${ds>=today&&allAppts(js).some(a=>a.date===ds&&!a.done)?`<button class="g sm" data-route="${ds}" style="min-height:28px;font-size:12px;padding:2px 8px;margin-top:4px">Route</button>`:''}</div>`}).join('')}</div></div>`;
+  renderCalAdd();
   const un=js.filter(j=>['sold','production'].includes(j.stage)&&!j.startDate);
   $('#calUn').innerHTML=`<h2>Sold, no start date yet</h2>${un.length?un.map(j=>`<button class="jc" data-open="${j.id}"><b>${esc(j.name1||'')}</b><small>${esc(jobAddr(j))}</small></button>`).join(''):'<p class="fine">Every sold job has a start date.</p>'}`;
   $('#calWx').textContent=WX.sgf?'Forecast from Open-Meteo, up to 16 days out. Red days have a 50%+ chance of rain or wind over 25 mph. KC-area jobs use the Platte City forecast.':'Loading the forecast…';
+}
+
+function calGo(ds){const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));const d=new Date(ds+'T12:00:00');calStart=Math.floor(Math.round((d-mon)/864e5)/7);}
+function renderCalAdd(){
+  const el=$('#calAdd');if(!el)return;if(!calPick){el.innerHTML='';return}
+  const js=visibleJobs().filter(j=>j.stage!=='lost').sort((a,b)=>String(a.name1||'').localeCompare(String(b.name1||''))),reps=teamOf(['owner','manager','rep']);
+  const lbl=new Date(calPick+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  el.innerHTML=`<div class="card" style="margin-bottom:10px;padding:12px"><h3 style="margin:0 0 8px">Add to ${lbl}</h3>
+  <div class="row"><select id="caJob" aria-label="Job" style="max-width:260px"><option value="">Pick a job…</option>${js.map(j=>`<option value="${j.id}">${esc(j.name1||'(no name)')}${j.addr?' · '+esc(j.addr):''}</option>`).join('')}</select>
+  <select id="caWhat" aria-label="What" style="max-width:200px">${APPTYPES.map(t=>`<option value="a:${esc(t)}">${esc(t)}</option>`).join('')}<option value="start">Job start date</option><option value="del">Material delivery</option></select>
+  <input id="caTime" type="time" value="10:00" style="max-width:120px" aria-label="Time">
+  ${reps.length?`<select id="caRep" aria-label="Who" style="max-width:170px">${reps.map(t=>`<option value="${esc(t.email)}"${String(t.email).toLowerCase()===myEmail().toLowerCase()?' selected':''}>${esc(t.name||t.email)}</option>`).join('')}</select>`:''}
+  <button class="o sm" id="caSave">Add</button> <button class="g sm" id="caClose">Close</button></div><p id="caMsg" class="fine" style="color:var(--red);margin:6px 0 0"></p></div>`;
 }
 
 /* ===================== Reports ===================== */
@@ -3368,6 +3382,8 @@ async function saveMarkup(btn){
 
 /* ---------- handlers: round 2 ---------- */
 document.addEventListener('input',e=>{const el=e.target,j=cur();if(!j||!el.dataset||el.dataset.insp===undefined)return;(j.insp=j.insp||{})[el.dataset.insp]=el.value;j.updated=Date.now();save(j)});
+document.addEventListener('change',e=>{if(e.target.id!=='calJump'||!e.target.value)return;calPick=e.target.value;calGo(calPick);renderCal()});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-calday]');if(!d||e.target.closest('button,a,input,select'))return;calPick=calPick===d.dataset.calday?'':d.dataset.calday;renderCal();if(calPick)$('#calAdd')?.scrollIntoView({block:'nearest',behavior:'smooth'})});
 document.addEventListener('change',e=>{const el=e.target,j=cur();if(!j||!el.dataset)return;
   if(el.dataset.insp!==undefined){(j.insp=j.insp||{})[el.dataset.insp]=el.value;save(j);return}
   if(el.dataset.inspc!==undefined){const I=j.insp=j.insp||{},S=new Set(I.soft||[]);el.checked?S.add(el.dataset.inspc):S.delete(el.dataset.inspc);I.soft=[...S];save(j)}});
@@ -3452,7 +3468,12 @@ document.addEventListener('click',e=>{
   if(b.id==='impGo'){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Tap again to import';return}doImport();return}
   if(b.id==='calPrev'){calStart--;return renderCal()}
   if(b.id==='calNext'){calStart++;return renderCal()}
-  if(b.id==='calNow'){calStart=0;return renderCal()}
+  if(b.id==='calNow'){calStart=0;calPick='';return renderCal()}
+  if(b.id==='caClose'){calPick='';return renderCal()}
+  if(b.id==='caSave'){const j=db.jobs.find(x=>String(x.id)===$('#caJob').value),w=$('#caWhat').value,tm=$('#caTime').value||'';
+    if(!j){$('#caMsg').textContent='Pick the job first.';return}
+    if(w==='start')j.startDate=calPick;else if(w==='del')j.delDate=calPick;else addAppt(j,{type:w.slice(2),date:calPick,time:tm,rep:$('#caRep')?.value||myEmail(),notes:''});
+    j.updated=Date.now();save(j);setSync(w==='start'?'Start date set':w==='del'?'Delivery set':'Appointment booked');calPick='';return renderCal()}
   const j=cur();
   if(b.id==='orderFM'){const a=[j.addr,j.cityLine,j.zip].filter(Boolean).join(', ');navigator.clipboard?.writeText(a).catch(()=>{});window.open('https://1m8.ai','_blank','noopener');j.measOrdered=Date.now();log(j,'FirstMate report ordered');changed(j);return}
   if(b.id==='selfMeasure'){j.measOrdered=Date.now();log(j,'Measuring on site');changed(j);return}
