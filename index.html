@@ -1948,6 +1948,7 @@ function extraCards(j){
     out.push(`<div class="xc"><h3>Start date</h3>${sg?`<p>First open day with good weather${j.delDate?' after delivery':''}: <b>${fmtD(sg.date)}</b> (${Math.round(sg.w.hi)}°, ${sg.w.rain}% rain${sg.w.wind>=15?', '+Math.round(sg.w.wind)+' mph wind':''}). No other crew starts that day.</p><div class="row"><button class="o" data-setstart="${sg.date}">Use ${fmtD(sg.date)}</button></div>`:`<p class="fine">${WX.sgf?'No good-weather day open in the next two weeks. Pick a date under Production.':window.__wxTried?'The forecast isn\'t available right now. Pick a date under Production.':'Checking the forecast…'}</p>`}</div>`);
   }
   if(st>=SI.measuring)out.push(`<div class="xc"><h3>Photos</h3><table class="l ph">${PHOTOS.map(([k,l,req])=>{const m=cnt(k);return `<tr><td><span class="${m?'ok':req?'need':''}">${m?'✓':req?'○':'·'}</span> ${l}${req?'':' <span class="fine">optional</span>'}</td><td class="n">${m?m+' photo'+(m>1?'s':''):''}</td><td style="text-align:right"><button class="g sm" data-up="${k}">Add</button></td></tr>`}).join('')}</table></div>`);
+  if(st>=SI.measuring)out.push(vxCard(j));
   if(!cr&&j.stage!=='lost'){out.push(apptCard(j));out.push(notesCard(j))}
   if(!cr&&j.stage!=='lost'&&(st<=SI.sold||j.insp))out.push(inspCard(j));
   if(!cr&&j.stage!=='lost'&&(isIns(j)||st<=SI.proposal))out.push(stormCard(j));
@@ -3637,6 +3638,26 @@ document.addEventListener('click',async e=>{
 
 /* ---------- views ---------- */
 let view='loading';
+/* ---------- Empower Vision photos on the job page ---------- */
+const VXC={};
+const VXL={pending:'Waiting for approval',approved:'Approved',retake:'Retake needed',internal:'Internal'};
+function vxGrid(id){const c=VXC[id];if(!c)return '<p class="fine">Loading photos…</p>';if(c.err)return '<p class="fine">Photos from Vision need the database update.</p>';
+  if(!c.list.length)return '<p class="fine">No Vision photos yet. Crews add them in Empower Vision.</p>';
+  const w=c.list.filter(p=>p.status==='pending').length;
+  return `${w?`<p class="fine"><b>${w} waiting for approval.</b></p>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px">${c.list.slice(0,24).map(p=>`<a href="vision.html#/photo/${p.id}" style="position:relative;display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#eee" title="${esc(VXL[p.status]||'')}${p.note?' · '+esc(p.note):''}"><img src="${c.urls[p.thumb||p.path]||''}" alt="${esc(p.note||'Roof photo')}" loading="lazy" style="width:100%;height:100%;object-fit:cover">${p.status!=='approved'?`<span style="position:absolute;left:4px;top:4px;font-size:11px;font-weight:700;border-radius:5px;padding:0 5px;background:${p.status==='retake'?'#b3261e':'#fbb454'};color:${p.status==='retake'?'#fff':'#111'}">${p.status==='pending'?'Waiting':p.status==='retake'?'Retake':'Internal'}</span>`:''}</a>`).join('')}</div>${c.list.length>24?`<p class="fine">${c.list.length-24} more in Vision.</p>`:''}`}
+function vxCard(j){
+  if(!VXC[j.id]||Date.now()-VXC[j.id].at>60000)setTimeout(()=>loadVx(j.id),0);
+  return `<div class="xc" id="vxCard"><h3>Empower Vision photos</h3><div id="vxGrid">${vxGrid(j.id)}</div><p style="margin:8px 0 0"><a class="btn g" href="vision.html#/job/${encodeURIComponent(j.id)}" style="display:inline-block;padding:8px 14px;border-radius:10px;text-decoration:none">Open in Vision</a></p></div>`;
+}
+async function loadVx(id){
+  if(!sb)return;const prev=VXC[id];VXC[id]={...(prev||{list:[],urls:{}}),at:Date.now()};
+  try{const r=await sb.from('photos').select('id,path,thumb,status,note,taken').eq('job_id',id).is('deleted_at',null).order('taken',{ascending:false});if(r.error)throw r.error;
+    const list=(r.data||[]).filter(p=>p.status!=='replaced'),paths=list.slice(0,24).map(p=>p.thumb||p.path),urls={};
+    if(paths.length){const u=await sb.storage.from('job-files').createSignedUrls(paths,3600);(u.data||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl})}
+    VXC[id]={at:Date.now(),list,urls};
+  }catch(e){VXC[id]={at:Date.now(),list:[],urls:{},err:1}}
+  const g=$('#vxGrid');if(g&&db.cur===id)g.innerHTML=vxGrid(id);
+}
 /* ---------- CRM or Empower Vision (demo devices) ---------- */
 function appPick(v){
   const demo=document.documentElement.classList.contains('glass');
