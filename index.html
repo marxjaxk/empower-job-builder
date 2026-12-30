@@ -12,6 +12,33 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="description" content="Empower Roofing job builder: enter roof measurements, answer the job questions, approve the numbers, then print the estimate, material order, work order and contract.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+
+<!-- New look demo: only on devices that opened ?look=glass. ?look=classic turns it off. -->
+<script>(function(){try{var q=new URLSearchParams(location.search).get('look');if(q==='glass')localStorage.setItem('ejbLook','glass');if(q==='classic')localStorage.removeItem('ejbLook');if(localStorage.getItem('ejbLook')==='glass')document.documentElement.classList.add('glass')}catch(e){}})();</script>
+<style>
+html.glass body{font-family:Lato,Inter,system-ui,sans-serif;background:#1b1a1b}
+html.glass body::before{content:"";position:fixed;inset:-40px;background:url(glass-bg.jpg) center/cover;filter:blur(4px) saturate(115%);z-index:-2}
+html.glass body::after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(15,14,15,.45),rgba(15,14,15,.72));z-index:-1}
+html.glass header{background:rgba(22,21,22,.55);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);border-bottom:4px solid var(--o);box-shadow:inset 0 -1px 0 rgba(255,255,255,.12)}
+html.glass .logo{font-size:0;width:150px;height:62px;background:url(logo-white.png) left center/contain no-repeat}
+html.glass .logo i,html.glass .logo small{display:none}
+html.glass nav button{border-radius:10px;font-weight:700}
+html.glass nav button.on{background:#fbb454;color:#111;box-shadow:0 3px 0 #b8770f}
+html.glass main{background:linear-gradient(180deg,rgba(252,250,247,.86),rgba(246,242,237,.82));-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 20px 60px rgba(0,0,0,.35);border-radius:24px;margin:22px auto 40px;max-width:1240px}
+@media(max-width:1280px){html.glass main{margin:14px 10px 30px}}
+@media(max-width:600px){html.glass main{border-radius:18px;margin:10px 6px 24px}}
+html.glass .card{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(90,58,32,.10);border-radius:16px}
+html.glass button.o{background:linear-gradient(100deg,#f87036,#ff9440);color:#111;font-weight:800;box-shadow:0 3px 0 #b8430b}
+html.glass button.o:hover{background:linear-gradient(100deg,#ff7d45,#ffa155)}
+html.glass button.o:active{transform:translateY(2px);box-shadow:0 1px 0 #b8430b}
+html.glass input,html.glass select,html.glass textarea{background:rgba(255,255,255,.9);border-color:rgba(120,110,100,.35);border-radius:10px}
+html.glass h1{letter-spacing:-.3px}
+#lookPill{display:none}
+html.glass #lookPill{display:flex;position:fixed;right:12px;bottom:12px;z-index:50;align-items:center;gap:8px;background:rgba(22,21,22,.75);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 6px 6px 14px;font:700 13px Lato,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+html.glass #lookPill a{background:#fbb454;color:#111;text-decoration:none;border-radius:999px;padding:7px 12px}
+@media print{html.glass body::before,html.glass body::after,#lookPill{display:none!important}html.glass main{background:#fff;box-shadow:none;border:0;backdrop-filter:none}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet" media="print" onload="if(document.documentElement.classList.contains('glass'))this.media='all'">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--o:#F26A21;--o2:#d9560f;--k:#121212;--bg:#f3f3f1;--ink:#151515;--card:#fff;--line:#dcdcd8;--mut:#6a6a66;--red:#c62828;--grn:#1f7a3a;color-scheme:light}
@@ -41,6 +68,7 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .flash{background:#fff4ec;border:1px solid var(--o);border-radius:10px;padding:10px 14px;margin-bottom:14px}
 </style>
+<div id="lookPill" role="status">New look (demo)<a href="?look=classic">Switch back</a></div>
 <header><div class="hw">
   <div class="logo">EMPOWER <i>JOB BUILDER</i><small>ROOFING &amp; RESTORATION</small></div>
   <nav id="nav" hidden>
