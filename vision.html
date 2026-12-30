@@ -256,16 +256,17 @@ async function pics(ps, full) {
 }
 const photoOut = (p, u) => ({ id: p.id, job: p.job_id, note: p.note || '', taken: T(p.taken), by: p.by_name || (p.by_email || '').split('@')[0], side: p.side, phase: p.phase,
   status: p.status, reason: p.reason || '', received: T(p.created_at), first: u.role === 'pm' ? p.replaces : undefined });
+const STG={lead:'Lead',measuring:'Measuring',proposal:'Proposal',sent:'Contract sent',sold:'Sold',production:'In production',complete:'Complete',invoiced:'Invoiced',paid:'Paid'};
 function jobOut(j, u, full) {
   const ps = live(j).sort((a, b) => T(b.taken) - T(a.taken));
   const cover = ps.filter(p => p.side === 'front' && p.status !== 'retake').sort((a, b) => (b.status === 'approved') - (a.status === 'approved') || T(b.created_at) - T(a.created_at))[0];
   const last = Math.max(0, ...ps.map(p => T(p.created_at))), start = j.startDate || isoDay(new Date(j.created || Date.now()));
   const working = ['production'].includes(j.stage) && start <= isoDay() && !done(j);
-  const o = { id: j.id, address: addr(j), done: done(j), start, photos: ps.length, cover: cover?.id || null,
+  const o = { id: j.id, address: addr(j), stageLabel: working ? '' : (STG[j.stage] || ''), done: done(j), start, photos: ps.length, cover: cover?.id || null,
     before: sides(j, 'before'), after: sides(j, 'after'), ready: covered(j, 'before'), due: working ? Math.max(last, new Date(start + 'T08:00:00').getTime()) + 1.5 * HOUR : null, ...(full ? { gallery: ps.map(p => photoOut(p, u)) } : {}) };
   if (u.role === 'pm') {
     const rep = U(j.rep);
-    Object.assign(o, { client: { id: 0, name: j.name1 || '', phone: j.phone || '', email: j.email || '', alerts: 'ask', removed: false }, crew: j._crew ? { id: j._crew.id, name: j._crew.name } : { id: 0, name: j.crew || 'No crew picked yet' },
+    Object.assign(o, { client: { id: 0, name: j.name1 || '', phone: j.phone || '', email: j.email || '', alerts: 'ask', removed: false }, crew: j._crew ? { id: j._crew.id, name: j._crew.name } : { id: 0, name: j.crew || (j.addr ? j.name1 : '') || 'No crew picked yet' },
       pm: { id: rep?.id || 0, name: rep?.name || 'Not assigned' }, pending: ps.filter(p => p.status === 'pending').length, todo: done(j) ? [] : todo(j) });
     if (u.admin && full) o.trash = S.photos.filter(p => p.job_id === j.id && p.deleted_at).map(p => photoOut(p, u));
   }
@@ -300,7 +301,7 @@ async function handle(path, body, form) {
   if (path === '/approve') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); let n = 0;
     for (const x of body.ids) { const p = P(x); if (p && seesJob(u, J(p.job_id)) && ['pending', 'internal'].includes(p.status)) { await upd(p.id, { status: 'approved' }); n++; } } return { approved: n }; }
   if (path === '/comments') return [];
-  if (path === '/jobs' && !post) { const l = S.jobs.filter(j => seesJob(u, j)).map(j => jobOut(j, u)); await pics(l.map(o => P(o.cover)).filter(Boolean)); return l.sort((x, y) => (y.due ? 1 : 0) - (x.due ? 1 : 0)); }
+  if (path === '/jobs' && !post) { const l = S.jobs.filter(j => seesJob(u, j)).map(j => jobOut(j, u)); await pics(l.map(o => P(o.cover)).filter(Boolean)); const rank = o => o.due ? 0 : J(o.id).stage === 'production' ? 1 : J(o.id).stage === 'sold' ? 2 : 3; return l.sort((x, y) => rank(x) - rank(y)); }
   if (act === 'restore') { if (a !== 'photos' || !u.admin) fail(400, CRM); await upd(id, { deleted_at: null }); return {}; }
   if (a === 'jobs') {
     const j = getJob(id);
@@ -547,7 +548,7 @@ const day = t => { const a = new Date(t), y = new Date(); y.setDate(y.getDate() 
 const when = t => es() ? `${day(t).replace(/^[HA](?=oy|yer)/, c => c.toLowerCase())} a la${/^1:/.test(clock(t)) ? '' : 's'} ${clock(t)}` : `${day(t).replace(/^T(?=oday)/, 't').replace(/^Y/, 'y')} at ${clock(t)}`;
 const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayName = s => { const [y, m, d] = s.split('-'); return new Date(y, m - 1, d).toLocaleDateString(loc(), { weekday: 'short', month: 'short', day: 'numeric' }); };
-const due = j => j.done ? '<span class="due mut">' + tr('Job completed') + '</span>' : j.former ? '<span class="due mut">' + tr('Moved to another crew') + '</span>' : j.start > isoDay() ? `<span class="due mut">${tr('Starts {d}', { d: dayName(j.start) })}</span>` : !j.due ? '<span class="due mut">' + tr('No more photos due today') + '</span>'
+const due = j => !j.done && !j.due && j.stageLabel ? '<span class="due mut">' + E(j.stageLabel) + '</span>' : j.done ? '<span class="due mut">' + tr('Job completed') + '</span>' : j.former ? '<span class="due mut">' + tr('Moved to another crew') + '</span>' : j.start > isoDay() ? `<span class="due mut">${tr('Starts {d}', { d: dayName(j.start) })}</span>` : !j.due ? '<span class="due mut">' + tr('No more photos due today') + '</span>'
   : j.due <= Date.now() ? '<span class="due now">' + tr('Photos due now') + '</span>' : `<span class="due">${tr('Next photos at {t}', { t: clock(j.due) })}</span><span class="meter" aria-hidden="true"><i style="width:${Math.round(100 * Math.min(1, Math.max(.04, 1 - (j.due - Date.now()) / 5400000)))}%"></i></span>`;
 const phone = p => p ? p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3') : '';
 const SIDE = { front: 'Front', right: 'Right side', back: 'Back', left: 'Left side', damage: 'Existing damage' };
