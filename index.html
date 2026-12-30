@@ -2759,6 +2759,8 @@ function g3Refresh(){if(!KX||!KX.isStyleLoaded()||!KX.getSource('e_pins'))return
 function kxLayers(){
   if(!KX||KX.getSource('e_pins'))return;kxImages();
   if(!KX.getSource('mbdem')){KX.addSource('mbdem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512,maxzoom:14});KX.setTerrain({source:'mbdem',exaggeration:1})}
+  if(!KX.getSource('satr')){KX.addSource('satr',{type:'raster',tiles:['https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}@2x?access_token='+encodeURIComponent(db.settings.mapboxToken)],tileSize:512,maxzoom:22,attribution:'© Mapbox © Maxar'});
+    KX.addLayer({id:'satr',type:'raster',source:'satr',slot:'bottom',layout:{visibility:KXsat?'visible':'none'},paint:{'raster-fade-duration':150}})}
   const d=kxData(),top=KX.getStyle().imports?{slot:'top'}:{};
   KX.addSource('e_terr',{type:'geojson',data:FC(d.terr)});KX.addSource('e_hail',{type:'geojson',data:FC(d.hail)});KX.addSource('e_team',{type:'geojson',data:FC(d.team)});
   KX.addSource('e_pins',{type:'geojson',data:FC(d.pins),cluster:true,clusterRadius:46,clusterMaxZoom:16});
@@ -2780,7 +2782,7 @@ async function openKX(opts={}){
   const c=MAP?MAP.getCenter():{lat:n(db.settings.wxLat)||37.209,lng:n(db.settings.wxLon)||-93.292};
   if(!KX){
     gl.accessToken=tok;
-    KX=new gl.Map({container:'map3d',style:'mapbox://styles/mapbox/standard-satellite',center:[c.lng,c.lat],zoom:MAP?MAP.getZoom():11,pitch:0,antialias:true,attributionControl:true,dragRotate:true,touchPitch:true});
+    KX=new gl.Map({container:'map3d',style:'mapbox://styles/mapbox/standard',config:{basemap:{showPointOfInterestLabels:false}},center:[c.lng,c.lat],zoom:MAP?MAP.getZoom():11,pitch:0,antialias:true,attributionControl:true,dragRotate:true,touchPitch:true});
     KXgeo=new gl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:true,showUserHeading:true,showAccuracyCircle:true});KX.addControl(KXgeo,'bottom-right');
     KX.on('style.load',()=>{kxLayers();g3Refresh()});
     KX.on('styleimagemissing',()=>kxImages());
@@ -2820,7 +2822,7 @@ document.addEventListener('click',e=>{
   if(b.id==='kxClose'){closeKX();return show('jobs')}
   if(b.id==='kxList')return closeKX();
   if(b.id==='kxDraw'){closeKX();setTimeout(()=>$('#tdStart')?.click(),200);return}
-  if(b.id==='kxStyle'&&KX){KXsat=!KXsat;KX.setStyle('mapbox://styles/mapbox/'+(KXsat?'standard-satellite':'standard'));return}
+  if(b.id==='kxStyle'&&KX){KXsat=!KXsat;if(KX.getLayer('satr'))KX.setLayoutProperty('satr','visibility',KXsat?'visible':'none');return}
   if(b.id==='kxLay'){$('#kxLayers').hidden=!$('#kxLayers').hidden;return}
   if(b.id==='kx3d'&&KX){KX3d=!KX3d;KX.easeTo({pitch:KX3d?62:0,bearing:KX3d?-20:0,zoom:KX3d?Math.max(KX.getZoom(),17):KX.getZoom(),duration:700});b.setAttribute('aria-pressed',KX3d);return}
   if(b.id==='kxMe'&&KXgeo){try{KXgeo.trigger()}catch(x){}return}
