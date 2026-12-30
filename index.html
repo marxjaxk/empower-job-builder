@@ -445,7 +445,7 @@ const SYS={economy:'Economy: OC Oakridge',standard:'Standard: OC Duration',elite
 const FLAT={tpo:'TPO',epdm:'EPDM',modbit:'Modified bitumen'},METAL={rpanel:'R-panel',standing:'Standing seam'};
 const SHING={economy:'Owens Corning Oakridge',standard:'Owens Corning TruDefinition Duration',elite:'Owens Corning Duration FLEX (Class 4 impact rated)'};
 
-const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const n=v=>{const x=parseFloat(typeof v==='string'?v.replace(/[$,\s]/g,''):v);return isFinite(x)?x:0};
 const cl=x=>Math.ceil(x-1e-9);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -529,6 +529,8 @@ const CUST={t:'Homeowner',f:[
  {k:'phone',l:'Phone',t:'text',r:true},{k:'email',l:'Email',t:'text',r:()=>!!db.settings.dsEnabled,h:'DocuSign sends the contract here'},
  {k:'addr',l:'Street address',t:'text',r:true},{k:'cityLine',l:'City, state',t:'text',r:true},{k:'zip',l:'ZIP',t:'text'},
  {k:'leadSrc',l:'Lead source',t:'sel',o:()=>[['','Choose…'],...LEADSRC.map(x=>[x,x])]},
+ {k:'created',l:'Job date',t:'date',h:'The day this job came in. It prints on the estimate and contract, sets the estimate expiration, and decides which month the lead counts in on Reports.'},
+ {k:'soldAt',l:'Sold date',t:'date',w:j=>SI[j.stage]>=SI.sold&&j.stage!=='lost',h:'Decides which month this sale counts in on Reports.'},
  {k:'hideFromMap',l:'Hide from website map',t:'chk',h:'Sold jobs show as a pin on the roofs-we\'ve-done map on empowerrestorations.com. Check this if the homeowner would rather not be on it.'},
  {k:'branch',l:'Branch',t:'sel',o:[['','Automatic (by location)'],['sgf','Springfield'],['kc','Kansas City']],h:'Sets the company on the contract'},
  {k:'rep',l:'Sales rep',t:'sel',o:()=>[['','Unassigned'],...teamOf(['owner','manager','rep']).map(t=>[t.email,t.name||t.email])],w:()=>canMoney()&&teamOf().length>0}]};
@@ -707,7 +709,7 @@ function area2(j){
   if(!hasA2(j))return null;
   const t=j.a2type,msq=n(j.a2sq),w=String(j.a2waste??'').trim()===''?0.10:n(j.a2waste)/100;
   return{type:t,flat:!!FLAT[t],metal:!!METAL[t],label:`${(j.a2name||'').trim()||'Second roof area'} (${FLAT[t]||METAL[t]+' metal'})`,
-    msq,osq:Math.ceil(msq*(1+w)*3)/3,eave:n(j.a2eave),rake:n(j.a2rake),ridge:n(j.a2ridge),hip:0,valley:0,wall:n(j.a2wall),perim:n(j.a2perim),
+    msq,osq:cl(msq*(1+w)*3)/3,eave:n(j.a2eave),rake:n(j.a2rake),ridge:n(j.a2ridge),hip:0,valley:0,wall:n(j.a2wall),perim:n(j.a2perim),
     drains:n(j.a2drains),pipes:n(j.a2pipes),insul:j.a2insul||'none',color:j.a2color||j.color||'',gauge:j.a2gauge||'29',cov:METAL[t]?(t==='rpanel'?36:16):0,cut:j.a2cut||'',layers:n(j.a2layers)};
 }
 function mainArea(j,c){
@@ -798,7 +800,7 @@ function calc(j){
   const c=calcBase(j),cos=(j.cos||[]).filter(x=>x.status==='signed');
   if(cos.length){
     const p=cos.reduce((a,x)=>a+n(x.price),0),k=cos.reduce((a,x)=>a+n(x.cost),0);
-    c.coTotal=p;c.total+=p;c.upgrades=(c.upgrades||0)+p;c.priceRows=[...c.priceRows,...cos.map(x=>['Change order: '+x.desc,n(x.price)])];
+    c.coTotal=p;c.total+=p;c.upgrades=(c.upgrades||0)+p;if(c.tiers)c.tiers=c.tiers.map(t=>({...t,total:t.total+p}));c.priceRows=[...c.priceRows,...cos.map(x=>['Change order: '+x.desc,n(x.price)])];
     if(k){c.costs=[...c.costs,['Change orders',k]];c.cost+=k}
     c.profit=c.total-c.cost;c.margin=c.total?c.profit/c.total:0;c.need=c.tgt<1?c.cost/(1-c.tgt):0;c.oh=c.total*c.ohPct;c.net=c.profit-c.oh;c.netM=c.total?c.net/c.total:0;c.bal=c.total-c.dep;if(c.ins)c.atDone=c.total-n(j.acv);
   }
@@ -821,7 +823,7 @@ function calcBase(j){
   const a2p=hasA2(j)&&!ins?n(j.a2price):0;
   const roofPrice=ins?n(j.rcv)+n(j.supp):roofRetail+a2p;
   const total=roofPrice+upgrades;
-  const tiers=['economy','standard','elite'].map(t=>({t,total:psq*rateOf(t)+upgrades}));
+  const tiers=['economy','standard','elite'].map(t=>({t,total:psq*rateOf(t)+a2p+upgrades}));
   const csq=s.crewOnWaste?osq:msq;
   const flat=isFlat(j);
   const crew=none?0:metal?csq*(sys==='rpanel'?n(s.rpanelLabor):n(j.metalLabor)):flat?csq*n(j.flatLabor):csq*(n(s.crewRate)+(steep?n(s.crewSteep):0));
@@ -1333,7 +1335,9 @@ async function uploadFiles(j,kind,files){
   }
   changed(j);
 }
-function changed(j){j.updated=Date.now();automate(j);save(j);if(view==='job'){renderFlow();renderSummary();updVis()}autoDocs(j)}
+/* An open invoice follows the job total (approved supplements, scope changes) until it is paid. */
+function syncInv(j){if(!j.invoice||j.stage==='paid')return;const t=Math.round(calc(j).total*100)/100;if(Math.abs(t-n(j.invoice.total))>0.005){j.invoice.total=t;j.invoice.rev=(j.invoice.rev||0)+1}}
+function changed(j){j.updated=Date.now();syncInv(j);automate(j);save(j);if(view==='job'){renderFlow();renderSummary();updVis()}autoDocs(j)}
 
 /* ---------- automatic PDFs: saved to the job's files at each stage ---------- */
 const DOCNAMES={estimate:'Estimate',contract:'Contract',wo:'Work Order',order:'Material Order',invoice:'Invoice'};
@@ -1347,7 +1351,7 @@ function docsWanted(j){
   const w={};if(!j.approved||j.stage==='lost')return w;const v=String(j.approvedAt||0);
   if(SI[j.stage]>=SI.sent){w.estimate=v;w.contract=v}
   if(SI[j.stage]>=SI.sold){w.wo=v+'|'+(j.orderLines?JSON.stringify(j.orderLines).length:0)+'|'+(j.startDate||'')+(j.crew||'');w.order=w.wo}
-  if(j.invoice)w.invoice=j.invoice.no+'|'+paidTotal(j).toFixed(2);
+  if(j.invoice)w.invoice=j.invoice.no+'|'+paidTotal(j).toFixed(2)+(j.invoice.rev?'|r'+j.invoice.rev:'');
   return w;
 }
 async function makePdf(j,kind){
@@ -1388,23 +1392,39 @@ async function loadPdfLib(){
 }
 async function pdfText(file,max=20){return (await pdfPages(file,max)).join('\n')}
 function parseMeasure(text){
-  const T=text.replace(/[ \t]+/g,' '),out={};
+  const T=String(text||'').replace(/[ \t\u00a0]+/g,' '),out={};
   const num=s=>parseFloat(String(s).replace(/,/g,''));
-  const grab=(labels,unit='(?:ft|feet|lf|\')?')=>{const m=T.match(new RegExp('(?:'+labels+')\\s*[:\\-–]?\\s*(?:\\(\\d+\\)\\s*)?([\\d,]+(?:\\.\\d+)?)\\s*'+unit,'i'));return m?num(m[1]):null};
-  let a=T.match(/(?:total\s+(?:roof\s+)?squares|squares)\s*[:\-–]?\s*([\d,]+(?:\.\d+)?)/i);
-  if(a)out.sq=num(a[1]);
-  else{a=T.match(/(?:total\s+(?:roof\s+)?area|roof\s+area|total\s+area)\s*[:\-–]?\s*([\d,]+(?:\.\d+)?)\s*(sq\.?\s*ft|sqft|ft²|ft2|squares|sq)?/i);
-    if(a){const v=num(a[1]);out.sq=(a[2]&&/sq(?!\.?\s*ft)|squares/i.test(a[2])&&!/ft/i.test(a[2]))||v<200?v:Math.round(v/100*100)/100}}
-  a=T.match(/(?:predominant|primary|main)\s+pitch\s*[:\-–]?\s*(\d{1,2}(?:\.\d)?)\s*(?:\/|\s*in\s*)\s*12/i)||T.match(/(\d{1,2})\s*\/\s*12/);
-  if(a)out.pitch=num(a[1]);
+  /* Label separators: "Ridges: 62", "Ridges = 62" (EagleView, GAF), "Ridges - 62". Lengths: 62 ft, 62', 62' 4" or 62ft 4in (Hover). */
+  const SEP='\\s*(?:[:=\\-–]\\s*)?';
+  const LEN='([\\d,]+(?:\\.\\d+)?)\\s*(?:\'|’|′|ft\\.?|feet|lf)?(?:\\s*(\\d{1,2}(?:\\.\\d+)?)\\s*(?:"|”|″|in\\b|inch(?:es)?))?';
+  const grab=labels=>{const m=T.match(new RegExp('(?:'+labels+')'+SEP+'(?:\\(\\d+\\)\\s*)?'+LEN,'i'));return m?Math.round((num(m[1])+(m[2]?num(m[2])/12:0))*100)/100:null};
+  /* Roof area. Prefer the area in sq ft over a "Squares" row: on Roofr/EagleView pages the first "Squares" row can be one pitch in the pitch table. */
+  const AU='(sq\\.?\\s*f(?:ee)?t\\.?|sqft|square\\s+feet|ft²|ft2|sf\\b|squares|sq\\b)?';
+  const area=lab=>{const m=T.match(new RegExp('(?:'+lab+')(?:\\s*\\([^)\\n]{0,30}\\))?'+SEP+'([\\d,]+(?:\\.\\d+)?)\\s*'+AU,'i'));if(!m)return null;
+    const v=num(m[1]),u=m[2]||'';return /squares|^sq$/i.test(u.trim())?v:u?Math.round(v)/100:v<200?v:Math.round(v)/100};
+  const pitched=area('total\\s+pitched\\s+area|pitched\\s+area'),flatA=area('total\\s+flat\\s+area|flat\\s+area');
+  const total=area('total\\s+(?:roof\\s+)?area|roof\\s+area|total\\s+area');
+  if(pitched>0){out.sq=pitched;if(flatA>0)out._flat=flatA}
+  else if(total!=null)out.sq=total;
+  else{const a=T.match(new RegExp('(?:total\\s+(?:roof\\s+)?squares|number\\s+of\\s+squares|squares)\\s*\\*?'+SEP+'([\\d,]+(?:\\.\\d+)?)','i'));if(a)out.sq=num(a[1])}
+  /* Pitch: the labeled predominant pitch, else the first x/12 that is not part of a date like 10/12/2026. */
+  const a=T.match(new RegExp('(?:predominant|primary|main)\\s+(?:roof\\s+)?pitch'+SEP+'(\\d{1,2}(?:\\.\\d+)?)\\s*(?:\\/|\\s*in\\s*)\\s*12(?![\\d\\/])','i'))||T.match(/(?<![\d\/.])(\d{1,2}(?:\.\d+)?)\s*\/\s*12(?![\d\/])/);
+  if(a&&num(a[1])<=24)out.pitch=num(a[1]);
   const w=T.match(/(?:suggested|recommended)\s+waste[^\d%]{0,40}(\d{1,2})\s*%/i);if(w)out.waste=num(w[1]);
   const set=(k,labels)=>{const v=grab(labels);if(v!=null&&!isNaN(v))out[k]=v};
-  set('ridge','ridges?(?!\\s*vent)');set('hip','hips?');set('valley','valleys?');set('rake','rakes?');
-  set('eave','eaves?|starter');set('step','step\\s+flashing');
-  const wall=grab('(?:wall|headwall)\\s+flashing');if(wall!=null&&!out.step)out.step=wall;
-  const ad=text.match(/(\d{2,6}\s+[A-Za-z0-9 .'#-]{2,40}?\b(?:St|Street|Ave|Avenue|Rd|Road|Ln|Lane|Dr|Drive|Ct|Court|Blvd|Way|Cir|Circle|Pl|Place|Hwy|Highway|Pkwy|Ter|Terrace|Trl|Trail)\.?)\s*,?\s*([A-Za-z .'-]{2,30}),\s*([A-Z]{2})\s*(\d{5})?/);
+  /* "Ridges/Hips", "Hips + ridges" and "Eaves + rakes" are combined totals: never read them as one line type. */
+  set('ridge','(?<!hips?\\s*[\\/+&]\\s*)\\bridges?(?!\\s*vent)(?!\\s*(?:[\\/+&]|and\\b)\\s*hips?)');
+  set('hip','(?<!ridges?\\s*[\\/+&]\\s*)\\bhips?(?!\\s*(?:[\\/+&]|and\\b)\\s*ridges?)');
+  set('valley','\\bvalleys?');
+  set('rake','(?<!eaves?\\s*[\\/+&]\\s*)\\brakes?(?!\\s*(?:[\\/+&]|and\\b)\\s*eaves?)');
+  set('eave','(?<!rakes?\\s*[\\/+&]\\s*)\\beaves?(?!\\s*(?:[\\/+&]|and\\b)\\s*rakes?)|\\bstarter');
+  set('step','step\\s*flashing');
+  const rh=grab('\\bridges?\\s*(?:[\\/+&]|and)\\s*hips?|\\bhips?\\s*(?:[\\/+&]|and)\\s*ridges?');
+  if(rh!=null){if(out.ridge==null&&out.hip==null){out.ridge=rh;out._comb=rh}else if(out.ridge==null&&rh>out.hip)out.ridge=Math.round((rh-out.hip)*100)/100;else if(out.hip==null&&rh>out.ridge)out.hip=Math.round((rh-out.ridge)*100)/100}
+  const wall=grab('(?:wall|headwall)\\s+flashing');if(wall!=null&&out.step==null)out.step=wall;
+  const ad=text.match(/(?<![\d\/.,-])(\d{2,6} (?:[A-Za-z]|\d+(?:st|nd|rd|th)\b)[A-Za-z0-9 .'#-]{1,40}?\b(?:St|Street|Ave|Avenue|Rd|Road|Ln|Lane|Dr|Drive|Ct|Court|Blvd|Way|Cir|Circle|Pl|Place|Hwy|Highway|Pkwy|Ter|Terrace|Trl|Trail)\.?)\s*,?\s*([A-Za-z .'-]{2,30}),\s*([A-Z]{2})\s*(\d{5})?/);
   if(ad)out._addr={street:ad[1].trim(),city:`${ad[2].trim()}, ${ad[3]}`,zip:ad[4]||''};
-  const pen=T.match(/(?:pipes?|penetrations?)\s*[:\-–]?\s*(\d{1,2})\b/i);if(pen)out.pipes=num(pen[1]);
+  const pen=T.match(new RegExp('(?:pipes?|penetrations?)'+SEP+'(\\d{1,2})\\b','i'));if(pen)out.pipes=num(pen[1]);
   return out;
 }
 const MLAB={sq:'Squares',pitch:'Pitch',waste:'Waste %',ridge:'Ridges',hip:'Hips',valley:'Valleys',rake:'Rakes',eave:'Eaves',step:'Step flashing',pipes:'Pipes'};
@@ -1412,17 +1432,17 @@ async function handleFM(file){
   const j=cur(),box=$('#fmRead');if(box)box.innerHTML='<div class="readout">Reading the report…</div>';
   let got={};
   try{got=parseMeasure(await pdfText(file))}catch(e){if(box)box.innerHTML='<div class="readout">I couldn\'t read that PDF. Type the numbers in below.</div>'}
-  const adr=got._addr;delete got._addr;
+  const adr=got._addr,flatSq=got._flat,comb=got._comb;delete got._addr;delete got._flat;delete got._comb;
   Object.entries(got).forEach(([k,v])=>{j[k]=String(v)});
   if(adr){if(!String(j.addr||'').trim())j.addr=adr.street;if(!String(j.zip||'').trim()&&adr.zip)j.zip=adr.zip;if(adr.city&&(!String(j.cityLine||'').trim()||j.cityLine===db.settings.cityState))j.cityLine=adr.city}
   if(!j.measOrdered)j.measOrdered=Date.now();
-  if(got.ridge&&!j.ridgeVentLF)j.ridgeVentLF=String(got.ridge);
+  if(got.ridge&&!comb&&!j.ridgeVentLF)j.ridgeVentLF=String(got.ridge);
   if(got.pipes&&!j.boot1)j.boot1=String(got.pipes);
   log(j,'Read measurements from '+file.name);
   await uploadFiles(j,'measure',[file]);
   renderForm();renderSummary();renderFlow();
   const box2=$('#fmRead'),miss=Object.keys(MLAB).filter(k=>got[k]==null);
-  if(box2)box2.innerHTML=`<div class="readout"><b>Read from the report:</b> ${Object.entries(got).map(([k,v])=>`${MLAB[k]} ${v}`).join(' · ')||'nothing'}${miss.length?`<br><b>Couldn't find:</b> ${miss.map(k=>MLAB[k]).join(', ')}. Type those in below.`:''}<br>Double-check these against the report.</div>`;
+  if(box2)box2.innerHTML=`<div class="readout"><b>Read from the report:</b> ${Object.entries(got).map(([k,v])=>`${MLAB[k]} ${v}`).join(' · ')||'nothing'}${miss.length?`<br><b>Couldn't find:</b> ${miss.map(k=>MLAB[k]).join(', ')}. Type those in below.`:''}${comb?`<br><b>Note:</b> the report gives ridges and hips as one total (${comb} LF). I put it all under Ridges; split it if you know the hips, and set the ridge vent length yourself.`:''}${flatSq?`<br><b>Note:</b> the report also has ${flatSq} SQ of flat roof. Squares above are the pitched area only; add the flat part as a second roof area.`:''}<br>Double-check these against the report.</div>`;
 }
 
 /* ---------- Insurance scope reader (Xactimate scopes: State Farm, Travelers, Allstate, Farmers, Liberty, AmFam, etc.) ---------- */
@@ -1535,10 +1555,11 @@ function suppFlags(j){
   const S=j.scope;if(!S||isTpl(j))return[];
   const c=calc(j),inc=S.items.filter(i=>i.inc),F=[],fx=x=>Math.round(x*100)/100;
   const has=re=>inc.some(i=>re.test(i.desc));
-  const q=(re,unit,not)=>inc.filter(i=>re.test(i.desc)&&(!unit||i.unit===unit)&&!(not&&not.test(i.desc))).reduce((a,i)=>a+i.qty,0);
+  /* Quantities the scope pays to install. "Remove ..." / "Tear off ..." lines are skipped so a removal line does not count as new material. */
+  const q=(re,unit,not)=>inc.filter(i=>re.test(i.desc)&&(!unit||i.unit===unit)&&!/^\s*(?:remove|tear ?off|detach)\b/i.test(i.desc)&&!(not&&not.test(i.desc))).reduce((a,i)=>a+i.qty,0);
   const add=(m,req,have,need,unit)=>F.push({m,req,have,need,unit});
   if(isShingle(j)){
-    const sq=q(/shingle|comp\.? shng|laminated|3 tab|shng/i,'SQ',/tear|remove|ridge|hip|starter|felt/i);
+    const sq=q(/shingle|comp\.? shng|laminated|3 tab|shng/i,'SQ',/tear|remove|ridge|hip|starter|additional charge/i);
     if(sq&&c.osq&&sq<c.osq-0.33)add(`Shingles: the scope pays ${fx(sq)} SQ. Your order needs ${c.osq.toFixed(2)} SQ with waste. Short ${fx(c.osq-sq)} SQ.`,'Shingles (waste per measurement report)',sq,c.osq,'SQ');
     const st=q(/starter/i,'LF');if(!st)add('Starter strip is not on the scope.','Starter strip',0,n(j.eave)||null,'LF');else if(n(j.eave)&&st<n(j.eave)*0.95)add(`Starter: scope pays ${fx(st)} LF. Eaves measure ${n(j.eave)} LF.`,'Starter strip',st,n(j.eave),'LF');
     const rc=q(/ridge cap|hip \/ ridge|hip\/ridge/i,'LF'),need=n(j.ridge)+n(j.hip);if(!rc)add('Hip and ridge cap is not on the scope.','Hip and ridge cap',0,need||null,'LF');else if(need&&rc<need*0.95)add(`Hip and ridge cap: scope pays ${fx(rc)} LF. Ridges and hips measure ${need} LF.`,'Hip and ridge cap',rc,need,'LF');
@@ -1704,7 +1725,7 @@ function commission(j,c){
   return Math.max(0,base*n(t.comm)/100);
 }
 /* Internal-only fields: changing them does not un-approve the job. */
-const NOAPP=new Set(['hideFromMap','actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','dol','adjMeet','adjTime','suppSent','suppAsk','mortCo','checkStatus','checkAmt','checkSent','permitReq','permitNo','permitStatus','dumpCo','dumpDrop','dumpPick','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
+const NOAPP=new Set(['hideFromMap','created','soldAt','actMat','actCrew','actOther','ocReg','depDeadline','adjName','adjEmail','adjPhone','claimStatus','claimFiled','dol','adjMeet','adjTime','suppSent','suppAsk','mortCo','checkStatus','checkAmt','checkSent','permitReq','permitNo','permitStatus','dumpCo','dumpDrop','dumpPick','suppNotes','leadSrc','rep','startDate','crew','crewNotes']);
 const MONEYK=new Set(['metalLabor','flatLabor','a2labor','a2mat','soffitCost','otherCost','matMode','matPerSQ','matQuote','quoteTaxed','taxRate','disposal','permit','crewPayOnWO']);
 function renderTeam(){
   const T=db.settings.team||[];
@@ -2246,8 +2267,8 @@ const FOLLOW=[
  ['Checking in',j=>`Hi ${first(j)}, this is ${(me().name||db.settings.owner).split(' ')[0]} with Empower Roofing & Restoration. Just checking in about your roof at ${j.addr}. Do you have a few minutes this week to go over it?`],
  ['Contract nudge',j=>`Hi ${first(j)}, just making sure the contract came through for ${j.addr}. Any questions I can answer? Once it's signed we'll get you on the schedule.`],
  ['Balance reminder',j=>{const b=Math.max(0,n(j.invoice?.total)-paidTotal(j));return `Hi ${first(j)}, friendly reminder that the balance for your roof at ${j.addr} is ${money(b)}. Let me know if you have any questions. Thank you!`}]];
-const lastTouch=j=>Math.max(n(j.updated),...(j.log||[]).map(l=>n(l.at)),j.created?Date.parse(j.created+'T12:00:00'):0);
-const daysSince=t=>t?Math.floor((Date.now()-t)/864e5):0;
+const lastTouch=j=>Math.max(n(j.updated),...(j.log||[]).map(l=>Date.parse(l.at)||0),j.created?Date.parse(j.created+'T12:00:00')||0:0);
+const daysSince=t=>{const v=typeof t==='string'?Date.parse(t):+t;return v?Math.floor((Date.now()-v)/864e5):0};
 function followUps(js){
   const F=[];
   js.forEach(j=>{const nm=esc(j.name1||jobNo(j)),idle=daysSince(lastTouch(j)),ph=String(j.phone||'').trim();
@@ -3582,8 +3603,8 @@ document.addEventListener('click',async e=>{
 
 $('#jobForm').addEventListener('input',e=>{
   const el=e.target;if(!el.id||!el.id.startsWith('f_'))return;
-  const j=cur(),k=el.id.slice(2);j[k]=el.type==='checkbox'?el.checked:el.value;
-  if(NOAPP.has(k)){j.updated=Date.now();save(j)}else touched(j);
+  const j=cur(),k=el.id.slice(2);if((k==='created'||k==='soldAt')&&!el.value)return;j[k]=el.type==='checkbox'?el.checked:el.value;
+  if(NOAPP.has(k)){j.updated=Date.now();save(j)}else{touched(j);syncInv(j)}
   if(k==='trade'){delete j.orderLines;renderForm()}
   if(automate(j)){save(j);renderFlow()}else if(j.stage==='proposal'&&['name1','phone','addr','cityLine'].includes(k))renderFlow();
   else if(j.stage==='lead'&&custDone(j)&&!$('#orderFM'))renderFlow();
