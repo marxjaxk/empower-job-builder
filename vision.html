@@ -288,7 +288,7 @@ async function handle(path, body, form) {
   const getJob = x => { const j = J(x); return j && seesJob(u, j) ? j : fail(404, 'Job not found.'); };
   const getPhoto = x => { const p = P(x); return p && seesJob(u, J(p.job_id)) ? p : fail(404, 'Photo not found.'); };
   if (path === '/me') { const pend = u.role === 'pm' ? waiting(u).length : 0; if (!u.seen || Date.now() - u.seen > 6 * HOUR) pref(u, {});
-    return { id: u.id, role: u.role, name: u.name, email: u.email, alerts: u.alerts, tel: String(u.phone).replace(/\D/g, '').slice(-4), crew: u.role === 'crew' ? u.crewName : null, lead: u.role === 'crew', admin: u.admin, contact: u.contact, phone: u.phone, pending: pend, unread: 0 }; }
+    return { id: u.id, role: u.role, name: u.name, email: u.email, alerts: u.alerts, tel: String(u.phone).replace(/\D/g, '').slice(-4), crew: u.role === 'crew' ? u.crewName : null, lead: u.role === 'crew', admin: u.admin, contact: u.contact, phone: u.phone, pending: pend, unread: u.role === 'pm' ? S.photos.filter(p => P(p.id) && seesJob(u, J(p.job_id))).flatMap(p => p.comments || []).filter(c => c.role === 'client' && !c.read).length : 0 }; }
   if (path === '/lang') { u.lang = body.lang; await pref(u, { lang: body.lang }); return {}; }
   if (path === '/push') fail(400, 'For now, turn on alerts in the CRM with the bell button.');
   if (a === 'alerts') { u.alerts = id === 'text' ? 'text' : 'declined'; await pref(u, { alerts: u.alerts }); return { alerts: u.alerts }; }
@@ -300,7 +300,8 @@ async function handle(path, body, form) {
   if (path === '/queue') { const q = waiting(u).sort((x, y) => String(x.job_id).localeCompare(String(y.job_id)) || T(x.taken) - T(y.taken)); await pics(q, true); return q.map(p => ({ ...photoOut(p, u), address: addr(J(p.job_id)) })); }
   if (path === '/approve') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); let n = 0;
     for (const x of body.ids) { const p = P(x); if (p && seesJob(u, J(p.job_id)) && ['pending', 'internal'].includes(p.status)) { await upd(p.id, { status: 'approved' }); n++; } } return { approved: n }; }
-  if (path === '/comments') return [];
+  if (path === '/comments') { const l = S.photos.filter(p => P(p.id) && seesJob(u, J(p.job_id)) && (p.comments || []).some(c => c.role === 'client'));
+    await pics(l); return l.map(p => { const c = p.comments[p.comments.length - 1]; return { photo: p.id, body: c.body, at: c.at, name: c.name, address: addr(J(p.job_id)), unread: p.comments.filter(x => x.role === 'client' && !x.read).length }; }).sort((x, y) => y.at - x.at); }
   if (path === '/jobs' && !post) { const l = S.jobs.filter(j => seesJob(u, j)).map(j => jobOut(j, u)); await pics(l.map(o => P(o.cover)).filter(Boolean)); const rank = o => o.due ? 0 : J(o.id).stage === 'production' ? 1 : J(o.id).stage === 'sold' ? 2 : 3; return l.sort((x, y) => rank(x) - rank(y)); }
   if (act === 'restore') { if (a !== 'photos' || !u.admin) fail(400, CRM); await upd(id, { deleted_at: null }); return {}; }
   if (a === 'jobs') {
@@ -331,6 +332,7 @@ async function handle(path, body, form) {
     if (act === 'retake') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { status: 'retake', reason: String(body.reason || '').slice(0, 300) }); return {}; }
     if (act === 'comments') { const c = [...(p.comments || []), { by: u.email, name: u.name, role: u.role, body: String(body.body || '').slice(0, 1000), at: Date.now() }]; await upd(p.id, { comments: c }); return {}; }
     await pics([p], true);
+    if (pm && (p.comments || []).some(c => c.role === 'client' && !c.read)) await upd(p.id, { comments: p.comments.map(c => c.role === 'client' ? { ...c, read: true } : c) });
     return { ...photoOut(p, u), address: addr(j), done: done(j), comments: u.role === 'crew' ? null : (p.comments || []).map(c => ({ name: c.name, role: c.role, body: c.body, at: c.at })) };
   }
   fail(404, 'Not found.');

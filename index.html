@@ -3647,7 +3647,7 @@ function vxGrid(id){const c=VXC[id];if(!c)return '<p class="fine">Loading photos
   return `${w?`<p class="fine"><b>${w} waiting for approval.</b></p>`:''}<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px">${c.list.slice(0,24).map(p=>`<a href="vision.html#/photo/${p.id}" style="position:relative;display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#eee" title="${esc(VXL[p.status]||'')}${p.note?' · '+esc(p.note):''}"><img src="${c.urls[p.thumb||p.path]||''}" alt="${esc(p.note||'Roof photo')}" loading="lazy" style="width:100%;height:100%;object-fit:cover">${p.status!=='approved'?`<span style="position:absolute;left:4px;top:4px;font-size:11px;font-weight:700;border-radius:5px;padding:0 5px;background:${p.status==='retake'?'#b3261e':'#fbb454'};color:${p.status==='retake'?'#fff':'#111'}">${p.status==='pending'?'Waiting':p.status==='retake'?'Retake':'Internal'}</span>`:''}</a>`).join('')}</div>${c.list.length>24?`<p class="fine">${c.list.length-24} more in Vision.</p>`:''}`}
 function vxCard(j){
   if(!VXC[j.id]||Date.now()-VXC[j.id].at>60000)setTimeout(()=>loadVx(j.id),0);
-  return `<div class="xc" id="vxCard"><h3>Empower Vision photos</h3><div id="vxGrid">${vxGrid(j.id)}</div><p style="margin:8px 0 0"><a class="btn g" href="vision.html#/job/${encodeURIComponent(j.id)}" style="display:inline-block;padding:8px 14px;border-radius:10px;text-decoration:none">Open in Vision</a></p></div>`;
+  return `<div class="xc" id="vxCard"><h3>Empower Vision photos</h3><div id="vxGrid">${vxGrid(j.id)}</div><p class="row" style="margin:8px 0 0;gap:8px"><a class="btn g" href="vision.html#/job/${encodeURIComponent(j.id)}" style="display:inline-block;padding:8px 14px;border-radius:10px;text-decoration:none">Open in Vision</a>${role()!=='crew'&&(VXC[j.id]?.list||[]).some(p=>p.status==='approved')?'<button class="o sm" type="button" data-vxtext="1">Text photo update</button>':''}</p></div>`;
 }
 async function loadVx(id){
   if(!sb)return;const prev=VXC[id];VXC[id]={...(prev||{list:[],urls:{}}),at:Date.now()};
@@ -3656,8 +3656,23 @@ async function loadVx(id){
     if(paths.length){const u=await sb.storage.from('job-files').createSignedUrls(paths,3600);(u.data||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl})}
     VXC[id]={at:Date.now(),list,urls};
   }catch(e){VXC[id]={at:Date.now(),list:[],urls:{},err:1}}
-  const g=$('#vxGrid');if(g&&db.cur===id)g.innerHTML=vxGrid(id);
+  const card=$('#vxCard');if(card&&db.cur===id){const j=db.jobs.find(x=>x.id===id);if(j)card.outerHTML=vxCard(j)}
 }
+async function textPhotos(btn){
+  const j=cur();if(!j||!sb)return;const st=SI[j.stage]??0;
+  let tok=(j.shares||[]).slice().reverse().find(x=>x.token)?.token,url=tok?viewUrl(tok):null;
+  btn.disabled=true;const was=btn.textContent;btn.textContent='Making the link…';
+  try{
+    if(!url){if(st<SI.sold){setSync('Send them their estimate link first. Their photos show on that same link.',1);return}url=await makeShare(j,'status')}
+    const msg=`Hi ${first(j)}, new photos of your roof from Empower Roofing & Restoration are ready. Take a look (scroll to Photos of your roof): ${url}`;
+    navigator.clipboard?.writeText(msg).catch(()=>{});let done=false;
+    if(navigator.share&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){try{await navigator.share({title:'Photos of your roof',text:msg});done=true}catch(e){if(e.name==='AbortError')done=true;else throw e}}
+    if(!done&&String(j.phone||'').trim()&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent))location.href=smsLink(j.phone,msg);
+    log(j,'Photo update texted');save(j);setSync(`Photo link ready${done?'':' and copied (paste it into a text)'}.`);
+  }catch(e){setSync("Couldn't make the link. Try again.",1)}
+  finally{btn.disabled=false;btn.textContent=was}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vxtext]');if(b)textPhotos(b)});
 /* ---------- CRM or Empower Vision (demo devices) ---------- */
 function appPick(v){
   const demo=document.documentElement.classList.contains('glass');
