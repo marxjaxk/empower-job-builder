@@ -27,6 +27,13 @@
   .sign .go:disabled{opacity:.45;cursor:not-allowed}.sign .clr{font:inherit;font-size:13px;background:#e6e6e2;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;margin-top:6px}
   .sign .err{color:#c62828;font-weight:600}.done{max-width:8.5in;margin:12px auto 0;background:#e3f4e8;color:#1f7a3a;border-radius:10px;padding:12px 16px;font-weight:600;box-sizing:border-box}
   .opts .go{margin-top:8px;background:#fff;border:2px solid #F26A21;text-align:left;font-size:15px}.opts .go.on{background:#F26A21}
+  #gal{max-width:8.5in;margin:16px auto 40px;padding:0 16px;box-sizing:border-box}#gal h2{font-size:20px;margin:0 0 4px}#gal .sub{color:#555;margin:0 0 10px}
+  #gal h3{font-size:15px;margin:16px 0 8px;display:flex;align-items:center;gap:10px}#gal h3:after{content:"";flex:1;height:5px;border-radius:2px;background:repeating-linear-gradient(120deg,#F26A21 0 10px,#fbb454 10px 16px,transparent 16px 22px)}
+  #gal .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#gal button{border:0;padding:0;border-radius:10px;overflow:hidden;cursor:pointer;background:#ddd;aspect-ratio:1;position:relative}
+  #gal button img{width:100%;height:100%;object-fit:cover;display:block}#gal button span{position:absolute;left:0;right:0;bottom:0;color:#fff;font-size:12px;font-weight:600;padding:18px 6px 5px;background:linear-gradient(transparent,#000c);text-align:left}
+  #lb{position:fixed;inset:0;z-index:50;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}#lb img{max-width:100%;max-height:82vh;border-radius:8px}#lb p{color:#fff;margin:10px 0 0;text-align:center}
+  #lbX{position:absolute;top:12px;right:12px;font-size:20px;background:#333;color:#fff;border:0;border-radius:50%;width:44px;height:44px;cursor:pointer}#lb[hidden],#gal[hidden]{display:none}
+  @media print{#gal,#lb{display:none}}
   @media print{.sign,.done{display:none}}
   @media print{.bar{display:none}#doc{padding:0}body{background:#fff}}
 </style>
@@ -35,6 +42,7 @@
 <body>
 <div class="bar"><div><b>EMPOWER <i>ROOFING</i></b><small id="sub">Roofing &amp; Restoration</small></div><div class="acts"><a id="call" href="tel:4176939046">Call us</a><button id="print" type="button">Print / Save</button></div></div>
 <div id="doc"><p class="msg">Opening your document…</p></div>
+<div id="gal" hidden></div><div id="lb" hidden role="dialog" aria-label="Photo"><button type="button" id="lbX" aria-label="Close">✕</button><img id="lbImg" alt=""><p id="lbCap"></p></div>
 <script>
 (async()=>{
   const doc=document.getElementById('doc'),t=new URLSearchParams(location.hash.slice(1)).get('t')||'';
@@ -51,6 +59,16 @@
     document.getElementById('sub').textContent=r.title||'Roofing & Restoration';
     const ph=String(r.contact||'').replace(/[^\d+]/g,'');if(ph)document.getElementById('call').href='tel:'+ph;
     doc.innerHTML=r.html;
+    (async()=>{try{const g=await(await fetch('https://qqkimnlhpqdgbxyqsruh.supabase.co/functions/v1/share-photos',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi'},body:JSON.stringify({token:t})})).json();
+      const P=(g&&g.photos)||[];if(!P.length)return;const box=document.getElementById('gal'),E=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+      const SIDE={front:'Front',right:'Right side',back:'Back',left:'Left side',damage:'Existing damage'};let h='<h2>Photos of your roof</h2><p class="sub">From your Empower crew. Tap a photo to see it bigger.</p>',d='';
+      P.forEach((p,i)=>{const dt=new Date(p.taken),k=dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});if(k!==d){h+=(d?'</div>':'')+'<h3>'+k+'</h3><div class="g">';d=k}
+        const lab=p.side?(p.side==='damage'?SIDE.damage:(p.phase==='after'?'After, ':'Before, ')+(SIDE[p.side]||'').toLowerCase()):dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+        h+='<button type="button" data-i="'+i+'"><img loading="lazy" src="'+E(p.thumb)+'" alt="'+E(p.note||'Roof photo')+'"><span>'+E(lab)+'</span></button>'});
+      box.innerHTML=h+'</div>';box.hidden=false;
+      const lb=document.getElementById('lb');box.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const p=P[+b.dataset.i];document.getElementById('lbImg').src=p.full;document.getElementById('lbImg').alt=p.note||'Roof photo';document.getElementById('lbCap').textContent=p.note||'';lb.hidden=false;document.getElementById('lbX').focus()};
+      const close=()=>{lb.hidden=true;document.getElementById('lbImg').src=''};document.getElementById('lbX').onclick=close;lb.onclick=e=>{if(e.target===lb)close()};addEventListener('keydown',e=>{if(e.key==='Escape'&&!lb.hidden)close()});
+    }catch(e){}})();
     const paper=()=>{const P=doc.querySelectorAll('.paper');return P[P.length-1]||doc};
     const sigBlock=g=>{const d=new Date(g.at);const w=d.toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
       const el=document.createElement('div');el.className='esig';el.style.cssText='border:1.5px solid #111;border-radius:6px;padding:12px 14px;margin:18px 0 0;font-size:12px;line-height:1.45;background:#fff';
