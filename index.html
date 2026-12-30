@@ -108,7 +108,7 @@ header{position:relative}.bell{position:relative;font-size:18px;padding:6px 12px
 </section>
 
 <section id="v-newpass" hidden>
-  <h1>Set a new password</h1>
+  <h1 id="npTitle">Set a new password</h1>
   <p class="sub" id="npWho">Pick a new password for your Job Builder login.</p>
   <form class="card narrow" id="npForm">
     <label class="fl"><span>New password</span><input id="npPass" type="password" autocomplete="new-password" minlength="8"></label><br>
@@ -3523,22 +3523,39 @@ async function acctCall(body){
   const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j;
 }
 let ACCT=null;
+function acctLinkOut(title,em,link,msg,subj){
+  $('#acctOut').innerHTML=`<p class="fd"><b>${esc(title)}</b></p><input id="acctLink" readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p style="margin-top:8px"><button class="o" type="button" id="acctCopy">Copy link</button> <a class="btn g" href="sms:?&body=${encodeURIComponent(msg)}" style="display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none">Text it</a> <a class="btn g" href="mailto:${encodeURIComponent(em)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(msg)}" style="display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none">Email it</a></p>`;
+}
 function renderAcct(){
   const el=$('#acctArea');if(!el)return;
   const rows=ACCT?.users?ACCT.users.map(u=>`<tr><td>${esc(u.email)}</td><td>${u.last?new Date(u.last).toLocaleDateString():'never'}</td><td><button class="g" type="button" data-acrst="${esc(u.email)}" style="min-height:36px;padding:6px 12px;font-size:14px">Reset link</button></td></tr>`).join(''):'';
   el.innerHTML=`<h2>App logins</h2><p class="fd">Someone forgot their password? Make a reset link and text it to them. It works once and expires in about an hour. Nobody else ever sees their new password.</p>
   ${ACCT?.users?`<div class="scroll"><table class="l"><thead><tr><th>Login email</th><th>Last signed in</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<button class="g" type="button" id="acctLoad">Show logins</button>`}
+  <h3 style="margin-top:18px">Invite someone</h3><p class="fd">They get a link to create their own password. It works once and expires in about an hour; you can always make a new one.${(db.settings.team||[]).some(t=>t.role==='owner'&&String(t.email||'').trim())?'':' <b>Heads up:</b> nobody is marked Owner in Team above yet, so everyone who signs in has full access. Add yourself (and Ryan) as Owner there to limit reps and crew.'}</p>
+  <div class="grid" style="gap:8px;align-items:end"><label class="fl"><span>Name</span><input id="invName" autocomplete="off"></label><label class="fl"><span>Email they'll sign in with</span><input id="invEmail" type="email" autocomplete="off"></label><label class="fl"><span>Role</span><select id="invRole">${ROLES.map(([k,l])=>`<option value="${k}"${k==='rep'?' selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
+  <p style="margin-top:8px"><button class="o" type="button" id="invMake">Make invite link</button></p>
   <div id="acctOut" style="margin-top:10px"></div><p id="acctErr" class="sub" style="color:var(--red)"></p>`;
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='acctLoad'){b.disabled=true;b.textContent='Loading...';try{ACCT=await acctCall({action:'list'});renderAcct()}catch(err){renderAcct();$('#acctErr').textContent=err.message}return}
-  if(b.dataset.acrst){const em=b.dataset.acrst;b.disabled=true;b.textContent='Making link...';
+  if(b.dataset.acrst){const em=b.dataset.acrst;b.disabled=true;b.textContent='Making link...';$('#acctErr').textContent='';
     try{const{token}=await acctCall({action:'reset',email:em});const link=location.origin+location.pathname+'?reset='+encodeURIComponent(token);
-      const msg='Here is your link to set a new Empower Job Builder password (works once, expires in an hour): '+link;
-      $('#acctOut').innerHTML=`<p class="fd"><b>Reset link for ${esc(em)}</b></p><input id="acctLink" readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p style="margin-top:8px"><button class="o" type="button" id="acctCopy">Copy link</button> <a class="btn g" href="sms:?&body=${encodeURIComponent(msg)}" style="display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none">Text it</a></p>`;
+      acctLinkOut('Reset link for '+em,em,link,'Here is your link to set a new Empower Job Builder password (works once, expires in an hour): '+link,'Reset your Job Builder password');
     }catch(err){$('#acctErr').textContent=err.message}
     b.disabled=false;b.textContent='Reset link';return}
+  if(b.id==='invMake'){const em=$('#invEmail').value.trim().toLowerCase(),nm=$('#invName').value.trim(),rl=$('#invRole').value;$('#acctErr').textContent='';
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('#acctErr').textContent='Enter the email they will sign in with.';return}
+    b.disabled=true;b.textContent='Making link...';
+    try{const r=await acctCall({action:'invite',email:em});const link=location.origin+location.pathname+'?invite='+encodeURIComponent(r.token)+(r.type==='recovery'?'&k=recovery':'');
+      const T=db.settings.team||[];if(!T.some(t=>String(t.email||'').toLowerCase().trim()===em)){db.settings.team=[...T,{name:nm,email:em,role:rl,comm:'',basis:'profit'}];saveSettings();renderTeam()}
+      const first=(nm||'').split(' ')[0]||'there';
+      const msg=`Hi ${first}, you're invited to the Empower Job Builder. Open this link to create your password (works once, expires in an hour): ${link}  After that, sign in anytime at ${location.origin+location.pathname}`;
+      if(ACCT?.users&&!ACCT.users.some(u=>u.email===em))ACCT.users.push({email:em,last:null});
+      acctLinkOut((r.existed?'They already had a login, so this link lets them set a new password: ':'Invite link for ')+em,em,link,msg,"You're invited to the Empower Job Builder");
+      $('#invEmail').value='';$('#invName').value='';
+    }catch(err){$('#acctErr').textContent=err.message}
+    b.disabled=false;b.textContent='Make invite link';return}
   if(b.id==='acctCopy'){const v=$('#acctLink').value;navigator.clipboard?.writeText(v).then(()=>{b.textContent='Copied'},()=>{$('#acctLink').select();b.textContent='Select and copy'});return}
 });
 
@@ -3942,11 +3959,13 @@ async function boot(){
   if(!window.supabase){setSync('Offline: showing saved copy',1);$('#nav').hidden=false;return show(db.jobs.length?'jobs':'loading')}
   if(!conf.url||!conf.key)return show('setup');
   try{sb=window.supabase.createClient(conf.url,conf.key)}catch(e){$('#cfgMsg').textContent='That URL or key did not work.';return show('setup')}
-  const rt=new URLSearchParams(location.search).get('reset');
+  const qp=new URLSearchParams(location.search),rt=qp.get('reset')||qp.get('invite'),isInv=!!qp.get('invite'),otype=qp.get('invite')&&qp.get('k')!=='recovery'?'invite':'recovery';
   if(rt){
     try{history.replaceState(null,'',location.pathname)}catch(e){}
-    try{const{data,error}=await sb.auth.verifyOtp({token_hash:rt,type:'recovery'});if(error)throw error;user=data.user||data.session?.user;$('#npWho').textContent='Pick a new password for '+(user?.email||'your login')+'.';return show('newpass')}
-    catch(e){show('login');$('#lgMsg').textContent='That reset link expired or was already used. Ask Marcus for a new one.';return}
+    try{const{data,error}=await sb.auth.verifyOtp({token_hash:rt,type:otype});if(error)throw error;user=data.user||data.session?.user;
+      $('#npTitle').textContent=isInv?'Welcome to the Empower Job Builder':'Set a new password';
+      $('#npWho').textContent=(isInv?'Create a password for ':'Pick a new password for ')+(user?.email||'your login')+'. You will use it with this email every time you sign in.';return show('newpass')}
+    catch(e){show('login');$('#lgMsg').textContent=isInv?'That invite link expired or was already used. Ask Marcus for a new one.':'That reset link expired or was already used. Ask Marcus for a new one.';return}
   }
   let session=null;
   try{session=(await sb.auth.getSession()).data.session}catch(e){}
