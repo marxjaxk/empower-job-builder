@@ -103,7 +103,19 @@ header{position:relative}.bell{position:relative;font-size:18px;padding:6px 12px
     <label class="fl"><span>Password</span><input id="lgPass" type="password" autocomplete="current-password"></label><br>
     <button class="o" type="submit">Sign in</button> <span id="lgMsg" class="sub" style="color:var(--red)"></span>
   </form>
+  <p class="fine" style="color:var(--mut)">Forgot your password? Ask Marcus to send you a reset link from Settings.</p>
   <p class="fine" style="color:var(--mut)"><button class="g" type="button" id="resetConn" style="min-height:36px;padding:6px 12px;font-size:13px">Change server connection</button></p>
+</section>
+
+<section id="v-newpass" hidden>
+  <h1>Set a new password</h1>
+  <p class="sub" id="npWho">Pick a new password for your Job Builder login.</p>
+  <form class="card narrow" id="npForm">
+    <label class="fl"><span>New password</span><input id="npPass" type="password" autocomplete="new-password" minlength="8"></label><br>
+    <label class="fl"><span>Type it again</span><input id="npPass2" type="password" autocomplete="new-password" minlength="8"></label><br>
+    <button class="o" type="submit">Save and sign in</button> <span id="npMsg" class="sub" style="color:var(--red)"></span>
+  </form>
+  <p class="fine" style="color:var(--mut)">At least 8 characters. Your phone or browser may offer to save it.</p>
 </section>
 
 <style>
@@ -378,6 +390,7 @@ h3.bh{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--mu
   <form id="setForm" autocomplete="off"></form>
   <style>.tpl input,.tpl select{min-height:38px;padding:6px 8px;font-size:15px}.tpl td{padding:4px}.tpl .k{max-width:110px}.tpl .s{max-width:90px}</style>
   <div class="card tpl" id="teamArea" style="margin-bottom:16px"></div>
+  <div class="card tpl" id="acctArea" style="margin-bottom:16px"></div>
   <div class="card tpl" id="priceArea" style="margin-bottom:16px"></div>
   <div class="card tpl" id="tplArea"></div>
 </section>
@@ -3383,7 +3396,7 @@ function show(v){
   if(v!=='map'&&typeof KMODE!=='undefined'&&KMODE)stopKnock();
   view=v;
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
-  $('#nav').hidden=['loading','setup','login'].includes(v);
+  $('#nav').hidden=['loading','setup','login','newpass'].includes(v);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney();const bs=$('#billShow');if(bs)bs.hidden=!canMoney();const bp=$('#billPipe');if(bp)bp.hidden=!canMoney()||!window.__billOpen}
   if(v==='cal'){renderCal();loadWx().then(()=>{if(view==='cal')renderCal()})}
@@ -3394,7 +3407,7 @@ function show(v){
   if(v==='job'){if(!cur())return show('jobs');renderForm();renderSummary();renderFlow();autoDocs(cur())}
   if(v==='docs')renderDocs();
   if(v==='map'){renderMap();if(window.__wantKnock&&role()!=='crew'){window.__wantKnock=0;setTimeout(startKnock,900)}}
-  if(v==='settings'){renderSettings();renderTeam();renderPrices();renderTpl()}
+  if(v==='settings'){renderSettings();renderTeam();renderAcct();renderPrices();renderTpl()}
   scrollTo(0,0);
 }
 
@@ -3492,6 +3505,41 @@ $('#loginForm').addEventListener('submit',async e=>{
   try{const{data,error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});
     if(error)throw error;user=data.user;$('#lgPass').value='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
   catch(err){$('#lgMsg').textContent=err.message==='Invalid login credentials'?'Wrong email or password.':("Couldn't sign in: "+(err.message||'check your connection'))}
+});
+
+$('#npForm').addEventListener('submit',async e=>{
+  e.preventDefault();const p1=$('#npPass').value,p2=$('#npPass2').value,m=$('#npMsg');m.textContent='';
+  if(p1.length<8){m.textContent='Use at least 8 characters.';return}
+  if(p1!==p2){m.textContent="Those don't match. Type the same password twice.";return}
+  try{const{data,error}=await sb.auth.updateUser({password:p1});if(error)throw error;user=data.user||user;$('#npPass').value='';$('#npPass2').value='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
+  catch(err){m.textContent="Couldn't save it: "+(err.message||'try again')}
+});
+
+/* ---- App logins: owner sends a password reset link by text ---- */
+const ACCTFN='https://qqkimnlhpqdgbxyqsruh.supabase.co/functions/v1/account';
+async function acctCall(body){
+  const tok=(await sb.auth.getSession()).data.session?.access_token;
+  const r=await fetch(ACCTFN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok,apikey:conf.key},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||('Error '+r.status));return j;
+}
+let ACCT=null;
+function renderAcct(){
+  const el=$('#acctArea');if(!el)return;
+  const rows=ACCT?.users?ACCT.users.map(u=>`<tr><td>${esc(u.email)}</td><td>${u.last?new Date(u.last).toLocaleDateString():'never'}</td><td><button class="g" type="button" data-acrst="${esc(u.email)}" style="min-height:36px;padding:6px 12px;font-size:14px">Reset link</button></td></tr>`).join(''):'';
+  el.innerHTML=`<h2>App logins</h2><p class="fd">Someone forgot their password? Make a reset link and text it to them. It works once and expires in about an hour. Nobody else ever sees their new password.</p>
+  ${ACCT?.users?`<div class="scroll"><table class="l"><thead><tr><th>Login email</th><th>Last signed in</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<button class="g" type="button" id="acctLoad">Show logins</button>`}
+  <div id="acctOut" style="margin-top:10px"></div><p id="acctErr" class="sub" style="color:var(--red)"></p>`;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='acctLoad'){b.disabled=true;b.textContent='Loading...';try{ACCT=await acctCall({action:'list'});renderAcct()}catch(err){renderAcct();$('#acctErr').textContent=err.message}return}
+  if(b.dataset.acrst){const em=b.dataset.acrst;b.disabled=true;b.textContent='Making link...';
+    try{const{token}=await acctCall({action:'reset',email:em});const link=location.origin+location.pathname+'?reset='+encodeURIComponent(token);
+      const msg='Here is your link to set a new Empower Job Builder password (works once, expires in an hour): '+link;
+      $('#acctOut').innerHTML=`<p class="fd"><b>Reset link for ${esc(em)}</b></p><input id="acctLink" readonly value="${esc(link)}" style="width:100%" onclick="this.select()"><p style="margin-top:8px"><button class="o" type="button" id="acctCopy">Copy link</button> <a class="btn g" href="sms:?&body=${encodeURIComponent(msg)}" style="display:inline-block;padding:10px 14px;border-radius:10px;text-decoration:none">Text it</a></p>`;
+    }catch(err){$('#acctErr').textContent=err.message}
+    b.disabled=false;b.textContent='Reset link';return}
+  if(b.id==='acctCopy'){const v=$('#acctLink').value;navigator.clipboard?.writeText(v).then(()=>{b.textContent='Copied'},()=>{$('#acctLink').select();b.textContent='Select and copy'});return}
 });
 
 $('#jobForm').addEventListener('input',e=>{
@@ -3894,6 +3942,12 @@ async function boot(){
   if(!window.supabase){setSync('Offline: showing saved copy',1);$('#nav').hidden=false;return show(db.jobs.length?'jobs':'loading')}
   if(!conf.url||!conf.key)return show('setup');
   try{sb=window.supabase.createClient(conf.url,conf.key)}catch(e){$('#cfgMsg').textContent='That URL or key did not work.';return show('setup')}
+  const rt=new URLSearchParams(location.search).get('reset');
+  if(rt){
+    try{history.replaceState(null,'',location.pathname)}catch(e){}
+    try{const{data,error}=await sb.auth.verifyOtp({token_hash:rt,type:'recovery'});if(error)throw error;user=data.user||data.session?.user;$('#npWho').textContent='Pick a new password for '+(user?.email||'your login')+'.';return show('newpass')}
+    catch(e){show('login');$('#lgMsg').textContent='That reset link expired or was already used. Ask Marcus for a new one.';return}
+  }
   let session=null;
   try{session=(await sb.auth.getSession()).data.session}catch(e){}
   if(!session)return show('login');
