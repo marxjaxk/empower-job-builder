@@ -1938,9 +1938,13 @@ const todoHtml=T=>T.length?`<ul class="todo">${T.map(([p,j,t,tx])=>`<li class="p
 const WX={};
 async function loadWx(){
   const s=db.settings;
-  const get=async(k,lat,lon)=>{if(WX[k]&&Date.now()-WX[k].at<36e5)return;try{
+  const get=async(k,lat,lon)=>{if(WX[k]&&Date.now()-WX[k].at<36e5)return;
+    try{const tok=(await sb.auth.getSession()).data.session?.access_token;
+      if(tok){const r=await fetch('https://qqkimnlhpqdgbxyqsruh.supabase.co/functions/v1/weather',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok,apikey:conf.key},body:JSON.stringify({lat,lon})});
+        const j=r.ok?await r.json():null;if(j&&j.d&&Object.keys(j.d).length){WX[k]={at:Date.now(),d:j.d,src:j.source||'Weather MCP'};return}}}catch(e){}
+    try{
     const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=precipitation_probability_max,wind_speed_10m_max,temperature_2m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago&forecast_days=16`).then(x=>x.json());
-    const d={};r.daily.time.forEach((t,i)=>d[t]={rain:r.daily.precipitation_probability_max[i]??0,wind:r.daily.wind_speed_10m_max[i]??0,hi:r.daily.temperature_2m_max[i]});WX[k]={at:Date.now(),d}}catch(e){}};
+    const d={};r.daily.time.forEach((t,i)=>d[t]={rain:r.daily.precipitation_probability_max[i]??0,wind:r.daily.wind_speed_10m_max[i]??0,hi:r.daily.temperature_2m_max[i]});WX[k]={at:Date.now(),d,src:'Open-Meteo'}}catch(e){}};
   await Promise.all([get('sgf',n(s.wxLat)||37.209,n(s.wxLon)||-93.292),get('kc',n(s.kcLat)||39.368,n(s.kcLon)||-94.779)]);
 }
 const isKCjob=j=>ent(j).street===(db.settings.kcStreet||'21905 NW 164th St');
@@ -1963,7 +1967,7 @@ function renderCal(){
   renderCalAdd();
   const un=js.filter(j=>['sold','production'].includes(j.stage)&&!j.startDate);
   $('#calUn').innerHTML=`<h2>Sold, no start date yet</h2>${un.length?un.map(j=>`<button class="jc" data-open="${j.id}"><b>${esc(j.name1||'')}</b><small>${esc(jobAddr(j))}</small></button>`).join(''):'<p class="fine">Every sold job has a start date.</p>'}`;
-  $('#calWx').textContent=WX.sgf?'Forecast from Open-Meteo, up to 16 days out. Red days have a 50%+ chance of rain or wind over 25 mph. KC-area jobs use the Platte City forecast.':'Loading the forecast…';
+  $('#calWx').textContent=WX.sgf?'Forecast from '+(WX.sgf.src||'Open-Meteo')+', up to 16 days out. Red days have a 50%+ chance of rain or wind over 25 mph. KC-area jobs use the Platte City forecast.':'Loading the forecast…';
 }
 
 function calGo(ds){const t=new Date();t.setHours(12,0,0,0);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));const d=new Date(ds+'T12:00:00');calStart=Math.floor(Math.round((d-mon)/864e5)/7);}
