@@ -35,6 +35,9 @@
   #lbCm .c{background:#fff;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:14px}#lbCm .c.pm{background:#2f4b66;color:#fff}#lbCm .c b{display:block;font-size:13px}
   #lbF{display:flex;flex-direction:column;gap:8px}#lbF input,#lbF textarea{font:inherit;font-size:16px;padding:10px;border-radius:8px;border:0;box-sizing:border-box;width:100%}#lbF button{font:inherit;font-weight:700;font-size:16px;background:#F26A21;color:#111;border:0;border-radius:10px;padding:12px;cursor:pointer}#lbErr{color:#ffb4a8!important;text-align:left!important}
   #lbX{position:absolute;top:12px;right:12px;font-size:20px;background:#333;color:#fff;border:0;border-radius:50%;width:44px;height:44px;cursor:pointer}#lb[hidden],#gal[hidden]{display:none}
+  .ba{position:relative;border-radius:12px;overflow:hidden;margin:0 0 14px;aspect-ratio:4/3;background:#ddd}.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ba2{position:absolute;inset:0}
+  .ba input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}.ba .bl,.ba .al{position:absolute;top:10px;background:#000a;color:#fff;font-size:13px;font-weight:700;border-radius:6px;padding:3px 8px}.ba .bl{left:10px}.ba .al{right:10px}
+  .rv{display:block;text-align:center;font-weight:700;background:#F26A21;color:#111;text-decoration:none;border-radius:10px;padding:13px;margin:0 0 14px}
   @media print{#gal,#lb{display:none}}
   @media print{.sign,.done{display:none}}
   @media print{.bar{display:none}#doc{padding:0}body{background:#fff}}
@@ -63,11 +66,15 @@
     doc.innerHTML=r.html;
     (async()=>{try{const g=await(await fetch('https://qqkimnlhpqdgbxyqsruh.supabase.co/functions/v1/share-photos',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi'},body:JSON.stringify({token:t})})).json();
       const P=(g&&g.photos)||[];if(!P.length)return;const box=document.getElementById('gal'),E=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-      const SIDE={front:'Front',right:'Right side',back:'Back',left:'Left side',damage:'Existing damage'};let h='<h2>Photos of your roof</h2><p class="sub">From your Empower crew. Tap a photo to see it bigger.</p>',d='';
+      const SIDE={front:'Front',right:'Right side',back:'Back',left:'Left side',damage:'Existing damage',tearoff:'Tear-off',decking:'New decking',underlay:'Underlayment',flashing:'Flashing and vents',shingles:'Shingles going on',ridge:'Ridge and ventilation',cleanup:'Cleanup'};let h='<h2>Photos of your roof</h2><p class="sub">From your Empower crew. Tap a photo to see it bigger.</p>',d='';
       P.forEach((p,i)=>{const dt=new Date(p.taken),k=dt.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});if(k!==d){h+=(d?'</div>':'')+'<h3>'+k+'</h3><div class="g">';d=k}
-        const lab=p.side?(p.side==='damage'?SIDE.damage:(p.phase==='after'?'After, ':'Before, ')+(SIDE[p.side]||'').toLowerCase()):dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+        const lab=p.side?(p.side==='damage'||p.phase==='install'?(SIDE[p.side]||''):(p.phase==='after'?'After, ':'Before, ')+(SIDE[p.side]||'').toLowerCase()):dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
         h+='<button type="button" data-i="'+i+'"><img loading="lazy" src="'+E(p.thumb)+'" alt="'+E(p.note||'Roof photo')+'"><span>'+E(lab)+'</span></button>'});
-      box.innerHTML=h+'</div>';box.hidden=false;
+      const bf=P.filter(p=>p.side==='front'&&p.phase==='before').pop(),af=P.find(p=>p.side==='front'&&p.phase==='after');
+      const ba=bf&&af?'<div class="ba" aria-label="Before and after"><img src="'+E(bf.full)+'" alt="Before"><div class="ba2"><img src="'+E(af.full)+'" alt="After"></div><span class="bl">Before</span><span class="al">After</span><input type="range" min="0" max="100" value="50" aria-label="Slide to compare before and after"></div>':'';
+      const rv=g.done&&g.review?'<a class="rv" href="'+E(g.review)+'" target="_blank" rel="noopener">Love your new roof? Leave us a Google review</a>':'';
+      box.innerHTML=h.replace('</p>','</p>'+rv+ba)+'</div>';box.hidden=false;
+      const rg=box.querySelector('.ba input');if(rg){const set=()=>box.querySelector('.ba2').style.clipPath='inset(0 0 0 '+rg.value+'%)';rg.oninput=set;set()}
       const lb=document.getElementById('lb');let cur=null;
       const cms=()=>{const c=(cur&&cur.comments)||[];document.getElementById('lbCm').innerHTML=c.map(x=>'<div class="c '+(x.role==='client'?'':'pm')+'"><b>'+E(x.role==='client'?x.name:(x.name||'Empower')+' · Empower')+'</b>'+E(x.body)+'</div>').join('')};
       box.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;cur=P[+b.dataset.i];document.getElementById('lbImg').src=cur.full;document.getElementById('lbImg').alt=cur.note||'Roof photo';document.getElementById('lbCap').textContent=cur.note||'';cms();document.getElementById('lbErr').textContent='';

@@ -181,7 +181,10 @@ a.side{display:block;border-left:0;box-shadow:inset 0 0 0 2px #b3261e}
 .try{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}.try .chips{margin:8px 0 0}
 .top .crm{margin-left:auto;width:auto;padding:0 14px;border-radius:99px;background:#111;color:#fff;font-weight:900;font-size:14px;text-decoration:none}.top .crm+.ic{margin-left:6px!important}
 .login form label{margin-top:12px}
-[data-do=job-form],[data-do=share],[data-do=form],.tabs{display:none!important}.login .card p.mut{margin-top:6px}
+[data-do=job-form],[data-do=share],[data-do=form],.tabs{display:none!important}
+.report .rhead{display:flex;gap:16px;align-items:center;padding:18px 16px 4px}.report .rhead img{width:120px}.report .rhead h2{font-size:20px}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 10px}.rp{margin:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #5a3a2018;break-inside:avoid}.rp img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.rp figcaption{padding:8px 10px;font-size:14px}
+@media print{.top,.nav,.foot,#out,#toast,.noprint{display:none!important}body,#app,.ph{background:#fff!important}#app{max-width:none}main{overflow:visible!important}.rgrid{grid-template-columns:repeat(2,1fr)}.rsec{break-inside:auto}.rp{box-shadow:none;border:1px solid #ccc}}.login .card p.mut{margin-top:6px}
 </style></head>
 <body><div id="app"></div><div id="out" role="status"></div><div id="toast" role="status"></div>
 <script>
@@ -191,6 +194,8 @@ a.side{display:block;border-left:0;box-shadow:inset 0 0 0 2px #b3261e}
 const CFG = { url: 'https://qqkimnlhpqdgbxyqsruh.supabase.co', key: 'sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi' };
 const sb = window.supabase.createClient(CFG.url, CFG.key);
 const BUCKET = 'job-files', HOUR = 36e5, SIDES = ['front', 'right', 'back', 'left'];
+const STEPS = [['tearoff', 'Tear-off, bare deck'], ['decking', 'Decking replaced'], ['underlay', 'Underlayment, ice and water'], ['flashing', 'Flashing, boots and vents'], ['shingles', 'Shingles going on'], ['ridge', 'Ridge and ventilation'], ['cleanup', 'Cleanup and magnet sweep']];
+const TAGS = ['Hail hits', 'Wind damage', 'Soft metals', 'Drip edge', 'Starter', 'Ice and water', 'Decking', 'Step flashing', 'Pipe boots', 'Ridge vent', 'Gutter apron', 'Steep or 2-story', 'Code item'];
 const fail = (status, error) => { throw Object.assign(new Error(error), { status }); };
 const lc = s => String(s || '').toLowerCase().trim();
 const isoDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -236,10 +241,13 @@ const seesJob = (u, j) => u.admin || (u.role === 'crew' ? ['sold', 'production',
 const live = j => S.photos.filter(p => p.job_id === j.id && !p.deleted_at && p.status !== 'replaced');
 const sides = (j, phase) => SIDES.map(side => ({ side, photos: (j._v.covered || []).includes(phase) ? 1 : S.photos.filter(p => p.job_id === j.id && !p.deleted_at && p.phase === phase && p.side === side && p.status !== 'replaced').length, skip: (j._v.skips || []).find(s => s.phase === phase && s.side === side) || null }));
 const covered = (j, k) => sides(j, k).every(s => s.photos || s.skip);
+const steps = j => STEPS.map(([side, label]) => ({ side, label, photos: S.photos.filter(p => p.job_id === j.id && !p.deleted_at && p.phase === 'install' && p.side === side && p.status !== 'replaced').length, skip: (j._v.skips || []).find(s => s.phase === 'install' && s.side === side) || null }));
+const near = (a, b) => { if (!a || !b || a.lat == null || b.lat == null) return null; const R = 6371000, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dn = r(b.lng - a.lng), q = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); };
 const names = { front: 'front', right: 'right side', back: 'back', left: 'left side' };
 function todo(j) {
   const l = [], gone = sides(j, 'after').filter(s => !s.photos && !s.skip).map(s => names[s.side]), n = k => live(j).filter(p => p.status === k).length, w = n('pending'), a = n('retake');
-  if (gone.length) l.push(`Completion photos still needed: ${gone.join(', ')}.`); if (w) l.push(`${w} photo${w > 1 ? 's are' : ' is'} waiting for approval.`); if (a) l.push(`${a} photo${a > 1 ? 's need' : ' needs'} a retake.`); return l;
+  if (gone.length) l.push(`Completion photos still needed: ${gone.join(', ')}.`);
+  const miss = steps(j).filter(s => !s.photos && !s.skip).map(s => s.label.toLowerCase()); if (miss.length) l.push(`Install photos still needed: ${miss.join(', ')}.`); if (w) l.push(`${w} photo${w > 1 ? 's are' : ' is'} waiting for approval.`); if (a) l.push(`${a} photo${a > 1 ? 's need' : ' needs'} a retake.`); return l;
 }
 const T = x => x ? Date.parse(x) : null;
 async function sign(paths) {
@@ -255,20 +263,25 @@ async function pics(ps, full) {
   for (const p of ps) PIC[p.id] = { t: URLS.get(p.thumb || p.path)?.url, f: URLS.get(p.path)?.url || URLS.get(p.thumb)?.url };
 }
 const photoOut = (p, u) => ({ id: p.id, job: p.job_id, note: p.note || '', taken: T(p.taken), by: p.by_name || (p.by_email || '').split('@')[0], side: p.side, phase: p.phase,
-  status: p.status, reason: p.reason || '', received: T(p.created_at), first: u.role === 'pm' ? p.replaces : undefined });
+  status: p.status, reason: p.reason || '', received: T(p.created_at), first: u.role === 'pm' ? p.replaces : undefined,
+  ...(u.role === 'pm' ? { tags: p.tags || [], featured: !!p.featured, public_url: p.public_url || '', markup_of: p.markup_of || null, lat: p.lat, lng: p.lng } : {}) });
 const STG={lead:'Lead',measuring:'Measuring',proposal:'Proposal',sent:'Contract sent',sold:'Sold',production:'In production',complete:'Complete',invoiced:'Invoiced',paid:'Paid'};
 function jobOut(j, u, full) {
   const ps = live(j).sort((a, b) => T(b.taken) - T(a.taken));
   const cover = ps.filter(p => p.side === 'front' && p.status !== 'retake').sort((a, b) => (b.status === 'approved') - (a.status === 'approved') || T(b.created_at) - T(a.created_at))[0];
   const last = Math.max(0, ...ps.map(p => T(p.created_at))), start = j.startDate || isoDay(new Date(j.created || Date.now()));
-  const working = ['production'].includes(j.stage) && start <= isoDay() && !done(j);
+  const working = j.stage === 'production' && !!j.startDate && start <= isoDay() && !done(j);
   const o = { id: j.id, address: addr(j), stageLabel: working ? '' : (STG[j.stage] || ''), done: done(j), start, photos: ps.length, cover: cover?.id || null,
-    before: sides(j, 'before'), after: sides(j, 'after'), ready: covered(j, 'before'), due: working ? Math.max(last, new Date(start + 'T08:00:00').getTime()) + 1.5 * HOUR : null, ...(full ? { gallery: ps.map(p => photoOut(p, u)) } : {}) };
+    before: sides(j, 'before'), after: sides(j, 'after'), steps: steps(j), ready: covered(j, 'before'), due: working ? Math.max(last, new Date(start + 'T08:00:00').getTime()) + 1.5 * HOUR : null, ...(full ? { gallery: ps.map(p => photoOut(p, u)) } : {}) };
   if (u.role === 'pm') {
     const rep = U(j.rep);
     Object.assign(o, { client: { id: 0, name: j.name1 || '', phone: j.phone || '', email: j.email || '', alerts: 'ask', removed: false }, crew: j._crew ? { id: j._crew.id, name: j._crew.name } : { id: 0, name: j.crew || (j.addr ? j.name1 : '') || 'No crew picked yet' },
       pm: { id: rep?.id || 0, name: rep?.name || 'Not assigned' }, pending: ps.filter(p => p.status === 'pending').length, todo: done(j) ? [] : todo(j) });
     if (u.admin && full) o.trash = S.photos.filter(p => p.job_id === j.id && p.deleted_at).map(p => photoOut(p, u));
+    if (full) { const today = isoDay(), first = {};
+      for (const p of [...live(j)].sort((a, b) => T(a.created_at) - T(b.created_at))) { const d = isoDay(new Date(p.created_at)), k = p.by_email + d; if (d === today && !first[k]) first[k] = p; }
+      o.onsite = Object.values(first).map(p => { const m = near(p, j.geo); return { name: p.by_name || '', at: T(p.created_at), there: m == null ? null : m < 250, far: m == null ? null : Math.round(m * 3.28084) }; });
+      const sh = (j.shares || []).filter(x => x.token).pop(); o.link = sh ? location.origin + location.pathname.replace(/[^/]*$/, '') + 'view.html#t=' + sh.token : ''; o.custPhone = j.phone || ''; o.first = String(j.name1 || '').trim().split(/[\s&,]+/)[0] || 'there'; o.review = S.set.reviewLink || ''; }
   }
   return o;
 }
@@ -300,12 +313,15 @@ async function handle(path, body, form) {
   if (path === '/queue') { const q = waiting(u).sort((x, y) => String(x.job_id).localeCompare(String(y.job_id)) || T(x.taken) - T(y.taken)); await pics(q, true); return q.map(p => ({ ...photoOut(p, u), address: addr(J(p.job_id)) })); }
   if (path === '/approve') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); let n = 0;
     for (const x of body.ids) { const p = P(x); if (p && seesJob(u, J(p.job_id)) && ['pending', 'internal'].includes(p.status)) { await upd(p.id, { status: 'approved' }); n++; } } return { approved: n }; }
+  if (path === '/picks') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); const l = S.photos.filter(p => P(p.id) && p.featured && seesJob(u, J(p.job_id))).sort((a, b) => T(b.taken) - T(a.taken)); await pics(l, true); return l.map(p => ({ ...photoOut(p, u), address: addr(J(p.job_id)) })); }
   if (path === '/comments') { const l = S.photos.filter(p => P(p.id) && seesJob(u, J(p.job_id)) && (p.comments || []).some(c => c.role === 'client'));
     await pics(l); return l.map(p => { const c = p.comments[p.comments.length - 1]; return { photo: p.id, body: c.body, at: c.at, name: c.name, address: addr(J(p.job_id)), unread: p.comments.filter(x => x.role === 'client' && !x.read).length }; }).sort((x, y) => y.at - x.at); }
   if (path === '/jobs' && !post) { const l = S.jobs.filter(j => seesJob(u, j)).map(j => jobOut(j, u)); await pics(l.map(o => P(o.cover)).filter(Boolean)); const rank = o => o.due ? 0 : J(o.id).stage === 'production' ? 1 : J(o.id).stage === 'sold' ? 2 : 3; return l.sort((x, y) => rank(x) - rank(y)); }
   if (act === 'restore') { if (a !== 'photos' || !u.admin) fail(400, CRM); await upd(id, { deleted_at: null }); return {}; }
   if (a === 'jobs') {
     const j = getJob(id);
+    if (!post && act === 'report') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); const ps = live(j).sort((a, b) => T(a.taken) - T(b.taken)); await pics(ps, true);
+      return { id: j.id, address: [j.addr, j.cityLine].filter(Boolean).join(', '), name: j.name1 || '', carrier: j.carrier || '', claim: j.claim || '', stage: STG[j.stage] || '', photos: ps.map(p => photoOut(p, u)) }; }
     if (!post) { const o = jobOut(j, u, true); await pics([...live(j), ...(o.trash || []).map(t => S.photos.find(p => p.id === t.id))].filter(Boolean)); if (o.cover) await pics([P(o.cover)], true); return o; }
     if (act === 'complete') { if (u.role !== 'pm') fail(403, 'Your login cannot do that.'); if (body.done && todo(j).length) fail(409, 'This job is not ready to complete.'); await vjSave(j, { done: !!body.done }); return {}; }
     if (act === 'skip') { if ((String(body.reason).match(/\p{L}/gu) || []).length < 8) fail(400, 'Say what is in the way in a few words.');
@@ -318,7 +334,8 @@ async function handle(path, body, form) {
       const up1 = await sb.storage.from(BUCKET).upload(path, form.get('photo'), { contentType: 'image/jpeg' }); if (up1.error) fail(500, 'Upload failed. It will try again.');
       const up2 = await sb.storage.from(BUCKET).upload(tpath, form.get('thumb'), { contentType: 'image/jpeg' });
       const row = { id: pid, job_id: j.id, path, thumb: up2.error ? null : tpath, taken: new Date(+g('taken') || Date.now()).toISOString(), by_email: u.email, by_name: u.name, note: g('note') || '',
-        side: old ? old.side : g('side'), phase: old ? old.phase : g('phase'), status: u.role === 'pm' ? 'approved' : 'pending', replaces: old ? old.id : null, client_key: key };
+        side: old ? old.side : g('side'), phase: old ? old.phase : g('phase'), status: u.role === 'pm' ? 'approved' : 'pending', replaces: old ? old.id : null, client_key: key,
+        lat: +g('lat') || null, lng: +g('lng') || null, markup_of: g('markup') && P(g('markup')) ? g('markup') : null };
       const r = await sb.from('photos').insert(row); if (r.error) fail(500, 'Not saved. It will try again.');
       if (old) await upd(old.id, { status: 'replaced' });
       SAT = 0; return { id: pid };
@@ -329,6 +346,14 @@ async function handle(path, body, form) {
     const p = getPhoto(id), j = J(p.job_id), pm = u.role === 'pm';
     if (act === 'delete') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { deleted_at: new Date().toISOString() }); if (p.replaces) await upd(p.replaces, { status: 'retake' }); return {}; }
     if (act === 'internal') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { status: 'internal' }); return {}; }
+    if (act === 'tags') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { tags: (body.tags || []).map(t => String(t).slice(0, 40)).slice(0, 12) }); return {}; }
+    if (act === 'feature') { if (!pm) fail(403, 'Your login cannot do that.');
+      if (!body.on) { await upd(p.id, { featured: false }); return {}; }
+      let pub = p.public_url;
+      if (!pub) { const dl = await sb.storage.from(BUCKET).download(p.path); if (dl.error) fail(500, 'Could not copy the photo. Try again.');
+        const dest = `${p.job_id}/${p.id}.jpg`, up = await sb.storage.from('site-photos').upload(dest, dl.data, { contentType: 'image/jpeg', upsert: true }); if (up.error) fail(500, 'Could not copy the photo. Try again.');
+        pub = sb.storage.from('site-photos').getPublicUrl(dest).data.publicUrl; }
+      await upd(p.id, { featured: true, public_url: pub }); return { url: pub }; }
     if (act === 'retake') { if (!pm) fail(403, 'Your login cannot do that.'); await upd(p.id, { status: 'retake', reason: String(body.reason || '').slice(0, 300) }); return {}; }
     if (act === 'comments') { const c = [...(p.comments || []), { by: u.email, name: u.name, role: u.role, body: String(body.body || '').slice(0, 1000), at: Date.now() }]; await upd(p.id, { comments: c }); return {}; }
     await pics([p], true);
@@ -370,6 +395,7 @@ const ES = {
   'No more photos due today': 'No faltan más fotos hoy', 'Photos due now': 'Toca tomar fotos ahora', 'Next photos at {t}': 'Próximas fotos: {t}', 'Before photos needed': 'Faltan las fotos de antes',
   'No active jobs yet.': 'Todavía no hay trabajos activos.', 'No completed jobs yet.': 'Todavía no hay trabajos terminados.', '1 photo': '1 foto', '{n} photos': '{n} fotos',
   'Share login with your crew': 'Comparte el acceso con tu equipo', 'Add photos': 'Agregar fotos', 'No photos yet.': 'Todavía no hay fotos.', 'Back to the last screen': 'Volver', 'Log out': 'Cerrar sesión', 'Roof photo': 'Foto del techo',
+  'Tear-off, bare deck': 'Quitar el techo viejo, madera a la vista', 'Decking replaced': 'Madera reemplazada', 'Underlayment, ice and water': 'Membrana y protector de hielo y agua', 'Flashing, boots and vents': 'Tapajuntas, botas y ventilas', 'Shingles going on': 'Tejas puestas', 'Ridge and ventilation': 'Cumbrera y ventilación', 'Cleanup and magnet sweep': 'Limpieza e imán', 'Install steps': 'Pasos de la instalación', 'Install photos': 'Fotos de la instalación', 'One photo of each step, so the job has proof of every layer.': 'Una foto de cada paso, para que quede prueba de cada capa.', 'Not needed on this job': 'No hace falta en este trabajo', 'Draw on photo': 'Dibujar en la foto', 'Save drawing': 'Guardar dibujo',
   'Front': 'Frente', 'Right side': 'Lado derecho', 'Back': 'Parte de atrás', 'Left side': 'Lado izquierdo', 'Existing damage': 'Daños que ya había',
   'Waiting': 'En espera', 'Retake': 'Repetir', 'Waiting for approval': 'Esperando aprobación', 'Client can see this': 'El cliente ya la puede ver', 'Retake needed': 'Hay que repetirla',
   'Taken by {name}, {when}': 'Tomada por {name}, {when}', 'Take it again': 'Tomarla de nuevo', 'Photo': 'Foto',
@@ -553,9 +579,9 @@ const dayName = s => { const [y, m, d] = s.split('-'); return new Date(y, m - 1,
 const due = j => !j.done && !j.due && j.stageLabel ? '<span class="due mut">' + E(j.stageLabel) + '</span>' : j.done ? '<span class="due mut">' + tr('Job completed') + '</span>' : j.former ? '<span class="due mut">' + tr('Moved to another crew') + '</span>' : j.start > isoDay() ? `<span class="due mut">${tr('Starts {d}', { d: dayName(j.start) })}</span>` : !j.due ? '<span class="due mut">' + tr('No more photos due today') + '</span>'
   : j.due <= Date.now() ? '<span class="due now">' + tr('Photos due now') + '</span>' : `<span class="due">${tr('Next photos at {t}', { t: clock(j.due) })}</span><span class="meter" aria-hidden="true"><i style="width:${Math.round(100 * Math.min(1, Math.max(.04, 1 - (j.due - Date.now()) / 5400000)))}%"></i></span>`;
 const phone = p => p ? p.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3') : '';
-const SIDE = { front: 'Front', right: 'Right side', back: 'Back', left: 'Left side', damage: 'Existing damage' };
+const SIDE = { front: 'Front', right: 'Right side', back: 'Back', left: 'Left side', damage: 'Existing damage', ...Object.fromEntries(STEPS) };
 const LAB = { pending: 'Waiting for approval', approved: 'Client can see this', retake: 'Retake needed', internal: 'Internal, client cannot see it', replaced: 'First version, kept on file' };
-const sideName = p => !p.side ? '' : p.side === 'damage' ? tr(SIDE.damage) : `${tr(p.phase === 'after' ? 'After' : 'Before')}, ${tr(SIDE[p.side]).toLowerCase()}`;
+const sideName = p => !p.side ? '' : p.phase === 'install' ? tr(SIDE[p.side] || '') : p.side === 'damage' ? tr(SIDE.damage) : `${tr(p.phase === 'after' ? 'After' : 'Before')}, ${tr(SIDE[p.side]).toLowerCase()}`;
 
 // ---------- pieces ----------
 const bar = (t, back) => `<header class="top">${back ? `<a class="ic" href="${back}" aria-label="${tr('Back to the last screen')}">${I.back}</a>` : ''}${t ? `<h1>${E(t)}</h1>` : '<img src="img/logo.png" alt="Empower Roofing & Restoration">'}${me.role === 'crew' ? slider() : ''}${me.role !== 'client' ? '<a class="ic crm" href="./?app=crm" aria-label="Open the CRM">CRM</a>' : ''}<a class="ic" href="#/settings" aria-label="${tr('Settings')}">${I.gear}</a></header>`;
@@ -584,7 +610,7 @@ const screens = {
     const l = js.filter(j => j.done === !!seg);
     return bar() + `<main><div class="band"><h2>${me.role === 'pm' ? 'All jobs' : E(crewName(me.crew))}</h2>
       <div class="seg">${['Active', 'Completed'].map((x, i) => `<button data-do="seg" data-i="${i}" aria-pressed="${seg === i}">${tr(x)}</button>`).join('')}</div></div>
-      ${l.map(jobRow).join('') || `<p class="empty mut">${tr(`No ${seg ? 'completed' : 'active'} jobs yet.`)}</p>`}
+      ${me.role === 'pm' ? '<div class="pad" style="padding-top:0"><a class="btn l" href="#/picks">\u2605 Best photos</a></div>' : ''}${l.map(jobRow).join('') || `<p class="empty mut">${tr(`No ${seg ? 'completed' : 'active'} jobs yet.`)}</p>`}
       <div class="pad stack">${me.role === 'pm' ? '<button class="btn l" data-do="job-form">Add a job</button>' : me.lead ? `<button class="btn l" data-do="share">${tr('Share login with your crew')}</button>` : ''}</div></main>${nav('jobs')}`;
   },
   async job(id) {
@@ -594,9 +620,14 @@ const screens = {
     const head = c ? `<h2>${E(j.address)}</h2><p class="mut">${j.done ? 'Your roof is complete.' : j.start > isoDay() ? `Work starts ${dayName(j.start)}.` : 'Your roof is in progress.'}${j.gallery[0] ? ` Last photo ${when(j.gallery[0].taken)}.` : ''}</p>`
       : `<p>${due(j)}</p>${me.role === 'pm' ? `<p class="mut">Client: ${E(j.client.name)}, ${phone(j.client.phone)}${j.client.removed ? ' (login turned off)' : ''}<br>Crew: ${E(j.crew.name)}<br>Project manager: ${E(j.pm.name)}<br>${{ ask: 'The client has not set up alerts yet.', app: 'The client gets app alerts.', declined: 'The client has alerts turned off.', text: 'The client gets text alerts.' }[j.client.alerts]}<br>${j.ready ? 'Before photos: every side accounted for.' : `Before photos: ${j.before.filter(s => s.photos || s.skip).length} of 4 sides.`}${['before', 'after'].flatMap(k => j[k].filter(s => s.skip).map(s => `<br>${k === 'after' ? 'Completion' : 'Before'}, ${SIDE[s.side].toLowerCase()} not photographed: ${E(s.skip.reason)} (${E(s.skip.name)}, ${when(s.skip.at)})`)).join('')}</p>` : ''}`;
     const finish = me.role === 'pm' ? `<section class="sec"><h3>${j.done ? 'This job is complete' : j.todo.length ? 'Before you can mark this complete' : 'Ready to complete'}</h3>${j.todo.length ? `<ul class="todo">${j.todo.map(t => `<li>${E(t)}</li>`).join('')}</ul>` : `<button class="btn${j.done ? ' l' : ''}" style="margin-top:12px" data-do="complete" data-id="${j.id}" data-done="${j.done ? '' : 1}">${j.done ? 'Reopen job' : 'Mark complete'}</button>`}</section>` : '';
-    return bar(c ? '' : j.address, c ? '' : '#/jobs') + `<main>${me.role === 'pm' ? jobTabs(j, 0) : ''}${band(head, j.cover)}${me.role === 'pm' && !j.cover && !j.done ? `<div class="pad"><button class="btn" data-do="add" data-job="${j.id}" data-side="front" data-phase="before">${I.home}Add front of house photo</button></div>` : ''}${finish}${gallery(j.gallery) || `<p class="empty mut">${c ? 'Photos will show up here once your project manager approves them.' : tr('No photos yet.')}</p>`}</main>
-      ${c ? contactFoot(j) : j.done || j.former ? '' : `<div class="foot"><button class="btn" data-do="add" data-job="${j.id}">${I.cam}${tr('Add photos')}</button><div class="two"><button class="btn l" data-do="add" data-job="${j.id}" data-side="damage" data-phase="before">${tr('Existing damage')}</button><a class="btn l" href="#/finish/${j.id}">${tr('Completion photos')}${j.after.every(s => s.photos || s.skip) ? ' \u2713' : ''}</a></div></div>`}`;
+    const tools = me.role === 'pm' ? `<div class="pad two" style="padding-top:0"><a class="btn l" href="#/report/${j.id}">Photo report</a><a class="btn l" href="#/supp/${j.id}">Supplement proof</a></div>${j.onsite?.length ? `<section class="sec"><h3>On site today</h3>${j.onsite.map(o => `<p>${E(o.name)}: first photo ${clock(o.at)}${o.there === true ? ' \u2713 at the house' : o.there === false ? ` <b style="color:#b3261e">${o.far.toLocaleString()} ft from the house</b>` : ''}</p>`).join('')}</section>` : ''}${j.done && j.custPhone ? `<div class="pad" style="padding-top:0"><a class="btn" href="${reviewSms(j)}">Text photos and review request</a></div>` : ''}` : '';
+    return bar(c ? '' : j.address, c ? '' : '#/jobs') + `<main>${me.role === 'pm' ? jobTabs(j, 0) : ''}${band(head, j.cover)}${tools}${me.role === 'pm' && !j.cover && !j.done ? `<div class="pad"><button class="btn" data-do="add" data-job="${j.id}" data-side="front" data-phase="before">${I.home}Add front of house photo</button></div>` : ''}${finish}${gallery(j.gallery) || `<p class="empty mut">${c ? 'Photos will show up here once your project manager approves them.' : tr('No photos yet.')}</p>`}</main>
+      ${c ? contactFoot(j) : j.done || j.former ? '' : `<div class="foot"><button class="btn" data-do="add" data-job="${j.id}">${I.cam}${tr('Add photos')}</button><div class="two"><button class="btn l" data-do="add" data-job="${j.id}" data-side="damage" data-phase="before">${tr('Existing damage')}</button><a class="btn l" href="#/finish/${j.id}">${tr('Completion photos')}${j.after.every(s => s.photos || s.skip) ? ' \u2713' : ''}</a></div><a class="btn l" style="margin-top:10px" href="#/steps/${j.id}">${tr('Install steps')} ${j.steps.filter(s => s.photos || s.skip).length}/${j.steps.length}${j.steps.every(s => s.photos || s.skip) ? ' \u2713' : ''}</a></div>`}`;
   },
+  async steps(id) { const j = await api('/jobs/' + id); if (me.role === 'client' || j.done || j.former) return screens.job(id); return stepScreen(j); },
+  async report(id) { return reportScreen(await api('/jobs/' + id + '/report'), false); },
+  async supp(id) { return reportScreen(await api('/jobs/' + id + '/report'), true); },
+  async picks() { const l = await api('/picks'); return bar('Best photos', '#/jobs') + `<main>${band('<h2>Best photos</h2><p class="mut">Starred photos for the website and social posts.</p>')}${l.length ? `<div class="grid big">${l.map(p => `<a class="tile" href="#/photo/${p.id}"><img loading="lazy" src="${pic(p.id)}" alt="${E(p.note || 'Roof photo')}"><span>${E(p.address)}</span></a>`).join('')}</div>` : '<p class="empty mut">Star a photo from its photo screen to add it here.</p>'}</main>${nav('jobs')}`; },
   async finish(id) { const j = await api('/jobs/' + id); if (me.role === 'client' || j.done || j.former) return screens.job(id); return sideScreen(j, 'after'); },
   // The project manager's Edit tab: everything about the job, the client's login, and photos taken down.
   async edit(id) {
@@ -614,6 +645,9 @@ const screens = {
       ${p.status === 'retake' ? `<p><b>${E(tr(p.reason))}</b></p>` : ''}<p>${E(p.note)}</p><p class="mut">${p.side ? `${sideName(p)}. ` : ''}${tr('Taken by {name}, {when}', { name: E(p.by), when: when(p.taken) })}${me.role === 'pm' ? `<br>Received ${when(p.received)}${p.first ? `<br><a class="lnk" href="#/photo/${p.first}">See the first version of this photo</a>` : ''}` : ''}</p>
       ${p.status === 'retake' && !p.done ? `<div style="margin-top:16px"><button class="btn" data-do="add" data-job="${p.job}" data-side="${p.side || ''}" data-phase="${p.phase || ''}" data-replaces="${p.id}" data-note="${E(p.note)}">${I.cam}${tr('Take it again')}</button></div>` : ''}
       ${me.role !== 'pm' ? '' : (p.status === 'pending' ? decide(p) : p.status === 'internal' ? `<button class="btn" style="margin-top:14px" data-do="approve" data-ids="${p.id}">Share with client</button>` : p.status === 'approved' ? `<button class="lnk" data-do="internal" data-id="${p.id}">Hide from client</button><br>` : '') + `<button class="lnk red" data-do="delete-photo" data-id="${p.id}" data-job="${p.job}" data-side="${p.side || ''}">Delete photo</button>`}
+      ${c || p.status === 'replaced' ? '' : `<div style="margin-top:14px"><button class="btn l" data-do="draw" data-id="${p.id}" data-job="${p.job}" data-side="${p.side || ''}" data-phase="${p.phase || ''}">${tr('Draw on photo')}</button></div>`}
+      ${me.role === 'pm' ? `<h3 style="margin-top:18px">Tag for supplement</h3><p class="mut">Only your team sees tags. The homeowner never does.</p><div class="chips">${TAGS.map(t => `<button data-do="tag" data-id="${p.id}" data-t="${E(t)}" aria-pressed="${(p.tags || []).includes(t)}">${E(t)}</button>`).join('')}</div>
+        <h3 style="margin-top:8px">Best photos</h3><div class="two" style="margin-top:6px"><button class="btn${p.featured ? '' : ' l'}" data-do="feature" data-id="${p.id}" data-on="${p.featured ? '' : 1}">${p.featured ? '\u2605 Starred' : '\u2606 Star for website'}</button><button class="btn l" data-do="share-photo" data-id="${p.id}">Share photo</button></div>${p.markup_of ? `<p class="mut" style="margin-top:8px"><a class="lnk" href="#/photo/${p.markup_of}">See the photo without drawing</a></p>` : ''}` : ''}
       ${p.comments && (c || p.status === 'approved') ? `<div style="margin-top:10px">${p.comments.map(m => `<div class="cm ${E(m.role)}"><b>${E(m.name)}</b> <span class="mut">${when(m.at)}</span><p>${E(m.body)}</p></div>`).join('')}</div>
         <form class="say" data-form="comment" data-id="${p.id}"><input id="say" name="body" maxlength="1000" autocomplete="off" aria-label="Your comment" placeholder="${c ? 'Write to your project manager' : 'Reply to the client'}" value="${E(draft[p.id])}"><button>Send</button></form><p class="err"></p>` : ''}</div></main>`;
   },
@@ -657,6 +691,23 @@ const contactFoot = j => j?.pm ? `<div class="foot"><button class="btn k" data-d
 const pickOne = (n, l, list, on) => `<label for="f-${n}">${l}</label><select id="f-${n}" name="${n}">${list.map(c => `<option value="${c.id}"${c.id === on ? ' selected' : ''}>${E(c.name)}</option>`).join('')}</select>`;
 const jobFields = (j, crews, managers) => field('address', 'Address', `required maxlength="200" value="${E(j?.address)}"`) + pickOne('crew', 'Crew', crews, j?.crew.id) + pickOne('pm', 'Project manager', managers, j ? j.pm.id : me.id) + field('start', 'Start date', `type="date" required value="${j ? j.start : isoDay()}"`);
 // One record of the whole house before anyone touches it, and a matching one at the end.
+const reviewSms = j => { const msg = `Hi ${j.first}, your new roof is done! Here are the photos from your project${j.link ? ': ' + j.link : '.'}${j.review ? ` If you're happy with our work, a quick Google review would mean a lot: ${j.review}` : ''} Thank you, Empower Roofing & Restoration`; return `sms:${String(j.custPhone).replace(/[^\d+]/g, '')}${isApple ? '&' : '?'}body=${encodeURIComponent(msg)}`; };
+function stepScreen(j) {
+  const out = Outbox.mine(me.id).filter(p => String(p.job) === String(j.id) && p.phase === 'install'), ok = s => s.photos || s.skip || out.some(p => p.side === s.side), n = j.steps.filter(ok).length, bad = j.gallery.filter(p => p.status === 'retake' && p.phase === 'install');
+  return bar(j.address, '#/job/' + j.id) + `<main>${band(`<h2>${tr('Install steps')}</h2><p>${tr('One photo of each step, so the job has proof of every layer.')}</p><span class="meter"><i style="width:${Math.round(100 * n / j.steps.length)}%"></i></span><p class="mut">${n} / ${j.steps.length}</p>`)}
+    ${bad.map(p => `<a class="sec side" href="#/photo/${p.id}"><span><b>${tr('Retake needed')}</b><br><span class="mut">${tr(SIDE[p.side] || 'Photo')}: ${E(tr(p.reason))}</span></span></a>`).join('')}
+    ${j.steps.map((s, i) => { const p = j.gallery.find(p => p.side === s.side && p.phase === 'install'), wait = out.some(p => p.side === s.side); return `<section class="sec side${ok(s) ? ' ok' : ''}">${p ? `<img src="${pic(p.id)}" alt="">` : `<span class="plan" style="display:grid;place-items:center;font-weight:900;font-size:24px;color:#fff;background:#252425">${i + 1}</span>`}<span><b>${tr(s.label)}</b><br><span class="mut">${s.photos ? photosN(s.photos) : wait ? tr('Saved on this phone') : s.skip ? tr('Skipped: {why}', { why: E(tr(s.skip.reason)) }) : ''}</span>${ok(s) ? '' : `<br><button class="lnk" data-do="skip" data-job="${j.id}" data-phase="install" data-side="${s.side}">${tr('Not needed on this job')}</button>`}</span><button class="btn${ok(s) ? ' l' : ''}" data-do="add" data-job="${j.id}" data-phase="install" data-side="${s.side}" aria-label="${tr(ok(s) ? 'Add another photo' : 'Take photo')}, ${tr(s.label)}">${I.cam}</button></section>`; }).join('')}</main>`;
+}
+const PH = { before: 'Before work', install: 'Install steps', after: 'Completion', '': 'Other photos' };
+function reportScreen(r, supp) {
+  const ps = r.photos.filter(p => supp ? (p.tags || []).length : p.status !== 'retake'), groups = {};
+  if (supp) for (const p of ps) for (const t of p.tags) (groups[t] ||= []).push(p); else for (const p of ps) (groups[p.side === 'damage' ? 'Existing damage' : PH[p.phase || ''] || 'Other photos'] ||= []).push(p);
+  const order = supp ? Object.keys(groups) : ['Before work', 'Existing damage', 'Install steps', 'Completion', 'Other photos'].filter(k => groups[k]);
+  const item = p => `<figure class="rp"><img src="${pic(p.id, 'full')}" alt="${E(p.note || 'Roof photo')}"><figcaption><b>${E(sideName(p) || (p.tags || []).join(', ') || 'Photo')}</b>${p.note ? ' \u00b7 ' + E(p.note) : ''}<br><span class="mut">${E(p.by)}, ${new Date(p.taken).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}${p.status === 'internal' ? ' \u00b7 internal' : p.status === 'pending' ? ' \u00b7 not approved yet' : ''}${supp && p.tags.length > 1 ? ' \u00b7 ' + E(p.tags.join(', ')) : ''}</span></figcaption></figure>`;
+  return bar(supp ? 'Supplement proof' : 'Photo report', '#/job/' + r.id) + `<main class="report"><div class="rhead"><img src="img/logo.png" alt="Empower Roofing & Restoration"><div><h2>${supp ? 'Supplement photo proof' : 'Roof photo report'}</h2><p>${E(r.name)}<br>${E(r.address)}${r.carrier ? `<br>${E(r.carrier)}${r.claim ? ', claim ' + E(r.claim) : ''}` : ''}<br><span class="mut">${ps.length} photo${ps.length === 1 ? '' : 's'} \u00b7 made ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span></p></div></div>
+    <div class="pad noprint"><button class="btn" data-do="print">Print or save as PDF</button>${supp ? '<p class="mut" style="margin-top:8px">Photos you tagged on the photo screen, grouped by tag.</p>' : ''}</div>
+    ${order.map(k => `<section class="rsec"><h3 class="day">${E(k)}</h3><div class="rgrid">${groups[k].map(item).join('')}</div></section>`).join('') || `<p class="empty mut">${supp ? 'No tagged photos yet. Open a photo and tag what it proves.' : 'No photos yet.'}</p>`}</main>`;
+}
 function sideScreen(j, phase) {
   const after = phase === 'after', out = Outbox.mine(me.id).filter(p => String(p.job) === String(j.id) && p.phase === phase), sides = j[phase], ok = s => s.photos || s.skip || out.some(p => p.side === s.side);
   const n = sides.filter(ok).length, dmg = j.gallery.filter(p => p.side === 'damage').length + out.filter(p => p.side === 'damage').length, bad = j.gallery.filter(p => p.status === 'retake' && p.phase === phase);
@@ -720,6 +771,38 @@ function addSheet({ job, replaces = '', note = '', side = '', phase = '' }) {
   });
 }
 
+// Where the phone is when photos are added: shows the office that the crew was at the house. Never blocks a photo.
+const here = () => new Promise(ok => { if (!navigator.geolocation) return ok({}); const t = setTimeout(() => ok({}), 4000);
+  navigator.geolocation.getCurrentPosition(p => { clearTimeout(t); ok({ lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) }); }, () => { clearTimeout(t); ok({}); }, { enableHighAccuracy: true, timeout: 3500, maximumAge: 120000 }); });
+// Draw on a photo: circles, arrows and pen in red, yellow or white. Saves a new copy; the original stays.
+function drawSheet({ id, job, side = '', phase = '' }) {
+  const d = sheet(`<h2>${tr('Draw on photo')}</h2><div class="chips" style="margin:10px 0">${[['pen', 'Pen'], ['circle', 'Circle'], ['arrow', 'Arrow']].map(([k, l], i) => `<button data-tool="${k}" aria-pressed="${!i}">${l}</button>`).join('')}${[['#ff2d2d', 'Red'], ['#ffd400', 'Yellow'], ['#ffffff', 'White']].map(([c, l], i) => `<button data-color="${c}" aria-pressed="${!i}" aria-label="${l}"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${c};border:2px solid #111;vertical-align:-4px"></span></button>`).join('')}<button data-undo="1">Undo</button></div>
+    <canvas id="drawCv" style="width:100%;touch-action:none;border-radius:10px;background:#111;display:block"></canvas><label for="f-dnote">${tr('Note for the client (optional)')}</label><input id="f-dnote" maxlength="300"><p class="err"></p><button class="btn" id="drawSave" style="margin-top:14px" disabled>${tr('Save drawing')}</button>`);
+  const cv = d.querySelector('#drawCv'), x = cv.getContext('2d'), img = new Image(), marks = []; let tool = 'pen', color = '#ff2d2d', cur = null;
+  img.crossOrigin = 'anonymous'; img.onload = () => { const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); paint(); d.querySelector('#drawSave').disabled = false; };
+  img.onerror = () => { d.querySelector('.err').textContent = 'That photo could not be opened for drawing.'; }; img.src = (window.PIC[id] || {}).f || '';
+  const lw = () => Math.max(4, cv.width / 160);
+  const strokeOne = m => { x.strokeStyle = m.c; x.fillStyle = m.c; x.lineWidth = lw(); x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath();
+    if (m.t === 'pen') { m.p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); }
+    else if (m.t === 'circle') { const [[a, b], [c, e]] = [m.p[0], m.p[m.p.length - 1]]; x.ellipse((a + c) / 2, (b + e) / 2, Math.abs(c - a) / 2 || 1, Math.abs(e - b) / 2 || 1, 0, 0, Math.PI * 2); x.stroke(); }
+    else { const [[a, b], [c, e]] = [m.p[0], m.p[m.p.length - 1]], ang = Math.atan2(e - b, c - a), h = lw() * 4; x.moveTo(a, b); x.lineTo(c, e); x.stroke(); x.beginPath(); x.moveTo(c, e); x.lineTo(c - h * Math.cos(ang - .45), e - h * Math.sin(ang - .45)); x.lineTo(c - h * Math.cos(ang + .45), e - h * Math.sin(ang + .45)); x.closePath(); x.fill(); } };
+  const paint = () => { x.drawImage(img, 0, 0, cv.width, cv.height); marks.forEach(strokeOne); if (cur) strokeOne(cur); };
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); cur = { t: tool, c: color, p: [pt(e)] }; });
+  cv.addEventListener('pointermove', e => { if (!cur) return; cur.p.push(pt(e)); paint(); });
+  cv.addEventListener('pointerup', () => { if (cur && cur.p.length > 1) marks.push(cur); cur = null; paint(); });
+  d.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tool) { tool = b.dataset.tool; for (const y of d.querySelectorAll('[data-tool]')) y.setAttribute('aria-pressed', y === b); }
+    if (b.dataset.color) { color = b.dataset.color; for (const y of d.querySelectorAll('[data-color]')) y.setAttribute('aria-pressed', y === b); }
+    if (b.dataset.undo) { marks.pop(); paint(); }
+    if (b.id === 'drawSave') { if (!marks.length) { d.querySelector('.err').textContent = 'Draw something first.'; return; } b.disabled = true;
+      try { const photo = await new Promise((ok, no) => cv.toBlob(v => v ? ok(v) : no(new Error('x')), 'image/jpeg', .85)), t = document.createElement('canvas'), k = 480 / Math.max(cv.width, cv.height);
+        t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
+        const thumb = await new Promise(ok => t.toBlob(ok, 'image/jpeg', .75));
+        await Outbox.add([{ uid: me.id, job, side, phase, markup: id, note: d.querySelector('#f-dnote').value || 'Marked up', taken: Date.now(), photo, thumb }]); closeSheet(); flush(); toast('Drawing saved as a new photo. The original stays as it was.');
+      } catch { d.querySelector('.err').textContent = 'That photo could not be saved with the drawing. Try again.'; b.disabled = false; } } });
+}
+
 // ---------- actions ----------
 const acts = {
   login: () => loginScreen(),
@@ -763,11 +846,18 @@ const acts = {
   },
   'out-try': () => flush(),
   async 'out-drop'() { for (const p of Outbox.mine(me.id).filter(p => p.error)) await Outbox.drop(p); drawOut(); show(true); },
+  print: () => window.print(),
+  async tag(b) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); const tags = [...b.parentNode.querySelectorAll('[aria-pressed=true]')].map(x => x.dataset.t); await api(`/photos/${b.dataset.id}/tags`, { tags }); kept.clear(); },
+  async feature(b) { b.disabled = true; try { await api(`/photos/${b.dataset.id}/feature`, { on: !!b.dataset.on }); toast(b.dataset.on ? 'Starred. It is in Best photos and can go on the website map.' : 'Star removed.'); } finally { b.disabled = false; } show(); },
+  async 'share-photo'(b) { const u = (window.PIC[b.dataset.id] || {}).f; if (!u) return; try { const blob = await (await fetch(u)).blob(), file = new File([blob], 'empower-roof.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Empower Roofing & Restoration' }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'empower-roof.jpg'; a.click(); } } catch (e) { if (e.name !== 'AbortError') toast('Could not share that photo.'); } },
+  draw: b => drawSheet(b.dataset),
   async approve(b) { const r = await api('/approve', { ids: b.dataset.ids.split(',') }); toast(r.approved ? `Approved. The client can see ${r.approved > 1 ? 'them' : 'it'} now.` : 'Already reviewed.'); show(); },
   retake(b) { sheet(`<h2>What should the crew fix?</h2><div class="chips">${['Too blurry', 'Too dark', 'Show more of the roof', 'Move closer'].map(w => `<button data-do="why" aria-pressed="false">${w}</button>`).join('')}</div><form data-form="retake" data-id="${b.dataset.id}">${field('reason', 'Reason', 'maxlength="200" required')}<p class="err"></p><button class="btn">Send to the crew</button></form>`); },
   skip(b) { sheet(`<h2>${tr("Can't get to: {side}", { side: tr(SIDE[b.dataset.side]).toLowerCase() })}</h2><p>${tr('The reason is saved with your name and the time.')}</p><div class="chips">${['Locked gate', 'Dog in the yard', 'Blocked by trees or a fence'].map(w => `<button data-do="why" aria-pressed="false">${tr(w)}</button>`).join('')}</div><form data-form="skip" data-job="${b.dataset.job}" data-phase="${b.dataset.phase}" data-side="${b.dataset.side}">${field('reason', tr('Reason'), 'maxlength="200" required')}<p class="err"></p><button class="btn">${tr('Skip this side')}</button></form>`); },
   why(b) { for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); document.getElementById('f-reason').value = b.textContent; },
-  async complete(b) { await api(`/jobs/${b.dataset.id}/complete`, { done: !!b.dataset.done }); toast(b.dataset.done ? 'Job marked complete. Reminders have stopped.' : 'Job is active again.'); show(); },
+  async complete(b) { await api(`/jobs/${b.dataset.id}/complete`, { done: !!b.dataset.done }); toast(b.dataset.done ? 'Job marked complete. Reminders have stopped.' : 'Job is active again.'); await show();
+    if (b.dataset.done) { const j = await api('/jobs/' + b.dataset.id); if (j.custPhone) sheet(`<h2>Job complete</h2><p>Text ${E(j.first)} their photos${j.review ? ' and your Google review link' : ''}?</p><a class="btn" style="margin-top:16px" href="${reviewSms(j)}">Text photos and review request</a>`); } },
   form(b) { const [t, path, body, btn] = FORMS[b.dataset.k]; sheet(`<h2>${t}</h2><form data-form="post" data-path="${path}">${body()}<p class="err"></p><button class="btn">${btn}</button></form>`); },
   async 'job-form'() {
     const { crews, managers } = await api('/people');
@@ -796,7 +886,7 @@ const forms = {
   async job(f) { await api('/jobs/' + f.dataset.id, Object.fromEntries(new FormData(f))); toast('Saved.'); document.activeElement?.blur(); show(); },
   // Photos go to the outbox first, so the crew can close the sheet and keep working.
   async photos(f) {
-    const { job, side, phase, replaces } = f.dataset, items = picks.map(({ taken, photo, thumb }) => ({ uid: me.id, job, side, phase, replaces, note: f.note.value, taken, photo, thumb }));
+    const { job, side, phase, replaces } = f.dataset, loc = await here(), items = picks.map(({ taken, photo, thumb }) => ({ uid: me.id, job, side, phase, replaces, note: f.note.value, taken, photo, thumb, ...loc }));
     picks = []; await Outbox.add(items); closeSheet(); flush();
     if (phase === 'after') show(true); else if (replaces) go('#/job/' + job); else show(true);
   },
@@ -818,7 +908,7 @@ function filter() { const q = find.trim().toLowerCase(); for (const b of app.que
 const outEl = document.getElementById('out');
 const flush = () => me && Outbox.flush(me.id, p => {
   const d = new FormData(); d.append('photo', p.photo, 'p.jpg'); d.append('thumb', p.thumb, 't.jpg');
-  for (const k of ['key', 'taken', 'note', 'side', 'phase', 'replaces']) if (p[k]) d.append(k, p[k]);
+  for (const k of ['key', 'taken', 'note', 'side', 'phase', 'replaces', 'lat', 'lng', 'markup']) if (p[k]) d.append(k, p[k]);
   return api(`/jobs/${p.job}/photos`, d, 90000);
 });
 function drawOut() {

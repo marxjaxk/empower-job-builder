@@ -47,7 +47,7 @@
   P.filter(p=>p.lat&&p.lng).forEach(p=>{
     pts.push([p.lat,p.lng]);
     L.circleMarker([p.lat,p.lng],{radius:8,weight:2,color:'#fff',fillColor:'#F26A21',fillOpacity:.95}).addTo(map)
-      .bindPopup(`<b>${esc(p.kind)}</b>${esc(p.town||'')}${p.yr?' · '+esc(p.yr):''}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions to drive by</a><br><a href="https://empowerrestorations.com/contact-us/" target="_top">Get a free inspection</a>`);
+      .bindPopup(`${p.photo&&/^https:\/\/qqkimnlhpqdgbxyqsruh\.supabase\.co\/storage\/v1\/object\/public\/site-photos\//.test(p.photo)?`<img src="${esc(p.photo)}" alt="Roof we finished" loading="lazy" style="display:block;width:220px;max-width:100%;height:150px;object-fit:cover;border-radius:8px;margin:0 0 6px">`:''}<b>${esc(p.kind)}</b>${esc(p.town||'')}${p.yr?' · '+esc(p.yr):''}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions to drive by</a><br><a href="https://empowerrestorations.com/contact-us/" target="_top">Get a free inspection</a>`);
   });
   const towns=new Set(P.map(p=>(p.town||'').split(',')[0]).filter(Boolean));
   document.getElementById('count').textContent=P.length?`${P.length} roofs`:'Roofs we\u2019ve done';
