@@ -294,7 +294,7 @@ async function findRoof() {
 function autoGables() {
   const S = skeleton(); if (!S) return; const G = {}, E = ends(S);
   if (M.google?.segments?.length) { for (const x of E) { const ux = x.b[0] - x.a[0], uy = x.b[1] - x.a[1], az = (Math.atan2(uy, -ux) * 180 / Math.PI + 360) % 360; // outward normal as a compass bearing
-      const hit = M.google.segments.some(s => { const d = Math.abs(((s.azimuth - az) + 540) % 360 - 180); return d < 35 && s.pitch >= 2; }); G[x.e] = !hit; } M.kind = Object.values(G).some(Boolean) ? (S.faces.length > 6 ? 'cutup' : 'gable') : (S.faces.length > 8 ? 'cutup' : 'hip'); }
+      const tot = M.google.segments.reduce((q, s) => q + s.areaSqft, 0) || 1, hit = M.google.segments.some(s => { const d = Math.abs(((s.azimuth - az) + 540) % 360 - 180); return d < 35 && s.pitch >= 2 && s.areaSqft >= tot * 0.06; }); G[x.e] = !hit; } M.kind = Object.values(G).some(Boolean) ? (S.faces.length > 6 ? 'cutup' : 'gable') : (S.faces.length > 8 ? 'cutup' : 'hip'); }
   else if (M.kind === 'gable' || M.kind === 'steep' || M.kind === 'cutup') for (const x of E) G[x.e] = true;
   M.gables = G;
 }
