@@ -104,7 +104,7 @@ details.tg{border-top:1px solid #ecebe7;padding:8px 0}details.tg:first-of-type{b
 details.tg>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:4px 0;font-size:15px}details.tg>summary::-webkit-details-marker{display:none}
 details.tg>summary::before{content:"\25B8";color:var(--mut);font-size:12px;transition:transform .15s}details.tg[open]>summary::before{transform:rotate(90deg)}
 .tgc{background:#ecebe7;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700;color:#444}details.tg[data-tg="u"] .tgc{background:var(--red);color:#fff}
-.tgh{margin-left:2px}
+.tgh{margin-left:2px}.tgall{margin-top:6px}
 .toolg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}
 .tcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:92px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .tcard b{font-size:17px}.tcard span{font-size:13.5px;color:var(--mut);font-weight:500}.tcard:hover{border-color:var(--o)}.tcard:disabled{opacity:.55}
@@ -1101,12 +1101,12 @@ const PGRP={sales:['lead','measuring','proposal','sent','sold'],prod:['sold','pr
 function pGroup(){try{const g=localStorage.getItem(KEY+'.pgrp');return PGRP[g]?g:'sales'}catch(e){return 'sales'}}
 function setPGroup(g){try{localStorage.setItem(KEY+'.pgrp',g)}catch(e){}}
 /* ---------- Home: today at a glance ---------- */
+function firstName(){const nm=String(me().name||'').trim().split(/\s+/)[0];if(nm)return nm;const e=String(myEmail()||'').split('@')[0].split(/[._-]/)[0];return e?e[0].toUpperCase()+e.slice(1):'Me'}
 const TGO={};
 function renderHome(){
   const crw=role()==='crew';
   $('#crewHome').hidden=!crw;$('#homeMain').hidden=crw;document.querySelector('#v-home .ptools').hidden=crw;
-  const nm=String(me().name||'').split(' ')[0],hr=new Date().getHours();
-  $('#homeHi').textContent=`Good ${hr<12?'morning':hr<17?'afternoon':'evening'}${nm?', '+nm:''}`;
+  $('#homeHi').textContent='Today';
   if(crw){$('#crewHome').innerHTML=crewHome();return}
   renderBell();renderPushNudge();
   const bc=$('#briefCard');if(bc){bc.hidden=false;bc.innerHTML=briefCard()}
@@ -1117,7 +1117,7 @@ function renderHome(){
     .map(([l,v,g])=>`<button type="button" class="tile" data-tile="${g}"><b>${v}</b><span>${l}</span></button>`).join('');
   const T=todos(),isFU=t=>t[3]!=null||/no activity|follow up/i.test(t[2]);
   const urgent=T.filter(t=>t[0]===0),fu=T.filter(t=>t[0]!==0&&isFU(t)),other=T.filter(t=>t[0]!==0&&!isFU(t));
-  const grp=(id,title,L,open,hint)=>L.length?`<details class="tg" data-tg="${id}"${(TGO[id]??open)?' open':''}><summary><b>${title}</b><span class="tgc">${L.length}</span>${hint?`<span class="fine tgh">${hint}</span>`:''}</summary>${todoHtml(L)}</details>`:'';
+  const grp=(id,title,L,open,hint)=>{if(!L.length)return '';const all=TGO[id+'all'],S=all?L:L.slice(0,6);return `<details class="tg" data-tg="${id}"${(TGO[id]??open)?' open':''}><summary><b>${title}</b><span class="tgc">${L.length}</span>${hint?`<span class="fine tgh">${hint}</span>`:''}</summary>${todoHtml(S)}${L.length>6?`<button type="button" class="g sm tgall" data-tgall="${id}">${all?'Show less':'Show all '+L.length}</button>`:''}</details>`};
   const tc=$('#todoCard');tc.hidden=false;
   tc.innerHTML=`<h2 class="todo-h">To do</h2>${T.length?grp('u','Needs you now',urgent,true,'')+grp('o','Coming up',other,urgent.length<4,'')+grp('f','Follow-ups',fu,false,'quiet leads and customers to check in with'):'<p class="fine">Nothing waiting. Nice.</p>'}`;
 }
@@ -3140,7 +3140,7 @@ function briefCard(){
   return `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2 class="todo-h" style="margin-bottom:2px">Good ${hr<12?'morning':hr<17?'afternoon':'evening'}${me().name?', '+esc(me().name.split(/\s+/)[0]):''}</h2><p class="fine" style="margin:0">${d}${b.wx.length?' · '+b.wx.map(esc).join(' · '):''}</p></div>
    <div class="row" style="gap:6px"><button class="g sm" id="briefCopy">Copy</button><button class="g sm" id="briefText">Text it</button></div></div>
    ${b.S.length?b.S.map(s=>`<h3 class="bh">${s.h}</h3><ul class="brief">${s.items.map(i=>`<li>${i.rt?`<button class="lnk" data-route="${i.rt}">${esc(i.t)}</button>`:i.j?`<button class="lnk" data-open="${i.j.id}">${esc(i.t)}</button>`:i.v?`<button class="lnk" data-v="${i.v}">${esc(i.t)}</button>`:esc(i.t)}</li>`).join('')}</ul>`).join(''):'<p class="fine">Nothing scheduled today or tomorrow.</p>'}
-   <p class="fine" style="margin-top:8px">${b.todo?`${b.todo} item${b.todo===1?'':'s'} on the to-do list below${b.urgent?`, <b style="color:var(--red)">${b.urgent} urgent</b>`:''}.`:'To-do list is clear.'}</p>`;
+   <p class="fine" style="margin-top:8px">${b.todo?`${b.todo} item${b.todo===1?'':'s'} on the to-do list${b.urgent?`, <b style="color:var(--red)">${b.urgent} urgent</b>`:''}.`:'To-do list is clear.'}</p>`;
 }
 
 /* ===================== Batch 3: picks, status page, storms, office tools ===================== */
@@ -3942,7 +3942,7 @@ function show(v){if(v!=="map"&&typeof kxOn==="function"&&kxOn())closeKX();
   document.querySelectorAll('#bnav [data-bv]').forEach(b=>b.classList.toggle('on',navOn(b.dataset.bv)));
   appPick(v);
   document.querySelectorAll('#nav > button').forEach(b=>b.classList.toggle('on',navOn(b.dataset.v)));
-  if(user){const un=$('#umName');if(un)un.textContent=String(me().name||myEmail()||'Me').split(/[\s@]/)[0]}
+  if(user){const un=$('#umName');if(un)un.textContent=firstName()}
   if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney();const bs=$('#billShow');if(bs)bs.hidden=!canMoney();const bp=$('#billPipe');if(bp)bp.hidden=!canMoney()||!window.__billOpen}
   if(v==='cal'){renderCal();loadWx().then(()=>{if(view==='cal')renderCal()})}
   if(v==='reports'){renderReports();loadWx().then(()=>{if(view==='reports')renderReports()})}
@@ -3967,6 +3967,7 @@ document.addEventListener('click',e=>{
   if(b.id==='jobMoreBtn'){const m=$('#jobMenu');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));return}
   if(b.dataset.pgrp){setPGroup(b.dataset.pgrp);return renderJobs()}
   if(b.dataset.tile){setPGroup(b.dataset.tile);return show('jobs')}
+  if(b.dataset.tgall){const k=b.dataset.tgall+'all';TGO[k]=!TGO[k];return renderHome()}
   if(b.id==='homeNew')return $('#newJob').click();
   if(b.id==='homeKnock'||b.id==='toolKnock')return $('#knockGo').click();
   if(b.dataset.v)return show(b.dataset.v);
