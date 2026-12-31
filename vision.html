@@ -182,6 +182,8 @@ a.side{display:block;border-left:0;box-shadow:inset 0 0 0 2px #b3261e}
 .top .crm{margin-left:auto;width:auto;padding:0 14px;border-radius:99px;background:#111;color:#fff;font-weight:900;font-size:14px;text-decoration:none}.top .crm+.ic{margin-left:6px!important}
 .login form label{margin-top:12px}
 [data-do=job-form],[data-do=share],[data-do=form],.tabs{display:none!important}
+#vInv .chips{display:flex;flex-wrap:wrap;margin:12px 0 4px;gap:8px}#vInv .chips .ivr{margin:0}.ivr{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid #ddd;border-radius:999px;font-weight:700;cursor:pointer}.ivr:has(input:checked){border-color:#F26A21;background:#fff3ea}.ivr input{accent-color:#F26A21;width:18px;height:18px}
+#vInv .btn{margin-top:12px;width:100%}.ivout{margin-top:14px;padding:12px;border-radius:12px;background:#fff3ea}.ivout input{width:100%;margin-top:6px}.ivb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ivb .btn{margin-top:10px;text-align:center;text-decoration:none;padding-left:6px;padding-right:6px}
 .report .rhead{display:flex;gap:16px;align-items:center;padding:18px 16px 4px}.report .rhead img{width:120px}.report .rhead h2{font-size:20px}
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 10px}.rp{margin:0;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #5a3a2018;break-inside:avoid}.rp img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.rp figcaption{padding:8px 10px;font-size:14px}
 @media print{.top,.nav,.foot,#out,#toast,.noprint{display:none!important}body,#app,.ph{background:#fff!important}#app{max-width:none}main{overflow:visible!important}.rgrid{grid-template-columns:repeat(2,1fr)}.rsec{break-inside:auto}.rp{box-shadow:none;border:1px solid #ccc}}.login .card p.mut{margin-top:6px}
@@ -682,9 +684,9 @@ const screens = {
   },
   async people() {
     const { crews, managers } = await api('/people');
-    const who = (p, lead) => `<div class="person"><span><b>${E(p.name)}</b><br><span class="mut">${p.phone ? (lead ? 'Crew lead, ' : '') + phone(p.phone) : 'Joined by shared link'}</span></span>${p.id === me.id || (!lead && !me.admin) ? '' : `<button class="lnk" data-do="remove" data-id="${p.id}" data-name="${E(p.name)}">Remove</button>`}</div>`;
+    const who = (p, lead) => `<div class="person"><span><b>${E(p.name)}</b><br><span class="mut">${[lead ? 'Crew lead' : '', p.phone ? phone(p.phone) : '', E(p.email || '')].filter(Boolean).join(' · ')}</span></span>${lead && me.admin && p.email ? `<button class="lnk" data-relink="${E(p.email)}" data-name="${E(p.name)}">New sign-in link</button>` : ''}</div>`;
     return bar() + `<main>${band('<h2>People</h2>')}${crews.map(c => `<section class="sec"><h3>${E(c.name)}</h3>${c.people.map(p => who(p, 1)).join('')}<button class="lnk" data-do="share" data-crew="${c.id}">Share crew login</button></section>`).join('') || '<p class="empty mut">Add a crew before you add your first job.</p>'}
-      <section class="sec"><h3>Project managers</h3>${managers.map(p => who(p)).join('')}</section><div class="pad stack"><button class="btn" data-do="form" data-k="crew">Add a crew</button>${me.admin ? '<button class="btn l" data-do="form" data-k="manager">Add a project manager</button>' : ''}</div></main>${nav(me.admin ? 'admin' : 'people')}`;
+      <section class="sec"><h3>Project managers</h3>${managers.map(p => who(p)).join('')}</section>${invForm()}</main>${nav(me.admin ? 'admin' : 'people')}`;
   },
   async admin() {
     const a = await api('/admin'), kinds = ['All', 'Managers', 'Crew', 'Clients', 'Off'], kind = u => u.off ? 4 : { pm: 1, crew: 2, client: 3 }[u.role], l = a.users.filter(u => !who || kind(u) === who);
@@ -692,7 +694,7 @@ const screens = {
       <div class="sec"><h3>All users</h3><input id="find" type="search" aria-label="Search people" placeholder="Search name, number or address" value="${E(find)}" style="margin-top:10px"><div class="chips">${kinds.map((k, i) => `<button data-do="who" data-i="${i}" aria-pressed="${who === i}">${k} ${i ? a.users.filter(u => kind(u) === i).length : a.users.length}</button>`).join('')}</div>
       ${l.map(u => `<button class="person user" data-do="user" data-id="${u.id}" data-q="${E([u.name, u.phone, phone(u.phone), u.email, u.crew, ...u.jobs].join(' ').toLowerCase())}"><span><b>${E(u.name)}</b> <em class="role ${u.off ? 'off' : u.role}">${u.off ? 'Off' : roleOf(u)}</em><br><span class="mut">${[u.phone ? phone(u.phone) : 'Joined by crew link', u.role === 'client' ? u.jobs.join(', ') : u.role === 'crew' ? E(u.crew) : `${u.jobs.length} active job${u.jobs.length === 1 ? '' : 's'}`].map((x, i) => i && u.role !== 'crew' ? E(x) : x).filter(Boolean).join('<br>')}<br>${u.seen ? 'Last opened ' + when(u.seen) : 'Has not logged in yet'}</span></span></button>`).join('') || '<p class="mut">Nobody here.</p>'}</div>
       ${a.trash.length ? `<section class="sec"><h3>Deleted jobs</h3>${a.trash.map(j => `<div class="person"><span>${E(j.address)}</span><button class="lnk" data-do="restore" data-kind="jobs" data-id="${j.id}">Restore</button></div>`).join('')}</section>` : ''}
-      <div class="pad stack"><a class="btn" href="#/people">Crews and crew links</a><button class="btn l" data-do="form" data-k="manager">Add a project manager</button></div></main>${nav('admin')}`;
+      <div class="pad stack"><a class="btn" href="#/people">Invite crews and people</a></div></main>${nav('admin')}`;
   },
   async settings() {
     const on = me.alerts === 'app' || me.alerts === 'text', home = standalone();
@@ -704,6 +706,47 @@ const screens = {
       <div class="pad"><button class="btn l" data-do="logout">${tr('Log out')}</button></div></main>`;
   },
 };
+/* ---- Invite crews and project managers (owners only; same invite as CRM Settings > App logins) ---- */
+const invForm = () => !me.admin ? '<p class="pad mut">Ask an owner to invite new crew members.</p>' : `<section class="sec" id="vInv"><h3>Invite someone</h3>
+  <p class="mut">They get a link to make their own password. It works once and expires in about an hour. Crew leads see only their crew's jobs, and never prices.</p>
+  <div class="chips" role="radiogroup" aria-label="Who are you inviting">${[['crew', 'Crew lead'], ['rep', 'Project manager']].map(([k, l], i) => `<label class="ivr"><input type="radio" name="ivRole" value="${k}"${i ? '' : ' checked'}> ${l}</label>`).join('')}</div>
+  ${field('ivName', 'Name', 'autocomplete="off" required maxlength="80"')}${field('ivEmail', 'Email they will sign in with', 'type="email" autocomplete="off" required')}${field('ivPhone', 'Mobile number', 'type="tel" autocomplete="off"')}
+  <button class="btn" type="button" id="vInvGo">Make invite link</button><div id="vInvOut" aria-live="polite"></div></section>`;
+async function inviteCall(email) {
+  const tok = (await sb.auth.getSession()).data.session?.access_token;
+  const r = await window.fetch(CFG.url + '/functions/v1/account', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: CFG.key }, body: JSON.stringify({ action: 'invite', email }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || 'Could not make the link. Try again.');
+  return { link: new URL('index.html', location.href).href + '?invite=' + encodeURIComponent(j.token) + (j.type === 'recovery' ? '&k=recovery' : '') + '&app=vision', existed: j.existed };
+}
+async function addToTeam(name, email, role, ph) {
+  const st = await sb.from('settings').select('data').eq('id', 1).maybeSingle(); if (st.error) throw new Error('Could not save them to the team.');
+  const data = st.data?.data || {}, team = data.team || [];
+  if (team.some(t => lc(t.email) === email)) return;
+  data.team = [...team, { name, email, role, phone: ph, comm: '', basis: 'profit' }];
+  const w = await sb.from('settings').upsert({ id: 1, data, updated_at: new Date().toISOString(), updated_by: lc(user?.email) }); if (w.error) throw new Error('Could not save them to the team.');
+  SAT = 0;
+}
+const invOut = (name, email, link, existed) => { const first = String(name || '').split(/\s+/)[0] || 'there', home = new URL('vision.html', location.href).href,
+  msg = existed ? `Hi ${first}, here's your link to set your Empower password (works once, expires in an hour): ${link}  After that, sign in anytime at ${home}` : `Hi ${first}, you're invited to Empower Vision, our job photo app. Open this link to make your password (works once, expires in an hour): ${link}  After that, sign in anytime at ${home}`;
+  return `<div class="ivout"><p><b>${existed ? 'New sign-in link for ' : 'Invite link for '}${E(name || email)}</b></p><input readonly value="${E(link)}" onclick="this.select()" aria-label="Invite link"><div class="ivb"><button class="btn" type="button" data-ivcopy="${E(link)}">Copy link</button><a class="btn l" href="sms:?&body=${encodeURIComponent(msg)}">Text it</a><a class="btn l" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Your Empower Vision sign-in')}&body=${encodeURIComponent(msg)}">Email it</a></div></div>`; };
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#vInvGo,[data-relink],[data-ivcopy]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if (b.dataset.ivcopy) { navigator.clipboard?.writeText(b.dataset.ivcopy).then(() => { b.textContent = 'Copied'; }, () => toast('Press and hold the link to copy it.')); return; }
+  const out = document.getElementById('vInvOut');
+  if (b.dataset.relink) {
+    b.disabled = true; const t = b.textContent; b.textContent = 'Making link…';
+    try { const r = await inviteCall(b.dataset.relink); out.innerHTML = invOut(b.dataset.name, b.dataset.relink, r.link, true); out.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    catch (x) { toast(x.message); } b.disabled = false; b.textContent = t; return;
+  }
+  const name = document.getElementById('f-ivName').value.trim(), email = lc(document.getElementById('f-ivEmail').value), ph = document.getElementById('f-ivPhone').value.trim(), role = document.querySelector('input[name=ivRole]:checked')?.value || 'crew';
+  if (!name) { toast('Add their name.'); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Enter the email they will sign in with.'); return; }
+  b.disabled = true; b.textContent = 'Making link…';
+  try { const r = await inviteCall(email); await addToTeam(name, email, role, ph); out.innerHTML = invOut(name, email, r.link, r.existed); out.scrollIntoView({ behavior: 'smooth', block: 'center' }); ['f-ivName', 'f-ivEmail', 'f-ivPhone'].forEach(id => document.getElementById(id).value = ''); }
+  catch (x) { toast(x.message); }
+  b.disabled = false; b.textContent = 'Make invite link';
+}, true);
 const roleOf = u => u.role === 'pm' ? (u.admin ? 'Admin' : 'Project manager') : u.role === 'crew' ? (u.lead ? 'Crew lead' : 'Crew') : 'Client';
 const jobTabs = (j, on) => `<div class="tabs">${[['job', 'Photos'], ['edit', 'Edit']].map(([k, l], i) => `<a href="#/${k}/${j.id}"${i === on ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</div>`;
 const contactFoot = j => j?.pm ? `<div class="foot"><button class="btn k" data-do="contact" data-name="${E(j.pm.name)}" data-tel="${E(j.pm.phone)}">${I.call}Contact my project manager</button></div>` : '';

@@ -3902,7 +3902,7 @@ $('#npForm').addEventListener('submit',async e=>{
   e.preventDefault();const p1=$('#npPass').value,p2=$('#npPass2').value,m=$('#npMsg');m.textContent='';
   if(p1.length<8){m.textContent='Use at least 8 characters.';return}
   if(p1!==p2){m.textContent="Those don't match. Type the same password twice.";return}
-  try{const{data,error}=await sb.auth.updateUser({password:p1});if(error)throw error;user=data.user||user;$('#npPass').value='';$('#npPass2').value='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
+  try{const{data,error}=await sb.auth.updateUser({password:p1});if(error)throw error;user=data.user||user;$('#npPass').value='';$('#npPass2').value='';try{if(sessionStorage.getItem('ejbAfter')==='vision'){sessionStorage.removeItem('ejbAfter');location.href='vision.html';return}}catch(x){}show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
   catch(err){m.textContent="Couldn't save it: "+(err.message||'try again')}
 });
 
@@ -4352,6 +4352,7 @@ async function boot(){
   try{sb=window.supabase.createClient(conf.url,conf.key)}catch(e){$('#cfgMsg').textContent='That URL or key did not work.';return show('setup')}
   const qp=new URLSearchParams(location.search),rt=qp.get('reset')||qp.get('invite'),isInv=!!qp.get('invite'),otype=qp.get('invite')&&qp.get('k')!=='recovery'?'invite':'recovery';
   if(rt){
+    try{if(qp.get('app')==='vision')sessionStorage.setItem('ejbAfter','vision')}catch(e){}
     try{history.replaceState(null,'',location.pathname)}catch(e){}
     try{const{data,error}=await sb.auth.verifyOtp({token_hash:rt,type:otype});if(error)throw error;user=data.user||data.session?.user;
       $('#npTitle').textContent=isInv?'Welcome to the Empower Job Builder':'Set a new password';
