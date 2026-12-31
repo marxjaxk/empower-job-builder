@@ -299,9 +299,12 @@ async function findRoof() {
 // Which ends are gables: Google's roof faces when we have them, else the roof type the rep picked.
 function autoGables() {
   const S = skeleton(); if (!S) return; const G = {}, E = ends(S);
-  if (M.google?.segments?.length) { for (const x of E) { const ux = x.b[0] - x.a[0], uy = x.b[1] - x.a[1], az = (Math.atan2(uy, -ux) * 180 / Math.PI + 360) % 360; // outward normal as a compass bearing
-      const tot = M.google.segments.reduce((q, s) => q + s.areaSqft, 0) || 1, hit = M.google.segments.some(s => { const d = Math.abs(((s.azimuth - az) + 540) % 360 - 180); return d < 35 && s.pitch >= 2 && s.areaSqft >= tot * 0.06; }); G[x.e] = !hit; } M.kind = Object.values(G).some(Boolean) ? (S.faces.length > 6 ? 'cutup' : 'gable') : (S.faces.length > 8 ? 'cutup' : 'hip'); }
-  else if (M.kind === 'gable' || M.kind === 'steep' || M.kind === 'cutup') for (const x of E) G[x.e] = true;
+  // Tested on 20 FirstMate roofs: gable unless Google sees a roof face at that end about the size a hip end would be.
+  if (M.google?.segments?.length) { const pfv = pf(+M.pitch || 6);
+    for (const x of E) { const ux = x.b[0] - x.a[0], uy = x.b[1] - x.a[1], az = (Math.atan2(uy, -ux) * 180 / Math.PI + 360) % 360, exp = x.w * x.w / 4 * pfv;
+      const best = M.google.segments.filter(s => Math.abs(((s.azimuth - az) + 540) % 360 - 180) < 25).reduce((q, s) => Math.max(q, s.areaSqft), 0); G[x.e] = !(best >= exp * 0.8 && best <= exp * 2.2); }
+    const nh = E.filter(x => !G[x.e]).length; M.kind = S.faces.length > 8 ? 'cutup' : nh && nh === E.length ? 'hip' : 'gable'; }
+  else if (M.kind !== 'hip') for (const x of E) G[x.e] = true;
   M.gables = G;
 }
 function draw() {
