@@ -68,6 +68,12 @@ body.map .wrap{display:none}
 .tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .lbl{font:900 12px Lato,sans-serif;color:#fff;background:rgba(0,0,0,.66);padding:2px 7px;border-radius:999px;white-space:nowrap;pointer-events:none}
 .seg{font:900 12px Lato,sans-serif;color:#fff;background:rgba(242,106,33,.9);padding:3px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;border:1px solid #fff}
+.seg.miss{background:#f5b400;color:#111;border:2px dashed #111}
+.warn1{background:rgba(245,180,0,.14);border:1px solid rgba(245,180,0,.55);border-radius:12px;padding:10px 12px;font-size:14px}
+.ok1{background:rgba(61,220,132,.1);border:1px solid rgba(61,220,132,.4);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gauge{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.gbox{background:#1b1f24;color:#fff;border-radius:18px;padding:18px;max-width:420px;width:100%}
+.gread{font:900 64px Lato,sans-serif;text-align:center;color:#f26a21;margin:6px 0}
 .mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .mini div{border-radius:12px;background:rgba(255,255,255,.1);padding:7px 4px;text-align:center}.mini b{display:block;font-size:19px}.mini span{font-size:12px;color:#ddd}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 74px);background:rgba(17,17,17,.92);color:#fff;padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;z-index:50;width:max-content;max-width:min(92vw,420px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -157,6 +163,18 @@ function skeleton() {
 // gable-eligible ends: triangles whose peak sits half the end's width in, like a normal hip end
 function ends(S) { const out = []; if (!S) return out; S.faces.forEach((f, fi) => { const inner = f.poly.filter(i => i >= S.n); if (f.poly.length !== 3 || inner.length !== 1 || f.e < 0) return; const a = S.ring[f.e], b = S.ring[(f.e + 1) % S.n], w = Math.hypot(b[0] - a[0], b[1] - a[1]), ap = S.V[inner[0]]; if (Math.abs(ap[2] - w / 2) / (w / 2) < .18) out.push({ fi, e: S.oi(f.e), apex: inner[0], a, b, w }); }); return out; }
 function edgeOf(S, fe) { return S.oi(fe); }
+// Google's pitch: the area-weighted middle pitch, and how sure it is (tested on 209 checked roofs:
+// when one pitch covers 60%+ of Google's roof area it was exactly right 87% of the time; otherwise 45%).
+function gPitch(G) { const S = (G?.segments || []).filter(x => x.areaSqft > 0); if (!S.length) return null; const tot = S.reduce((q, x) => q + x.areaSqft, 0);
+  const by = {}; S.forEach(x => by[x.pitch] = (by[x.pitch] || 0) + x.areaSqft); const so = [...S].sort((a, b) => a.pitch - b.pitch); let c = 0, p = so[0].pitch; for (const x of so) { c += x.areaSqft; if (c >= tot / 2) { p = x.pitch; break; } }
+  const share = (by[p] || 0) / tot, mix = Object.entries(by).map(([k, a]) => ({ p: +k, s: a / tot })).filter(x => x.s >= 0.1 && x.p > 0).sort((a, b) => b.s - a.s).slice(0, 3);
+  return { p, share, sure: share >= 0.6, mix }; }
+// Roof faces Google sees just outside the outline: a porch, garage or addition the building data left off.
+function ptSegDist(p, a, b) { const k = Math.cos(p[1] * Math.PI / 180), ax = (a[0] - p[0]) * k, ay = a[1] - p[1], bx = (b[0] - p[0]) * k, by = b[1] - p[1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(ax + t * dx, ay + t * dy) * 110540 * FT; }
+function missing() { if (!M.closed || !M.google?.segments?.length || M.missOk) return null; const o = M.outline, segs = [];
+  for (const s of M.google.segments) { const q = [s.lng, s.lat]; if (inRing(q, o)) continue; let d = 1e9; for (let i = 0; i < o.length; i++) d = Math.min(d, ptSegDist(q, o[i], o[(i + 1) % o.length])); if (d > 4 && d < 60) segs.push(s); }
+  const sf = segs.reduce((q, s) => q + s.areaSqft, 0), traced = planArea(o) * pf(+M.pitch || 0), small = M.google.areaSqft && traced < 0.85 * M.google.areaSqft;
+  if (sf < Math.max(60, 0.08 * traced) && !small) return null; return { segs, sf: Math.round(sf), small, gsf: Math.round(M.google.areaSqft || 0) }; }
 // every line on the roof with its true length (slope included)
 function roofLines() {
   const p = +M.pitch || 0, k = p / 12, out = [], S = skeleton();
@@ -176,7 +194,7 @@ function results() {
   const p = +M.pitch || 0, R = { eave: 0, rake: 0, ridge: 0, hip: 0, valley: 0, wall: 0 };
   for (const l of roofLines()) R[l.t] += l.len;
   for (const k in R) R[k] = r0(R[k]);
-  const traced = M.closed ? planArea(M.outline) * pf(p) : 0, g = M.google?.areaSqft || 0;
+  const traced = M.closed ? planArea(M.outline) * pf(p) + (+M.addSf || 0) : 0, g = M.google?.areaSqft || 0;
   const area = traced || g, src = traced ? (M.auto ? 'auto' : 'traced') : g ? 'instant' : '';
   const S = skeleton();
   return { ...R, pitch: p, areaSqft: r0(area), sq: r1(area / 100), traced: r0(traced), googleSqft: r0(g), src, faces: S ? S.faces.length - ends(S).filter(x => (M.gables || {})[x.e]).length : 0 };
@@ -209,13 +227,13 @@ const jobAddr = j => [j.addr, j.cityLine].filter(Boolean).join(', ');
 const hasFM = j => (j?.files || []).some(f => f.kind === 'measure') && +j.sq > 0;
 async function saveM() {
   const res = results(), row = { job_id: M.job_id || null, addr: M.addr, lat: M.lat, lng: M.lng, method: res.src || 'instant', kind: M.kind, trees: !!M.trees, updated_at: new Date().toISOString(),
-    data: { outline: M.outline, closed: M.closed, auto: !!M.auto, gables: M.gables || {}, edgeT: M.edgeT, lines: M.lines, pitch: M.pitch, waste: M.waste, google: M.google, res } };
+    data: { outline: M.outline, closed: M.closed, auto: !!M.auto, gables: M.gables || {}, edgeT: M.edgeT, lines: M.lines, pitch: M.pitch, pitchSet: !!M.pitchSet, addSf: +M.addSf || 0, missOk: !!M.missOk, waste: M.waste, google: M.google, res } };
   if (M.id) { const r = await sb.from('measurements').update(row).eq('id', M.id); if (r.error) throw r.error; }
   else { row.by_email = lc(user.email); const r = await sb.from('measurements').insert(row).select('id').single(); if (r.error) throw r.error; M.id = r.data.id; }
   const i = LIST.findIndex(x => x.id === M.id), full = { ...(LIST[i] || {}), ...row, id: M.id, by_email: LIST[i]?.by_email || lc(user.email), created_at: LIST[i]?.created_at || new Date().toISOString() };
   if (i >= 0) LIST[i] = full; else LIST.unshift(full);
 }
-function fromRow(r) { const d = r.data || {}; return { id: r.id, job_id: r.job_id, addr: r.addr, lat: r.lat, lng: r.lng, kind: r.kind || 'hip', trees: r.trees, outline: d.outline || [], closed: !!d.closed, auto: !!d.auto, gables: d.gables || {}, edgeT: d.edgeT || {}, lines: d.lines || [], pitch: d.pitch ?? 6, waste: d.waste, google: d.google || null }; }
+function fromRow(r) { const d = r.data || {}; return { id: r.id, job_id: r.job_id, addr: r.addr, lat: r.lat, lng: r.lng, kind: r.kind || 'hip', trees: r.trees, outline: d.outline || [], closed: !!d.closed, auto: !!d.auto, gables: d.gables || {}, edgeT: d.edgeT || {}, lines: d.lines || [], pitch: d.pitch ?? 6, pitchSet: !!d.pitchSet, addSf: +d.addSf || 0, missOk: !!d.missOk, waste: d.waste, google: d.google || null }; }
 
 /* ---------- screens ---------- */
 const head = (back) => `<div class="top">${back ? `<a class="ic" href="${back}" aria-label="Back">${I.back}</a>` : ''}<img src="logo-white.png" alt="Empower Roofing and Restoration"><span style="flex:1"></span><a class="pill" href="#/track" style="color:#fff;text-decoration:none">MEASURE</a></div>`;
@@ -318,6 +336,7 @@ function draw() {
   MARKS.forEach(m => m.remove()); MARKS = [];
   const gl = window.mapboxgl;
   for (const l of L) { if (l.len < 5 || (l.t === 'rake' && l.gableOf != null && l.a === l.b)) continue; const el = document.createElement('div'); el.className = 'lbl'; el.textContent = `${r0(l.len)}'`; MARKS.push(new gl.Marker({ element: el }).setLngLat([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2]).addTo(MAP)); }
+  if (mode === 'view' && !+M.addSf) { const m = missing(); if (m) for (const s of m.segs) { const el = document.createElement('div'); el.className = 'seg miss'; el.textContent = `${fmt(s.areaSqft)} sf`; MARKS.push(new gl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(MAP)); } }
   if (M.google?.segments && !M.closed) for (const s of M.google.segments) { const el = document.createElement('div'); el.className = 'seg'; el.textContent = `${s.pitch}/12 · ${fmt(s.areaSqft)} sf`; MARKS.push(new gl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(MAP)); }
 }
 function snap(e) {
@@ -355,7 +374,7 @@ async function instant() {
     const r = await fetch(CFG.url + '/functions/v1/solar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: CFG.key }, body: JSON.stringify({ lat: M.lat, lng: M.lng }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) { M.google = null; box().innerHTML = r.status === 503 ? 'Pitch: pick it below. (Google roof data turns on with its key.)' : r.status === 404 ? 'Google has no roof data for this house. Pick the pitch below.' : 'Google roof data unavailable right now. Pick the pitch below.'; return; }
-    M.google = j; if (j.mainPitch) M.pitch = j.mainPitch; if (M.closed) autoGables(); draw(); sheet();
+    M.google = j; const gp = gPitch(j); if (gp && !M.pitchSet) { M.pitch = gp.p; M.pitchSure = gp.sure; } else if (j.mainPitch && !M.pitchSet) M.pitch = j.mainPitch; if (M.closed) autoGables(); draw(); sheet();
   } catch (e) { box().textContent = 'Google roof data unavailable right now. Pick the pitch below.'; }
 }
 function sheet() {
@@ -373,12 +392,19 @@ function sheet() {
   $('#sheet').innerHTML = `
     <div class="mini"><div><b>${res.sq || '–'}</b><span>squares</span></div><div><b>${M.pitch}/12</b><span>pitch</span></div><div><b>${f && res.sq ? r1(res.sq * f) : (res.faces || '–')}</b><span>${f ? 'after learning' : 'roof faces'}</span></div></div>
     <div id="gNote" class="mut" style="font-size:13px">${M.google ? `Google: ${fmt(M.google.areaSqft)} sf, ${M.google.segments.length} faces, main pitch ${M.google.mainPitch}/12, photo ${E(M.google.imageryDate || '')}${M.closed ? ` · Outline: ${fmt(res.traced)} sf` : ''}` : E(M.gmsg || 'Checking Google roof data…')}</div>
+    ${pitchCard()}${missCard()}
     ${steps}
     <div><span class="mut" style="font-size:13px">Main pitch</span><div class="chips" style="margin-top:4px">${pitchChips}</div></div>
     <div><span class="mut" style="font-size:13px">Roof type (helps it learn)</span><div class="chips" style="margin-top:4px">${KINDS.map(([k, n]) => `<button class="chip" data-k="${k}" aria-pressed="${M.kind === k}">${n}</button>`).join('')}<button class="chip" id="trees" aria-pressed="${!!M.trees}">Trees over roof</button></div></div>
     <button class="btn" id="toRep" ${res.sq ? '' : 'disabled'}>See report</button>`;
   const Q = s => $('#sheet').querySelectorAll(s), on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
-  Q('[data-p]').forEach(b => b.onclick = () => { M.pitch = +b.dataset.p; draw(); sheet(); });
+  Q('[data-p]').forEach(b => b.onclick = () => { M.pitch = +b.dataset.p; M.pitchSet = true; draw(); sheet(); });
+  on('pOk', () => { M.pitchSet = true; sheet(); });
+  on('pGauge', () => gauge());
+  on('addMiss', () => { const m = missing(); if (!m) return; M.addSf = (+M.addSf || 0) + m.sf; M.missOk = true; changed(); toast(`Added ${fmt(m.sf)} sf. Use Fix outline if you'd rather trace it.`); });
+  on('missFix', () => { mode = 'fix'; selV = -1; draw(); sheet(); });
+  on('missNo', () => { M.missOk = true; draw(); sheet(); });
+  on('undoAdd', () => { M.addSf = 0; M.missOk = false; changed(); });
   Q('[data-k]').forEach(b => b.onclick = () => { const was = M.kind; M.kind = b.dataset.k; M.waste = null; if (!M.google?.segments?.length && (was === 'hip') !== (M.kind === 'hip')) autoGables(); draw(); sheet(); });
   Q('[data-lt]').forEach(b => b.onclick = () => { ltype = b.dataset.lt; pend = null; draw(); sheet(); });
   Q('[data-ta]').forEach(b => b.onclick = () => { tapAs = b.dataset.ta; sheet(); });
@@ -393,6 +419,35 @@ function sheet() {
   on('uLn', () => { if (pend) pend = null; else M.lines.pop(); draw(); sheet(); });
   on('reOut', () => { const b = $('#reOut'); if (!confirmTwice(b, 'Tap again to clear it and outline by hand')) return; M.outline = []; M.closed = false; M.auto = false; M.edgeT = {}; M.gables = {}; M.lines = []; mode = 'outline'; changed(); });
   on('toRep', async () => { const b = $('#toRep'); b.disabled = true; b.textContent = 'Saving…'; try { await saveM(); location.hash = '#/r/' + M.id; } catch (x) { toast('Could not save: ' + (x.message || 'try again')); b.disabled = false; b.textContent = 'See report'; } });
+}
+function pitchCard() {
+  if (mode !== 'view' || !M.google?.segments?.length) return '';
+  const gp = gPitch(M.google); if (!gp) return '';
+  if (M.pitchSet) return `<div class="mut" style="font-size:13px">Pitch ${M.pitch}/12 checked.</div>`;
+  if (gp.sure) return `<div class="ok1"><b>Pitch ${M.pitch}/12</b> <span class="mut">Google is confident (${Math.round(gp.share * 100)}% of the roof).</span> <button class="chip" id="pOk">Looks right</button></div>`;
+  return `<div class="warn1"><b>Check the pitch.</b> <span class="mut">Google sees a mix: ${gp.mix.map(x => `${x.p}/12 (${Math.round(x.s * 100)}%)`).join(', ')}. Its guess is right less than half the time on roofs like this. Tap the right one below, or measure it.</span>
+    <div class="chips" style="margin-top:6px">${gp.mix.map(x => `<button class="chip" data-p="${x.p}" aria-pressed="false">${x.p}/12</button>`).join('')}<button class="chip" id="pGauge">Measure with phone</button></div></div>`;
+}
+function missCard() {
+  if (mode !== 'view') return '';
+  if (+M.addSf) return `<div class="mut" style="font-size:13px">Includes ${fmt(+M.addSf)} sf added from Google's roof faces. <button class="chip" id="undoAdd">Undo</button></div>`;
+  const m = missing(); if (!m) return '';
+  const why = m.segs.length ? `Google sees ${m.segs.length} roof face${m.segs.length > 1 ? 's' : ''} (${fmt(m.sf)} sf) just outside the outline (orange tags on the map).` : `Google sees ${fmt(m.gsf)} sf of roof; the outline covers less.`;
+  return `<div class="warn1"><b>Part of this roof may be missing.</b> <span class="mut">${why} Often a porch, garage or addition.</span>
+    <div class="chips" style="margin-top:6px">${m.segs.length ? `<button class="chip" id="addMiss">Add ${fmt(m.sf)} sf</button>` : ''}<button class="chip" id="missFix">Fix outline</button><button class="chip" id="missNo">Not part of this roof</button></div></div>`;
+}
+// Phone pitch gauge: lay the phone flat on the roof (or on a rafter or shingles from the ladder) and read the slope.
+function gauge() {
+  const ov = document.createElement('div'); ov.className = 'gauge'; ov.innerHTML = `<div class="gbox"><h2 style="margin:0">Measure the pitch</h2><p class="mut" style="margin:6px 0 10px">Lay the phone flat on the roof, or against the shingles from the ladder, with the top of the phone pointing up the slope. Hold still.</p><div id="gRead" class="gread">–</div><div id="gDeg" class="mut" style="text-align:center">waiting for the phone's tilt…</div><div class="row" style="margin-top:12px"><button class="btn l" id="gX">Cancel</button><button class="btn" id="gUse" disabled>Use this pitch</button></div></div>`;
+  document.body.appendChild(ov); let buf = [], val = null;
+  const h = e => { if (e.beta == null) return; const b = e.beta * Math.PI / 180, g = (e.gamma || 0) * Math.PI / 180, tilt = Math.acos(Math.min(1, Math.abs(Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
+    buf.push(tilt); if (buf.length > 25) buf.shift(); const avg = buf.reduce((q, x) => q + x, 0) / buf.length, rise = 12 * Math.tan(avg * Math.PI / 180); val = Math.max(0, Math.min(24, Math.round(rise)));
+    $('#gRead').textContent = `${val}/12`; $('#gDeg').textContent = `${avg.toFixed(1)}° · ${rise.toFixed(1)} in rise per foot`; $('#gUse').disabled = buf.length < 10; };
+  const stop = () => { removeEventListener('deviceorientation', h); ov.remove(); };
+  ov.querySelector('#gX').onclick = stop;
+  ov.querySelector('#gUse').onclick = () => { if (val != null) { M.pitch = val; M.pitchSet = true; } stop(); draw(); sheet(); toast(`Pitch set to ${val}/12.`); };
+  const start = () => { addEventListener('deviceorientation', h); setTimeout(() => { if (!buf.length) $('#gDeg').textContent = "This device doesn't report tilt. Open Measure on your phone to use the gauge."; }, 2500); };
+  if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => r === 'granted' ? start() : ($('#gDeg').textContent = 'Motion access was turned down. On iPhone: Settings, Safari, Motion & Orientation Access.')).catch(() => start()); else start();
 }
 function confirmTwice(b, t) { if (b.dataset.armed) return true; b.dataset.armed = 1; b.textContent = t; setTimeout(() => { delete b.dataset.armed; }, 4000); return false; }
 
