@@ -267,12 +267,18 @@ async function openMap() {
       MAP.addLayer({ id: 'fill', type: 'fill', source: 'd', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#F26A21', 'fill-opacity': .2 } });
       MAP.addLayer({ id: 'ln', type: 'line', source: 'd', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['get', 'c'], 'line-width': 4, 'line-dasharray': ['case', ['==', ['get', 'draft'], 1], ['literal', [1.5, 1]], ['literal', [1, 0]]] } });
       MAP.addLayer({ id: 'pt', type: 'circle', source: 'd', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['case', ['==', ['get', 'big'], 1], 10, 6], 'circle-color': ['case', ['==', ['get', 'sel'], 1], '#59a0ff', '#fff'], 'circle-stroke-color': ['case', ['==', ['get', 'sel'], 1], '#fff', '#F26A21'], 'circle-stroke-width': 3 } });
-      draw(); if (!M.closed && !M.id) MAP.once('idle', () => findRoof()); });
+      draw(); autoFind(); });
     MAP.on('click', onTap);
-  } else { MAP.jumpTo({ center: [M.lng, M.lat], zoom: Math.max(19.6, MAP.getZoom()) }); setTimeout(() => MAP.resize(), 40); if (MAP.isStyleLoaded()) { draw(); if (!M.closed && !M.id) MAP.once('idle', () => findRoof()); } }
+  } else { MAP.jumpTo({ center: [M.lng, M.lat], zoom: Math.max(19.6, MAP.getZoom()) }); setTimeout(() => MAP.resize(), 40); if (MAP.isStyleLoaded()) draw(); autoFind(); }
   sheet(); if (!M.google && !M.id) instant();
 }
 const fc = f => ({ type: 'FeatureCollection', features: f });
+// start the auto-outline once the map's building data for this spot has loaded (works for the 2nd, 3rd... house too)
+let AFT = null;
+function autoFind() { clearTimeout(AFT); if (M.closed || M.id) return; const me = M; let n = 0;
+  const tick = () => { if (M !== me || M.closed || finding) return; const ready = MAP && MAP.isStyleLoaded() && MAP.loaded() && (!MAP.areTilesLoaded || MAP.areTilesLoaded());
+    if (ready || ++n > 30) { findRoof(); return; } AFT = setTimeout(tick, 400); };
+  AFT = setTimeout(tick, 500); }
 function inRing(p, R) { let c = false; for (let i = 0, k = R.length - 1; i < R.length; k = i++) { const [x1, y1] = R[i], [x2, y2] = R[k]; if (((y1 > p[1]) !== (y2 > p[1])) && (p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1)) c = !c; } return c; }
 // Outline the roof by itself: the building shape from the map's building data, at the address.
 async function findRoof() {
