@@ -65,6 +65,7 @@ body.map .wrap{display:none}
 @media(min-width:760px){.msheet{left:auto;width:420px;right:16px;max-height:80vh}}
 .tools{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 76px);display:flex;flex-direction:column;gap:8px;z-index:5}
 .tools button{width:48px;height:48px;border-radius:14px;background:rgba(246,247,250,.95);color:#222;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.tools button[aria-pressed="true"]{background:#F26A21;color:#fff}
 .tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .lbl{font:900 12px Lato,sans-serif;color:#fff;background:rgba(0,0,0,.66);padding:2px 7px;border-radius:999px;white-space:nowrap;pointer-events:none}
 .seg{font:900 12px Lato,sans-serif;color:#fff;background:rgba(242,106,33,.9);padding:3px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;border:1px solid #fff}
@@ -87,7 +88,7 @@ body.map .wrap{display:none}
 <div id="mapv" aria-label="Roof map">
   <div id="map"></div>
   <div class="mtop"><button class="ic" id="mBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl"><b id="mAddr"></b><span id="mSub"></span></div></div>
-  <div class="tools"><button id="tSat" aria-label="Zoom to the house"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/></svg></button><button id="tIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="tOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+  <div class="tools"><button id="tSat" aria-label="Zoom to the house"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/></svg></button><button id="tIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="tOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="tWin" aria-label="Winter photo (leaves off)" aria-pressed="true" title="Winter photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg></button></div>
   <div class="msheet" id="sheet"></div>
 </div>
 <div id="toast" role="status"></div>
@@ -278,19 +279,27 @@ async function openMap() {
   if (!MAP) {
     MAP = new gl.Map({ container: 'map', style: { version: 8, sources: {
         sat: { type: 'raster', tiles: ['https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}@2x?access_token=' + encodeURIComponent(tok)], tileSize: 512, maxzoom: 22, attribution: '© Mapbox © Maxar' },
+        win: { type: 'raster', tiles: [WIN_URL], tileSize: 512, maxzoom: 22, attribution: 'Winter photo: MSDIS 2023-24' },
         streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' } },
-      layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'bld', type: 'fill', source: 'streets', 'source-layer': 'building', paint: { 'fill-color': '#fff', 'fill-opacity': 0.01 } }] },
+      layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'win', type: 'raster', source: 'win', layout: { visibility: winOn() ? 'visible' : 'none' } }, { id: 'bld', type: 'fill', source: 'streets', 'source-layer': 'building', paint: { 'fill-color': '#fff', 'fill-opacity': 0.01 } }] },
       center: [M.lng, M.lat], zoom: 19.6, maxZoom: 22.5, dragRotate: true, attributionControl: true });
     MAP.on('load', () => { MAP.addSource('d', { type: 'geojson', data: fc([]) });
       MAP.addLayer({ id: 'fill', type: 'fill', source: 'd', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#F26A21', 'fill-opacity': .2 } });
       MAP.addLayer({ id: 'ln', type: 'line', source: 'd', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['get', 'c'], 'line-width': 4, 'line-dasharray': ['case', ['==', ['get', 'draft'], 1], ['literal', [1.5, 1]], ['literal', [1, 0]]] } });
       MAP.addLayer({ id: 'pt', type: 'circle', source: 'd', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['case', ['==', ['get', 'big'], 1], 10, 6], 'circle-color': ['case', ['==', ['get', 'sel'], 1], '#59a0ff', '#fff'], 'circle-stroke-color': ['case', ['==', ['get', 'sel'], 1], '#fff', '#F26A21'], 'circle-stroke-width': 3 } });
-      draw(); autoFind(); });
+      setWin(); draw(); autoFind(); });
     MAP.on('click', onTap);
-  } else { MAP.jumpTo({ center: [M.lng, M.lat], zoom: Math.max(19.6, MAP.getZoom()) }); setTimeout(() => MAP.resize(), 40); if (MAP.isStyleLoaded()) draw(); autoFind(); }
+  } else { setWin(); MAP.jumpTo({ center: [M.lng, M.lat], zoom: Math.max(19.6, MAP.getZoom()) }); setTimeout(() => MAP.resize(), 40); if (MAP.isStyleLoaded()) draw(); autoFind(); }
   sheet(); if (!M.google && !M.id) instant();
 }
 const fc = f => ({ type: 'FeatureCollection', features: f });
+// Winter (leaf-off) photo: Missouri's free statewide 6-inch aerials, flown 2023 (north) and 2024 (south) with the leaves down,
+// so roofs under trees show. Missouri only; elsewhere the regular photo shows.
+const WIN_URL = 'https://stateimagery.msdis.missouri.edu/arcgis/rest/services/Missouri_6inch_Statewide_2023_2024_Dynamic/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image';
+const inMO = () => { if (!M) return false; const { lat, lng } = M; if (lat < 36.5 || lat > 40.58 || lng > -90.12) return false; return lat < 39.12 ? lng > -94.608 : lng > -94.608 - (lat - 39.12) * 0.77; }; // inside Missouri, kept a little in from the Kansas line
+let WIN = (() => { try { return localStorage.getItem('emWin') !== 'off'; } catch (e) { return true; } })();
+const winOn = () => WIN && inMO();
+function setWin() { if (!MAP || !MAP.getLayer || !MAP.getLayer('win')) return; MAP.setLayoutProperty('win', 'visibility', winOn() ? 'visible' : 'none'); const b = $('#tWin'); if (b) { b.setAttribute('aria-pressed', String(winOn())); b.style.display = inMO() ? '' : 'none'; } }
 // start the auto-outline once the map's building data for this spot has loaded (works for the 2nd, 3rd... house too)
 let AFT = null;
 function autoFind() { clearTimeout(AFT); if (M.closed || M.id) return; const me = M; let n = 0;
@@ -557,6 +566,7 @@ async function route() {
   home();
 }
 $('#mBack').onclick = () => { location.hash = M?.id ? '#/r/' + M.id : '#/'; };
+$('#tWin').onclick = () => { WIN = !WIN; try { localStorage.setItem('emWin', WIN ? 'on' : 'off'); } catch (e) {} setWin(); toast(WIN ? 'Winter photo: leaves off, so roofs under trees show.' : 'Regular photo.'); };
 $('#tIn').onclick = () => MAP && MAP.zoomIn(); $('#tOut').onclick = () => MAP && MAP.zoomOut();
 $('#tSat').onclick = () => MAP && M && MAP.flyTo({ center: [M.lng, M.lat], zoom: 19.8, bearing: 0 });
 addEventListener('hashchange', route);
