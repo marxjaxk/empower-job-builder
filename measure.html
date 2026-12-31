@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c1c1e">
+<title>Empower Measure</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<style>
+:root{--o:#F26A21;--g:rgba(255,255,255,.12);--gb:rgba(255,255,255,.22);--ok:#3ddc84}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1c1c1e;color:#fff;font:16px/1.4 Lato,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:-30px;background:url(glass-bg.jpg) center/cover;filter:blur(16px) brightness(.45);z-index:-1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+a{color:#ffd2b8}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:14px;min-height:100%}
+.top{display:flex;align-items:center;gap:10px}
+.top img{height:36px}
+.pill{font-weight:900;letter-spacing:.12em;font-size:12.5px;padding:6px 12px;border-radius:999px;background:var(--o)}
+.ic{width:44px;height:44px;min-width:44px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:4px 0 0;font-size:28px;font-weight:900;line-height:1.1}
+h2{margin:0 0 8px;font-size:16px;color:#ffb27d}
+.card{border-radius:20px;background:var(--g);border:1px solid var(--gb);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:14px}
+.mut{color:#d6d6d6;font-size:14px}
+.btn{min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;background:var(--o);color:#fff;font-weight:900;font-size:16px;text-decoration:none;padding:0 18px;width:100%}
+.btn.l{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);font-weight:700}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+label.f{display:block;font-size:13px;font-weight:700;color:#ddd;margin:8px 0 4px}
+input.t,select.t{width:100%;min-height:50px;border-radius:14px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.95);color:#151515;padding:0 14px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:rgba(242,106,33,.92);border-color:var(--o)}
+.chip i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.14);text-decoration:none;color:#fff;min-height:48px}
+.li:first-of-type{border-top:0}
+.tag{font-size:12.5px;font-weight:900;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.tg{background:#d9f7e6;color:#0d5c2e}.ty{background:#fff1cc;color:#6b4a00}.tr{background:#ffd9d9;color:#8a1111}.tw{background:rgba(255,255,255,.18);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{border-radius:16px;background:var(--g);border:1px solid var(--gb);padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:24px;font-weight:900}.stat span{font-size:12.5px;color:#ddd}
+.kv{display:flex;padding:4px 0;font-size:15px}.kv b{margin-left:auto;text-align:right}
+.note{border-radius:14px;padding:10px 12px;background:rgba(240,164,0,.22);border:1px solid rgba(240,164,0,.5);font-size:14px}
+.good{border-radius:14px;padding:10px 12px;background:rgba(61,220,132,.18);border:1px solid rgba(61,220,132,.55);font-size:14px}
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+table.t th,table.t td{padding:7px 5px;border-bottom:1px solid rgba(255,255,255,.14);text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t thead th{color:#ddd;font-size:12.5px}
+table.t input{width:76px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.95);color:#151515;padding:0 8px;text-align:right;font-weight:700}
+/* measuring screen */
+#mapv{position:fixed;inset:0;display:none}
+body.map #mapv{display:block}
+body.map .wrap{display:none}
+#map{position:absolute;inset:0}
+.mtop{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);display:flex;gap:8px;align-items:center;padding:7px;border-radius:20px;background:rgba(22,22,24,.6);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.2);z-index:5}
+.mtop .ttl{flex:1;min-width:0}.mtop .ttl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mtop .ttl span{font-size:12.5px;color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.msheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:58vh;overflow:auto;padding:12px;border-radius:22px;background:rgba(22,22,24,.66);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);border:1px solid rgba(255,255,255,.2);z-index:5;display:flex;flex-direction:column;gap:10px}
+@media(min-width:760px){.msheet{left:auto;width:420px;right:16px;max-height:80vh}}
+.tools{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 76px);display:flex;flex-direction:column;gap:8px;z-index:5}
+.tools button{width:48px;height:48px;border-radius:14px;background:rgba(246,247,250,.95);color:#222;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.lbl{font:900 12px Lato,sans-serif;color:#fff;background:rgba(0,0,0,.66);padding:2px 7px;border-radius:999px;white-space:nowrap;pointer-events:none}
+.seg{font:900 12px Lato,sans-serif;color:#fff;background:rgba(242,106,33,.9);padding:3px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;border:1px solid #fff}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.mini div{border-radius:12px;background:rgba(255,255,255,.1);padding:7px 4px;text-align:center}.mini b{display:block;font-size:19px}.mini span{font-size:12px;color:#ddd}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 74px);background:rgba(17,17,17,.92);color:#fff;padding:10px 14px;border-radius:14px;font-weight:700;font-size:14px;z-index:50;width:max-content;max-width:min(92vw,420px);text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#toast:empty{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media print{body::before,.noprint,#mapv{display:none!important}body{background:#fff;color:#111}.card{background:#fff;border-color:#ccc;color:#111;backdrop-filter:none}h2{color:#b4470b}.mut,.stat span{color:#444}.stat{background:#fff;border-color:#ccc}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app" aria-live="polite"></div>
+<div id="mapv" aria-label="Roof map">
+  <div id="map"></div>
+  <div class="mtop"><button class="ic" id="mBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ttl"><b id="mAddr"></b><span id="mSub"></span></div></div>
+  <div class="tools"><button id="tSat" aria-label="Zoom to the house"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/></svg></button><button id="tIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="tOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+  <div class="msheet" id="sheet"></div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+const CFG = { url: 'https://qqkimnlhpqdgbxyqsruh.supabase.co', key: 'sb_publishable_-VxJUcwMHnIA5trHdXUXBg_mW5KASVi' };
+const sb = window.supabase.createClient(CFG.url, CFG.key);
+const $ = s => document.querySelector(s), app = $('#app');
+const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lc = s => String(s || '').toLowerCase().trim();
+const r1 = x => Math.round(x * 10) / 10, r0 = x => Math.round(x);
+const fmt = x => Number(x || 0).toLocaleString('en-US', { maximumFractionDigits: 1 });
+let tt; const toast = t => { $('#toast').textContent = t; clearTimeout(tt); tt = setTimeout(() => $('#toast').textContent = '', 4200); };
+const I = { back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>' };
+let user = null, SET = {}, JOBS = [], LIST = [], M = null, MAP = null, MARKS = [];
+
+/* ---------- people and roles (same rules as the CRM) ---------- */
+const team = () => (SET.team || []).filter(t => lc(t.email));
+const meRole = () => { const t = team(), e = lc(user?.email); if (!t.some(x => x.role === 'owner')) return 'owner'; return (t.find(x => lc(x.email) === e) || { role: 'rep' }).role; };
+const canApprove = () => ['owner', 'manager'].includes(meRole());
+
+/* ---------- roof math ---------- */
+const TYPES = [['eave', 'Eave', '#3ddc84'], ['rake', 'Rake', '#d6a6ff'], ['ridge', 'Ridge', '#ff5a5a'], ['hip', 'Hip', '#f5b400'], ['valley', 'Valley', '#59a0ff'], ['wall', 'Wall', '#ffffff']];
+const TC = Object.fromEntries(TYPES.map(t => [t[0], t[2]])), TN = Object.fromEntries(TYPES.map(t => [t[0], t[1]]));
+const KINDS = [['gable', 'Simple gable'], ['hip', 'Hip roof'], ['cutup', 'Cut-up / many valleys'], ['steep', '2-story or steep']];
+const KN = Object.fromEntries(KINDS);
+const pf = p => Math.sqrt(1 + (p / 12) ** 2), hf = p => Math.sqrt(1 + (p / 12) ** 2 / 2);
+function proj(pts) { const lat0 = pts[0][1] * Math.PI / 180, lng0 = pts[0][0], la0 = pts[0][1]; return pts.map(([x, y]) => [(x - lng0) * Math.cos(lat0) * 111320, (y - la0) * 110540]); }
+function planArea(pts) { if (pts.length < 3) return 0; const P = proj(pts); let a = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a / 2) * 10.7639; }
+function planLen(a, b) { const P = proj([a, b]); return Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) * 3.28084; }
+function edges() { const o = M.outline || [], out = []; if (M.closed) for (let i = 0; i < o.length; i++) out.push({ t: (M.edgeT || {})[i] || 'eave', a: o[i], b: o[(i + 1) % o.length], edge: i }); return out.concat((M.lines || []).map((l, k) => ({ ...l, k }))); }
+function results() {
+  const p = +M.pitch || 0, R = { eave: 0, rake: 0, ridge: 0, hip: 0, valley: 0, wall: 0 };
+  for (const l of edges()) { const L = planLen(l.a, l.b); R[l.t] += ['rake', 'wall'].includes(l.t) ? L * pf(p) : ['hip', 'valley'].includes(l.t) ? L * hf(p) : L; }
+  for (const k in R) R[k] = r0(R[k]);
+  const traced = M.closed ? planArea(M.outline) * pf(p) : 0, g = M.google?.areaSqft || 0;
+  const area = traced || g, src = traced ? 'traced' : g ? 'instant' : '';
+  return { ...R, pitch: p, areaSqft: r0(area), sq: r1(area / 100), traced: r0(traced), googleSqft: r0(g), src };
+}
+
+/* ---------- what it has learned (owner-approved real numbers only) ---------- */
+const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function learned() {
+  const ok = LIST.filter(m => m.approved && m.actual && !m.deleted_at);
+  const area = ok.filter(m => +m.actual.sq > 0 && +m.data?.res?.sq > 0 && m.actual_source !== 'material');
+  const ratio = m => +m.actual.sq / +m.data.res.sq;
+  const byKind = {}; for (const [k] of KINDS) { const L = area.filter(m => m.kind === k); byKind[k] = { n: L.length, f: L.length >= 10 ? median(L.map(ratio)) : null }; }
+  const all = { n: area.length, f: area.length >= 20 ? median(area.map(ratio)) : null };
+  const mat = ok.filter(m => m.actual_source === 'material' && +m.actual.sqUsed > 0 && +m.data?.res?.sq > 0);
+  const waste = {}; for (const [k] of KINDS) { const L = mat.filter(m => m.kind === k); waste[k] = { n: L.length, w: L.length >= 5 ? median(L.map(m => (+m.actual.sqUsed / +m.data.res.sq - 1) * 100)) : null }; }
+  return { ok, area, byKind, all, waste, score: area.length ? median(area.map(m => +m.score)) : null };
+}
+const corr = (kind, L = learned()) => L.byKind[kind]?.f || L.all.f || null;
+const defWaste = k => k === 'gable' ? 10 : 15;
+function wasteFor(kind, L = learned()) { const w = L.waste[kind]?.w; return w != null ? Math.max(3, r0(w)) : defWaste(kind); }
+
+/* ---------- data ---------- */
+async function loadAll() {
+  const [s, j, m] = await Promise.all([sb.from('settings').select('data').eq('id', 1).maybeSingle(), sb.from('jobs').select('id,data'), sb.from('measurements').select('*').is('deleted_at', null).order('created_at', { ascending: false }).limit(500)]);
+  SET = s.data?.data || {}; JOBS = (j.data || []).map(r => ({ id: r.id, ...r.data })).filter(x => !x.sample);
+  LIST = m.error ? [] : (m.data || []); LIST.err = m.error ? m.error.message : null;
+}
+const jobName = j => j ? (j.name1 || j.addr || 'Job') : '';
+const jobAddr = j => [j.addr, j.cityLine].filter(Boolean).join(', ');
+const hasFM = j => (j?.files || []).some(f => f.kind === 'measure') && +j.sq > 0;
+async function saveM() {
+  const res = results(), row = { job_id: M.job_id || null, addr: M.addr, lat: M.lat, lng: M.lng, method: res.src || (M.closed ? 'traced' : 'instant'), kind: M.kind, trees: !!M.trees, updated_at: new Date().toISOString(),
+    data: { outline: M.outline, closed: M.closed, edgeT: M.edgeT, lines: M.lines, pitch: M.pitch, waste: M.waste, google: M.google, res } };
+  if (M.id) { const r = await sb.from('measurements').update(row).eq('id', M.id); if (r.error) throw r.error; }
+  else { row.by_email = lc(user.email); const r = await sb.from('measurements').insert(row).select('id').single(); if (r.error) throw r.error; M.id = r.data.id; }
+  const i = LIST.findIndex(x => x.id === M.id), full = { ...(LIST[i] || {}), ...row, id: M.id, by_email: LIST[i]?.by_email || lc(user.email), created_at: LIST[i]?.created_at || new Date().toISOString() };
+  if (i >= 0) LIST[i] = full; else LIST.unshift(full);
+}
+function fromRow(r) { const d = r.data || {}; return { id: r.id, job_id: r.job_id, addr: r.addr, lat: r.lat, lng: r.lng, kind: r.kind || 'hip', trees: r.trees, outline: d.outline || [], closed: !!d.closed, edgeT: d.edgeT || {}, lines: d.lines || [], pitch: d.pitch ?? 6, waste: d.waste, google: d.google || null }; }
+
+/* ---------- screens ---------- */
+const head = (back) => `<div class="top">${back ? `<a class="ic" href="${back}" aria-label="Back">${I.back}</a>` : ''}<img src="logo-white.png" alt="Empower Roofing and Restoration"><span style="flex:1"></span><a class="pill" href="#/track" style="color:#fff;text-decoration:none">MEASURE</a></div>`;
+const scoreTag = m => m.actual ? `<span class="tag ${+m.score >= 97 ? 'tg' : +m.score >= 94 ? 'ty' : 'tr'}">${r1(+m.score)}% match${m.approved ? '' : ' · needs OK'}</span>` : '<span class="tag tw">Waiting on real</span>';
+function home() {
+  document.body.classList.remove('map');
+  const L = learned();
+  app.innerHTML = head() + `<h1>Measure a roof</h1><p class="mut" style="margin:0">Type the address or use where you're standing.</p>
+  ${LIST.err ? `<div class="note">Measure needs a one-time database update before it can save. (${E(LIST.err)})</div>` : ''}
+  <form id="fGo" class="card" style="display:flex;flex-direction:column;gap:10px" autocomplete="off"><label class="f" for="q" style="margin:0">Address</label><input class="t" id="q" placeholder="Street, city" required><div id="qOut"></div>
+  <div class="row"><button class="btn" type="submit">Find it</button><button class="btn l" type="button" id="here">I'm here</button></div></form>
+  <div class="card"><div class="row" style="align-items:baseline"><h2 style="margin:0">Recent roofs</h2><a href="#/track" style="flex:0;white-space:nowrap;font-size:14px">Track record</a></div>
+  ${LIST.slice(0, 15).map(m => `<a class="li" href="#/m/${m.id}"><span style="flex:1;min-width:0"><b style="display:block">${E(m.addr || 'Roof')}</b><span class="mut">${m.data?.res?.sq ? m.data.res.sq + ' squares · ' : ''}${new Date(m.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${m.by_email ? ' · ' + E(m.by_email.split('@')[0]) : ''}</span></span>${scoreTag(m)}</a>`).join('') || '<p class="mut">No roofs yet. Measure your first one above.</p>'}</div>
+  <p class="mut" style="text-align:center;margin:auto 0 0">${L.area.length} of 20 checked roofs before it starts correcting itself · <a href="index.html?app=crm">Back to CRM</a></p>`;
+  $('#fGo').onsubmit = async e => { e.preventDefault(); const q = $('#q').value.trim(); if (!q) return; $('#qOut').innerHTML = '<p class="mut">Looking…</p>'; try { const F = await geocode(q); $('#qOut').innerHTML = F.map((f, i) => `<button type="button" class="li" style="width:100%;background:none;text-align:left" data-g="${i}"><span><b>${E(f.name)}</b><br><span class="mut">${E(f.place)}</span></span></button>`).join('') || '<p class="mut">No match. Try adding the city.</p>'; app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => startNew(F[+b.dataset.g])); } catch (x) { $('#qOut').innerHTML = '<p class="mut">Search failed. Check your signal.</p>'; } };
+  $('#here').onclick = () => { toast('Finding you…'); navigator.geolocation.getCurrentPosition(async p => { const f = await reverse(p.coords.latitude, p.coords.longitude); startNew(f); }, () => toast('Location is off. Type the address instead.'), { enableHighAccuracy: true, timeout: 15000 }); };
+}
+async function geocode(q) {
+  const tok = SET.mapboxToken; const r = await (await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&country=us&types=address&limit=5&proximity=-93.29,37.21&access_token=${encodeURIComponent(tok)}`)).json();
+  return (r.features || []).map(f => ({ name: f.properties.name || '', place: f.properties.place_formatted || '', full: f.properties.full_address || f.properties.name, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+}
+async function reverse(lat, lng) {
+  try { const r = await (await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?longitude=${lng}&latitude=${lat}&types=address&access_token=${encodeURIComponent(SET.mapboxToken)}`)).json(); const f = r.features?.[0]; if (f) return { full: f.properties.full_address, lat, lng }; } catch (e) {}
+  return { full: 'Dropped pin', lat, lng };
+}
+function nearJob(lat, lng) { let best = null, bd = 80; for (const j of JOBS) { if (!j.geo || j.geo.lat == null) continue; const d = planLen([lng, lat], [j.geo.lng, j.geo.lat]) / 3.28084; if (d < bd) { bd = d; best = j; } } return best; }
+function startNew(f, job) {
+  const j = job || nearJob(f.lat, f.lng);
+  M = { id: null, job_id: j?.id || null, addr: f.full || f.name, lat: f.lat, lng: f.lng, kind: 'hip', trees: false, outline: [], closed: false, edgeT: {}, lines: [], pitch: 6, waste: null, google: null };
+  location.hash = '#/m/new'; openMap();
+}
+
+/* ---------- the map ---------- */
+let mode = 'outline', ltype = 'ridge', pend = null;
+function loadGL() { return window.mapboxgl ? Promise.resolve(window.mapboxgl) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.js'; s.onload = () => ok(window.mapboxgl); s.onerror = no; document.head.appendChild(s); }); }
+async function openMap() {
+  document.body.classList.add('map'); $('#mAddr').textContent = M.addr || 'Roof'; const j = JOBS.find(x => x.id === M.job_id); $('#mSub').textContent = j ? 'Job: ' + jobName(j) : 'Not linked to a job yet';
+  mode = M.closed ? 'lines' : 'outline'; pend = null;
+  const tok = String(SET.mapboxToken || '').trim(); if (!tok) { $('#sheet').innerHTML = '<p>Add the Mapbox map key in CRM Settings first.</p>'; return; }
+  const gl = await loadGL(); gl.accessToken = tok;
+  if (!MAP) {
+    MAP = new gl.Map({ container: 'map', style: { version: 8, sources: { sat: { type: 'raster', tiles: ['https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}@2x?access_token=' + encodeURIComponent(tok)], tileSize: 512, maxzoom: 22, attribution: '© Mapbox © Maxar' } }, layers: [{ id: 'sat', type: 'raster', source: 'sat' }] }, center: [M.lng, M.lat], zoom: 19.6, maxZoom: 22.5, dragRotate: true, attributionControl: true });
+    MAP.on('load', () => { MAP.addSource('d', { type: 'geojson', data: fc([]) });
+      MAP.addLayer({ id: 'fill', type: 'fill', source: 'd', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#F26A21', 'fill-opacity': .22 } });
+      MAP.addLayer({ id: 'ln', type: 'line', source: 'd', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'sel'], 1], 7, 4], 'line-dasharray': ['case', ['==', ['get', 'draft'], 1], ['literal', [1.5, 1]], ['literal', [1, 0]]] } });
+      MAP.addLayer({ id: 'pt', type: 'circle', source: 'd', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['case', ['==', ['get', 'first'], 1], 10, 6], 'circle-color': '#fff', 'circle-stroke-color': ['case', ['==', ['get', 'pend'], 1], '#59a0ff', '#F26A21'], 'circle-stroke-width': 3 } });
+      draw(); });
+    MAP.on('click', onTap);
+  } else { MAP.jumpTo({ center: [M.lng, M.lat], zoom: Math.max(19.6, MAP.getZoom()) }); setTimeout(() => MAP.resize(), 40); if (MAP.isStyleLoaded()) draw(); }
+  sheet(); if (!M.google && !M.id) instant();
+}
+const fc = f => ({ type: 'FeatureCollection', features: f });
+function draw() {
+  if (!MAP || !MAP.getSource('d')) return; const f = [], o = M.outline || [];
+  if (M.closed && o.length > 2) f.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...o, o[0]]] }, properties: {} });
+  if (!M.closed && o.length > 1) f.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: o }, properties: { c: '#ffffff', draft: 1 } });
+  for (const l of edges()) f.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [l.a, l.b] }, properties: { c: TC[l.t], sel: 0 } });
+  o.forEach((p, i) => f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { first: !M.closed && i === 0 ? 1 : 0 } }));
+  for (const l of M.lines || []) { f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: l.a }, properties: {} }); f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: l.b }, properties: {} }); }
+  if (pend) f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: pend }, properties: { pend: 1 } });
+  MAP.getSource('d').setData(fc(f));
+  MARKS.forEach(m => m.remove()); MARKS = [];
+  const gl = window.mapboxgl, p = +M.pitch || 0;
+  for (const l of edges()) { const L = planLen(l.a, l.b); if (L < 4) continue; const tl = ['rake', 'wall'].includes(l.t) ? L * pf(p) : ['hip', 'valley'].includes(l.t) ? L * hf(p) : L; const el = document.createElement('div'); el.className = 'lbl'; el.textContent = `${r0(tl)}'`; MARKS.push(new gl.Marker({ element: el }).setLngLat([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2]).addTo(MAP)); }
+  if (M.google?.segments && !M.closed) for (const s of M.google.segments) { const el = document.createElement('div'); el.className = 'seg'; el.textContent = `${s.pitch}/12 · ${fmt(s.areaSqft)} sf`; MARKS.push(new gl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(MAP)); }
+}
+function snap(e) {
+  const pts = [...(M.outline || []), ...(M.lines || []).flatMap(l => [l.a, l.b])]; let best = null, bd = 18;
+  for (const q of pts) { const s = MAP.project(q), d = Math.hypot(s.x - e.point.x, s.y - e.point.y); if (d < bd) { bd = d; best = q; } }
+  return best ? [...best] : [+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)];
+}
+function nearEdge(e) { if (!M.closed) return -1; const o = M.outline; let bi = -1, bd = 14; for (let i = 0; i < o.length; i++) { const a = MAP.project(o[i]), b = MAP.project(o[(i + 1) % o.length]), d = segDist(e.point, a, b); if (d < bd) { bd = d; bi = i; } } return bi; }
+function segDist(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; let t = L ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); const x = a.x + t * dx, y = a.y + t * dy; return Math.hypot(p.x - x, p.y - y); }
+function onTap(e) {
+  if (mode === 'outline') {
+    const o = M.outline;
+    if (o.length >= 3) { const f = MAP.project(o[0]); if (Math.hypot(f.x - e.point.x, f.y - e.point.y) < 22) { M.closed = true; mode = 'lines'; ltype = 'ridge'; navigator.vibrate?.(20); draw(); sheet(); toast('Outline done. All edges start as eaves: tap an edge to make it a rake or wall.'); return; } }
+    o.push(snap(e)); navigator.vibrate?.(10); draw(); sheet(); return;
+  }
+  if (mode === 'lines') {
+    if (['eave', 'rake', 'wall'].includes(ltype) && !pend) { const i = nearEdge(e); if (i >= 0) { M.edgeT = { ...(M.edgeT || {}), [i]: ltype }; draw(); sheet(); return; } }
+    const q = snap(e); if (!pend) { pend = q; draw(); sheet(); return; }
+    if (q[0] === pend[0] && q[1] === pend[1]) { pend = null; draw(); sheet(); return; }
+    M.lines = [...(M.lines || []), { t: ltype, a: pend, b: q }]; pend = null; navigator.vibrate?.(12); draw(); sheet();
+  }
+}
+async function instant() {
+  const box = () => { const b = $('#gNote'); return { set innerHTML(t) { M.gmsg = t; if (b) b.innerHTML = t; }, set textContent(t) { M.gmsg = t; if (b) b.textContent = t; } }; };
+  try {
+    const tok = (await sb.auth.getSession()).data.session?.access_token;
+    const r = await fetch(CFG.url + '/functions/v1/solar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: CFG.key }, body: JSON.stringify({ lat: M.lat, lng: M.lng }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) { M.google = null; if (box()) box().innerHTML = r.status === 503 ? 'Instant numbers need the Google roof key (one-time setup). Trace it for now.' : r.status === 404 ? "Google has no roof data for this house. Trace it." : 'Instant numbers unavailable right now. Trace it.'; return; }
+    M.google = j; if (j.mainPitch) M.pitch = j.mainPitch; if (j.segments?.length >= 6 && M.kind === 'hip') M.kind = j.segments.length >= 10 ? 'cutup' : 'hip';
+    draw(); sheet();
+  } catch (e) { if (box()) box().textContent = 'Instant numbers unavailable right now. Trace it.'; }
+}
+function sheet() {
+  const res = results(), L = learned(), f = corr(M.kind, L), w = M.waste ?? wasteFor(M.kind, L);
+  const pitchChips = [3, 4, 5, 6, 7, 8, 9, 10, 12].map(p => `<button class="chip" data-p="${p}" aria-pressed="${+M.pitch === p}">${p}/12</button>`).join('');
+  let steps = '';
+  if (mode === 'outline') steps = `<div><b>Step 1: outline the roof.</b> <span class="mut">Tap each outside corner of the roof edge. Tap the first dot to close it.</span></div><div class="row"><button class="btn l" id="uPt" ${M.outline.length ? '' : 'disabled'}>Undo point</button>${M.outline.length >= 3 ? '<button class="btn" id="close">Close outline</button>' : ''}</div>`;
+  else steps = `<div><b>Step 2: lines.</b> <span class="mut">${['eave', 'rake', 'wall'].includes(ltype) ? 'Tap an outline edge to set it, or tap two corners for a new line.' : 'Tap two corners to draw a line. It snaps to dots.'}</span></div>
+    <div class="chips" role="group" aria-label="Line type">${TYPES.map(([k, n, c]) => `<button class="chip" data-lt="${k}" aria-pressed="${ltype === k}"><i style="background:${c}"></i>${n} ${res[k] ? `<span style="font-weight:400">${res[k]}'</span>` : ''}</button>`).join('')}</div>
+    <div class="row"><button class="btn l" id="uLn" ${(M.lines || []).length || pend ? '' : 'disabled'}>Undo line</button><button class="btn l" id="reOut">Redo outline</button></div>`;
+  $('#sheet').innerHTML = `
+    <div class="mini"><div><b>${res.sq || '–'}</b><span>squares${res.src === 'instant' ? ' (Google)' : ''}</span></div><div><b>${M.pitch}/12</b><span>pitch</span></div><div><b>${f && res.sq ? r1(res.sq * f) : '–'}</b><span>${f ? 'after learning' : 'learning…'}</span></div></div>
+    <div id="gNote" class="mut" style="font-size:13px">${M.google ? `Google: ${fmt(M.google.areaSqft)} sf, ${M.google.segments.length} faces, photo ${E(M.google.imageryDate || '')} (${E(M.google.quality || '')} quality)${M.closed && res.googleSqft ? ` · Traced: ${fmt(res.traced)} sf` : ''}` : E(M.gmsg || 'Checking Google roof data…')}</div>
+    ${steps}
+    <div><span class="mut" style="font-size:13px">Main pitch</span><div class="chips" style="margin-top:4px">${pitchChips}</div></div>
+    <div><span class="mut" style="font-size:13px">Roof type (helps it learn)</span><div class="chips" style="margin-top:4px">${KINDS.map(([k, n]) => `<button class="chip" data-k="${k}" aria-pressed="${M.kind === k}">${n}</button>`).join('')}<button class="chip" id="trees" aria-pressed="${!!M.trees}">Trees over roof</button></div></div>
+    <button class="btn" id="toRep" ${res.sq ? '' : 'disabled'}>See report</button>`;
+  const S = $('#sheet');
+  S.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { M.pitch = +b.dataset.p; draw(); sheet(); });
+  S.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { M.kind = b.dataset.k; M.waste = null; sheet(); });
+  S.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { ltype = b.dataset.lt; pend = null; draw(); sheet(); });
+  $('#trees').onclick = () => { M.trees = !M.trees; sheet(); };
+  if ($('#uPt')) $('#uPt').onclick = () => { M.outline.pop(); draw(); sheet(); };
+  if ($('#close')) $('#close').onclick = () => { M.closed = true; mode = 'lines'; draw(); sheet(); };
+  if ($('#uLn')) $('#uLn').onclick = () => { if (pend) pend = null; else M.lines.pop(); draw(); sheet(); };
+  if ($('#reOut')) $('#reOut').onclick = () => { if (!confirmTwice($('#reOut'), 'Tap again to clear the outline')) return; M.outline = []; M.closed = false; M.edgeT = {}; mode = 'outline'; draw(); sheet(); };
+  $('#toRep').onclick = async () => { const b = $('#toRep'); b.disabled = true; b.textContent = 'Saving…'; try { await saveM(); location.hash = '#/r/' + M.id; } catch (x) { toast('Could not save: ' + (x.message || 'try again')); b.disabled = false; b.textContent = 'See report'; } };
+}
+function confirmTwice(b, t) { if (b.dataset.armed) return true; b.dataset.armed = 1; b.textContent = t; setTimeout(() => { delete b.dataset.armed; }, 4000); return false; }
+
+/* ---------- report ---------- */
+function mats(sqW, R) {
+  return [['Shingles (3 bundles a square)', Math.ceil(sqW * 3) + ' bundles'], ['Synthetic underlayment (10 sq rolls)', Math.ceil(R.sq / 10) + ' rolls'], ['Ice & water (eaves + valleys)', Math.ceil((R.eave + R.valley) / 66) + ' rolls'],
+    ['Starter strip', Math.ceil((R.eave + R.rake) / 105) + ' bundles'], ['Hip & ridge cap', Math.ceil((R.ridge + R.hip) / 31) + ' bundles'], ['Drip edge (10 ft)', Math.ceil((R.eave + R.rake) / 10) + ' pieces'], ['Step flashing', R.wall ? Math.ceil(R.wall * 2.4 / 100) + ' boxes' : 'none']];
+}
+function report(id) {
+  document.body.classList.remove('map');
+  const row = LIST.find(x => x.id === id); if (!row) return home(); M = fromRow(row);
+  const R = results(), L = learned(), f = corr(M.kind, L), w = M.waste ?? wasteFor(M.kind, L), base = f ? r1(R.sq * f) : R.sq, sqW = r1(base * (1 + w / 100)), j = JOBS.find(x => x.id === M.job_id);
+  const [a1, ...a2] = String(M.addr || '').split(',');
+  app.innerHTML = head('#/') + `<div><h1 style="font-size:24px">${E(a1)}</h1><p class="mut" style="margin:2px 0 6px">${E(a2.join(',').trim())}</p><p class="mut" style="margin:0">${new Date(row.created_at).toLocaleDateString()} · ${E(KN[M.kind] || '')} · ${R.src === 'traced' ? 'Traced' : 'Google instant'} · <span class="tag tw">Ours · not for insurance</span></p></div>
+  <div class="card"><h2>Squares</h2><div class="stats">${[0, 10, w].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).map(v => `<div class="stat" style="${v === w ? 'background:var(--o);border-color:var(--o)' : ''}"><b>${r1(base * (1 + v / 100))}</b><span>${v ? '+' + v + '% waste' : 'no waste'}${v === w ? ' (pick)' : ''}</span></div>`).join('')}</div>
+  <p class="mut" style="margin:8px 0 0">Pitch ${M.pitch}/12 · ${fmt(R.areaSqft)} sf on the slope${f ? ` · includes a learned ${f > 1 ? '+' : ''}${r1((f - 1) * 100)}% correction` : ''}${L.waste[M.kind]?.w != null ? ` · waste from your crews' real use` : ''}</p>
+  <label class="f" for="wst">Waste %</label><input class="t" id="wst" type="number" min="0" max="40" value="${w}" style="max-width:120px"></div>
+  <div class="card"><h2>Lines</h2>${TYPES.map(([k, n]) => `<div class="kv"><span>${n}</span><b>${R[k] ? R[k] + ' ft' : '–'}</b></div>`).join('')}${!M.closed ? '<p class="note" style="margin:8px 0 0">Not traced yet. Open the map and trace the edges to get line footage.</p>' : ''}</div>
+  <div class="card"><h2>Material list (estimate)</h2>${mats(sqW, { ...R, sq: base }).map(([a, b]) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('')}<p class="mut" style="margin:8px 0 0;font-size:13px">Check coverage against your supplier's product before ordering.</p></div>
+  <div class="card"><h2>Job</h2>${j ? `<p style="margin:0 0 10px">Linked to <b>${E(jobName(j))}</b> · ${E(jobAddr(j))}</p>` : '<p class="mut" style="margin:0 0 10px">Not linked to a job.</p>'}
+    <label class="f" for="jobPick">Link to a job</label><select class="t" id="jobPick"><option value="">Choose a job…</option>${JOBS.filter(x => x.stage !== 'lost').sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 300).map(x => `<option value="${E(x.id)}"${x.id === M.job_id ? ' selected' : ''}>${E(jobName(x))} · ${E(x.addr || '')}</option>`).join('')}</select>
+    <button class="btn" id="toJob" style="margin-top:10px" ${M.job_id ? '' : 'disabled'}>Put these numbers on the job</button></div>
+  <div class="row noprint"><a class="btn l" href="#/m/${M.id}">Edit on map</a><button class="btn l" id="pdf">Print / PDF</button></div>
+  <a class="btn noprint" href="#/c/${M.id}">${row.actual ? 'See the comparison' : 'Add the real measurement'}</a>`;
+  $('#wst').onchange = async e => { M.waste = Math.max(0, Math.min(40, +e.target.value || 0)); try { await saveM(); report(id); } catch (x) { toast('Could not save'); } };
+  $('#jobPick').onchange = async e => { M.job_id = e.target.value || null; try { await saveM(); report(id); } catch (x) { toast('Could not save'); } };
+  $('#pdf').onclick = () => print();
+  $('#toJob').onclick = () => putOnJob(R, w, base);
+}
+async function putOnJob(R, w, base) {
+  const b = $('#toJob'); const r = await sb.from('jobs').select('id,data').eq('id', M.job_id).maybeSingle(); if (r.error || !r.data) { toast('Could not open that job.'); return; }
+  const d = r.data.data;
+  if (hasFM(d)) { toast('This job already has a FirstMate report, so its numbers stay. Use it to check this measurement.'); location.hash = '#/c/' + M.id; return; }
+  const vals = { sq: String(base), waste: String(w), pitch: String(M.pitch) }; if (M.closed) for (const k of ['ridge', 'hip', 'valley', 'eave', 'rake']) vals[k] = String(R[k]); if (M.closed && R.wall) vals.step = String(R.wall);
+  const over = Object.keys(vals).filter(k => String(d[k] || '').trim() && String(d[k]) !== vals[k]);
+  if (over.length && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = `Tap again: replaces ${over.length} number${over.length > 1 ? 's' : ''} already on the job`; return; }
+  Object.assign(d, vals); (d.log = d.log || []).push({ t: `Measurements from Empower Measure (${base} sq, ${M.pitch}/12)`, by: lc(user.email), at: new Date().toISOString() });
+  const u = await sb.from('jobs').update({ data: d, updated_at: new Date().toISOString(), updated_by: lc(user.email) }).eq('id', M.job_id);
+  if (u.error) { toast('Could not save to the job.'); return; } const i = JOBS.findIndex(x => x.id === M.job_id); if (i >= 0) JOBS[i] = { id: M.job_id, ...d };
+  const row = LIST.find(x => x.id === M.id); if (row) { row.data = { ...row.data, pushed: vals }; await sb.from('measurements').update({ data: row.data }).eq('id', M.id); }
+  b.textContent = 'Put on the job ✓'; toast('Numbers are on the job. A FirstMate report uploaded later replaces them.');
+}
+
+/* ---------- compare with the real measurement ---------- */
+const CMP = [['sq', 'Squares (no waste)'], ['pitch', 'Main pitch'], ['ridge', 'Ridge ft'], ['hip', 'Hip ft'], ['valley', 'Valley ft'], ['eave', 'Eave ft'], ['rake', 'Rake ft']];
+const SRC = [['firstmate', 'FirstMate'], ['eagleview', 'EagleView'], ['hover', 'Hover'], ['tape', 'Tape on the roof'], ['material', 'Material used']];
+function scoreOf(ours, act) { const parts = []; for (const [k] of CMP) { const a = +act[k], o = +ours[k]; if (!(a > 0) || !(o >= 0)) continue; const err = Math.min(1, Math.abs(o - a) / a); parts.push([k === 'sq' ? 4 : 1, err]); } if (!parts.length) return null; const W = parts.reduce((s, p) => s + p[0], 0); return r1(100 * (1 - parts.reduce((s, p) => s + p[0] * p[1], 0) / W)); }
+let CSRC = {};
+function compare(id) {
+  document.body.classList.remove('map');
+  const row = LIST.find(x => x.id === id); if (!row) return home(); M = fromRow(row);
+  const ours = row.data?.res || results(), j = JOBS.find(x => x.id === M.job_id), src = (CSRC.id === id && CSRC.s) || row.actual_source || (hasFM(j) ? 'firstmate' : 'eagleview'), act = row.actual && row.actual_source === src ? row.actual : {};
+  const pushed = row.data?.pushed || {}, fmVals = hasFM(j) && CMP.every(([k]) => !pushed[k] || String(j[k]) !== pushed[k] || k === 'pitch') ? j : null;
+  const val = k => act[k] ?? (src === 'firstmate' && fmVals ? fmVals[k] ?? '' : '');
+  app.innerHTML = head('#/r/' + id) + `<h1 style="font-size:24px">How close were we?</h1><p class="mut" style="margin:0">${E(M.addr)}</p>
+  <div class="card"><h2>Real measurement came from</h2><div class="chips">${SRC.map(([k, n]) => `<button class="chip" data-s="${k}" aria-pressed="${src === k}">${n}</button>`).join('')}</div>
+  ${src === 'firstmate' ? (fmVals ? '<p class="mut" style="margin:8px 0 0">Filled in from the FirstMate report on the job.</p>' : '<p class="note" style="margin:8px 0 0">No FirstMate report on the linked job yet. Upload it in the CRM, or type the numbers.</p>') : ''}</div>
+  ${row.actual ? `<div class="${+row.score >= 97 ? 'good' : 'note'}" style="display:flex;gap:12px;align-items:center"><b style="font-size:34px;font-weight:900">${r1(+row.score)}%</b><span>Overall match${row.approved ? ' · counts toward learning' : ' · waiting for an owner to OK it'}</span></div>` : ''}
+  <form class="card" id="fAct"><table class="t"><thead><tr><th scope="col">Item</th><th scope="col">Ours</th><th scope="col">Real</th><th scope="col">Off by</th></tr></thead><tbody>
+  ${src === 'material' ? `<tr><th scope="row">Squares used</th><td>${ours.sq}</td><td><input name="sqUsed" inputmode="decimal" value="${E(act.sqUsed ?? '')}" aria-label="Squares actually used"></td><td>${act.sqUsed ? r1((act.sqUsed / ours.sq - 1) * 100) + '% waste' : ''}</td></tr>` :
+    CMP.map(([k, n]) => { const v = val(k), d = +v > 0 ? r1((+ours[k] - +v) / +v * 100) : null; return `<tr><th scope="row">${n}</th><td>${ours[k] ?? '–'}</td><td><input name="${k}" inputmode="decimal" value="${E(v)}" aria-label="Real ${n}"></td><td>${d == null ? '' : `<span class="tag ${Math.abs(d) <= 3 ? 'tg' : Math.abs(d) <= 8 ? 'ty' : 'tr'}">${d > 0 ? '+' : ''}${d}%</span>`}</td></tr>`; }).join('')}
+  </tbody></table>${src === 'material' ? '<p class="mut" style="margin:8px 0 0">Teaches it your crews\' real waste. Doesn\'t count toward area accuracy.</p>' : ''}
+  <button class="btn" type="submit" style="margin-top:12px">${canApprove() ? 'Save and count it' : 'Save (an owner OKs it)'}</button></form>
+  ${row.actual && !row.approved && canApprove() ? '<button class="btn l" id="ok">OK this measurement so it teaches the app</button>' : ''}
+  <a class="btn l" href="#/track">Track record</a>`;
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { CSRC = { id, s: b.dataset.s }; compare(id); });
+  $('#fAct').onsubmit = async e => { e.preventDefault(); const fd = new FormData(e.target), a = {}; for (const [k, v] of fd) if (String(v).trim()) a[k] = +v;
+    if (!Object.keys(a).length) { toast('Type at least the real squares.'); return; }
+    const sc = src === 'material' ? null : scoreOf(ours, a); if (src !== 'material' && sc == null) { toast('Type the real squares.'); return; }
+    const up = { actual: a, actual_source: src, actual_by: lc(user.email), actual_at: new Date().toISOString(), score: sc, approved: canApprove(), approved_by: canApprove() ? lc(user.email) : null };
+    const r = await sb.from('measurements').update(up).eq('id', id); if (r.error) { toast('Could not save.'); return; } Object.assign(row, up); toast(canApprove() ? 'Saved. It counts toward learning.' : 'Saved. An owner needs to OK it.'); compare(id); };
+  if ($('#ok')) $('#ok').onclick = async () => { const r = await sb.from('measurements').update({ approved: true, approved_by: lc(user.email) }).eq('id', id); if (!r.error) { row.approved = true; compare(id); } };
+}
+
+/* ---------- track record and what it has learned ---------- */
+function track() {
+  document.body.classList.remove('map');
+  const L = learned(), A = L.area, within = A.filter(m => +m.score >= 97).length, pend = LIST.filter(m => m.actual && !m.approved);
+  app.innerHTML = head('#/') + `<h1 style="font-size:24px">Track record</h1><p class="mut" style="margin:0">Every roof we measured, then checked against the real numbers</p>
+  <div class="stats"><div class="stat"><b>${L.score != null ? r1(L.score) + '%' : '–'}</b><span>typical match</span></div><div class="stat"><b>${A.length}</b><span>roofs checked</span></div><div class="stat"><b>${A.length ? within + ' of ' + A.length : '–'}</b><span>within 3%</span></div></div>
+  <div class="card"><h2>Roof area, latest checked</h2>${A.slice(0, 10).map(m => `<div class="row" style="padding:4px 0;font-size:14px"><span style="flex:0 0 120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${E(String(m.addr || '').split(',')[0])}</span><span style="height:10px;border-radius:5px;background:rgba(255,255,255,.14);position:relative;overflow:hidden" aria-hidden="true"><span style="position:absolute;inset:0 auto 0 0;width:${Math.max(6, (+m.score - 90) * 10)}%;background:${+m.score >= 97 ? '#3ddc84' : +m.score >= 94 ? '#f5b400' : '#ff7a7a'};border-radius:5px"></span></span><b style="flex:0 0 56px;text-align:right">${r1(+m.score)}%</b></div>`).join('') || '<p class="mut">Nothing checked yet. After a job, open its roof and add the real measurement.</p>'}</div>
+  <div class="card"><h2>What it has learned</h2><table class="t"><thead><tr><th scope="col">Roof type</th><th scope="col">Checked</th><th scope="col">Correction</th><th scope="col">Waste</th></tr></thead><tbody>
+  ${KINDS.map(([k, n]) => { const b = L.byKind[k], wv = L.waste[k]; return `<tr><th scope="row">${n}</th><td>${b.n}</td><td>${b.f ? (b.f > 1 ? '+' : '') + r1((b.f - 1) * 100) + '%' : `<span class="mut">${b.n}/10</span>`}</td><td>${wv.w != null ? r0(wv.w) + '%' : `<span class="mut">${defWaste(k)}% std</span>`}</td></tr>`; }).join('')}
+  </tbody></table><p class="mut" style="margin:8px 0 0;font-size:13px">A roof type needs 10 checked roofs before its correction counts; the overall correction starts at 20 (${A.length} so far). Waste learns from 5 "material used" entries per type. Only owner-approved numbers teach it.</p></div>
+  ${pend.length && canApprove() ? `<div class="card"><h2>Waiting for your OK (${pend.length})</h2>${pend.map(m => `<a class="li" href="#/c/${m.id}"><span style="flex:1">${E(m.addr)}</span>${scoreTag(m)}</a>`).join('')}</div>` : ''}
+  <a class="btn" href="#/">Measure a roof</a>`;
+}
+
+/* ---------- sign in (same accounts as the CRM) ---------- */
+function login(msg) {
+  document.body.classList.remove('map');
+  app.innerHTML = `<div class="top"><img src="logo-white.png" alt="Empower Roofing and Restoration"><span style="flex:1"></span><span class="pill">MEASURE</span></div><h1>Sign in</h1><p class="mut" style="margin:0">Same login as the CRM.</p>
+  <form class="card" id="fIn"><label class="f" for="em">Email</label><input class="t" id="em" type="email" autocomplete="username" required><label class="f" for="pw">Password</label><input class="t" id="pw" type="password" autocomplete="current-password" required><p id="lm" class="mut">${E(msg || '')}</p><button class="btn" type="submit">Sign in</button></form>
+  <p class="mut" style="text-align:center">Forgot it? <a href="index.html?app=crm">Use the CRM's email code sign-in</a></p>`;
+  $('#fIn').onsubmit = async e => { e.preventDefault(); const { data, error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value }); if (error) { $('#lm').textContent = 'That email or password is wrong.'; return; } user = data.user; await boot(); };
+}
+
+/* ---------- router ---------- */
+async function route() {
+  if (!user) return;
+  const h = location.hash || '#/', m = h.match(/^#\/(m|r|c)\/([\w-]+)/);
+  if (h.startsWith('#/track')) return track();
+  if (m && m[1] === 'm') { if (m[2] === 'new') { if (!M) return home(); return openMap(); } const row = LIST.find(x => x.id === m[2]); if (!row) return home(); M = fromRow(row); return openMap(); }
+  if (m && m[1] === 'r') return report(m[2]);
+  if (m && m[1] === 'c') return compare(m[2]);
+  home();
+}
+$('#mBack').onclick = () => { location.hash = M?.id ? '#/r/' + M.id : '#/'; };
+$('#tIn').onclick = () => MAP && MAP.zoomIn(); $('#tOut').onclick = () => MAP && MAP.zoomOut();
+$('#tSat').onclick = () => MAP && M && MAP.flyTo({ center: [M.lng, M.lat], zoom: 19.8, bearing: 0 });
+addEventListener('hashchange', route);
+async function boot() {
+  app.innerHTML = '<p class="mut">Loading…</p>';
+  try { await loadAll(); } catch (e) { app.innerHTML = '<p>Could not load. Check your signal and refresh.</p>'; return; }
+  if (meRole() === 'crew') { app.innerHTML = head() + '<h1>Measure is for sales and office</h1><p class="mut">Crews use Empower Vision for photos.</p><a class="btn" href="vision.html">Open Vision</a>'; return; }
+  const q = new URLSearchParams(location.search), jid = q.get('job');
+  if (jid && !location.hash.startsWith('#/m/')) { const j = JOBS.find(x => x.id === jid); history.replaceState(null, '', location.pathname);
+    if (j) { const ex = LIST.find(x => x.job_id === j.id); if (ex) { location.hash = '#/r/' + ex.id; return route(); }
+      if (j.geo?.lat != null) return startNew({ full: jobAddr(j), lat: j.geo.lat, lng: j.geo.lng }, j);
+      const F = await geocode(jobAddr(j)).catch(() => []); if (F[0]) return startNew(F[0], j); } }
+  route();
+}
+(async () => { const { data } = await sb.auth.getSession(); user = data.session?.user || null; if (!user) return login(); boot(); })();
+if (/[?&]test\b/.test(location.search)) window.MT = { map: () => MAP, results: () => results(), planArea, planLen, pf, hf, scoreOf, learned: () => learned(), setM: m => { M = m; }, getM: () => M, setList: l => { LIST = l; } };
+</script>
+</body>
+</html>

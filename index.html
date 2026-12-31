@@ -101,7 +101,7 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
     <button data-v="reports">Reports</button>
     <button data-v="settings">Settings</button>
     <button id="bellBtn" type="button" class="bell" aria-label="Notifications">🔔</button>
-    <button id="visionBtn" type="button" hidden>Vision</button><button id="helpBtn" type="button" title="Open the training guide">Help</button>
+    <button id="visionBtn" type="button" hidden>Vision</button><button id="measBtn" type="button" data-meas="">Measure</button><button id="helpBtn" type="button" title="Open the training guide">Help</button>
     <span id="sync" class="sync"></span>
     <button id="signOut" class="g" style="background:#2a2a2a;color:#ddd">Sign out</button>
   </nav>
@@ -113,7 +113,7 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
   <button type="button" data-bv="vision"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Vision</span></button>
   <button type="button" data-bv="more" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
 </nav>
-<div id="bmore" hidden><button type="button" data-bv="job">Current job</button><button type="button" data-bv="docs">Documents</button><button type="button" data-bv="reports">Reports</button><button type="button" data-bv="settings">Settings</button><button type="button" data-bv="bell">Notifications</button><button type="button" data-bv="help">Help</button><button type="button" data-bv="out">Sign out</button></div>
+<div id="bmore" hidden><button type="button" data-bv="job">Current job</button><button type="button" data-bv="docs">Documents</button><button type="button" data-bv="reports">Reports</button><button type="button" data-meas="">Measure a roof</button><button type="button" data-bv="settings">Settings</button><button type="button" data-bv="bell">Notifications</button><button type="button" data-bv="help">Help</button><button type="button" data-bv="out">Sign out</button></div>
 <style>.sync{align-self:center;font-size:12px;color:#aaa;padding:0 6px}.sync.bad{color:#ff8a80;font-weight:600}
 pre.sql{background:#111;color:#eee;padding:14px;border-radius:10px;font-size:12.5px;max-height:320px;overflow:auto;white-space:pre}
 .narrow{max-width:520px}</style>
@@ -1409,12 +1409,12 @@ function renderFlow(){
     case'lead':{
       const up=isTpl(j)?'':`<button class="${custDone(j)?'g':'o'}" id="fmUploadBtn">Already have the report? Upload FirstMate PDF</button><input type="file" id="fmFile" accept="application/pdf" hidden>`;
       h=custDone(j)?`<h2>Next: get the measurements</h2><p>Order a FirstMate report (one tap copies the address and opens FirstMate), or upload the report if you already have it.</p>
-       <div class="row"><button class="o" id="orderFM">Order FirstMate report</button>${up}<button class="g" id="selfMeasure">I'll measure it myself</button></div><div id="fmRead"></div>`
+       <div class="row"><button class="o" id="orderFM">Order FirstMate report</button>${up}<button class="g" id="selfMeasure">I'll measure it myself</button><button class="g" type="button" data-meas="${esc(j.id)}">Try Empower Measure</button></div><div id="fmRead"></div>`
        :`<h2>New lead</h2><p>Enter the homeowner's name, phone, and address below. If you already have the FirstMate report, upload it and the address and measurements fill in for you.</p>
        <div class="row">${up}</div><div id="fmRead"></div>`;break;}
     case'measuring':
       h=`<h2>Waiting on measurements</h2><p>${j.measOrdered?'FirstMate report ordered '+new Date(j.measOrdered).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. ':''}Upload the report PDF and the numbers fill in. The estimate, contract, work order, and material order build themselves.</p>
-       ${isTpl(j)?'':`<div class="row"><button class="o" id="fmUploadBtn">Upload FirstMate PDF</button><input type="file" id="fmFile" accept="application/pdf" hidden></div>`}
+       ${isTpl(j)?'':`<div class="row"><button class="o" id="fmUploadBtn">Upload FirstMate PDF</button><input type="file" id="fmFile" accept="application/pdf" hidden><button class="g" type="button" data-meas="${esc(j.id)}">Try Empower Measure</button></div>`}
        <div id="fmRead"></div>`;break;
     case'proposal':
       h=`<h2>Proofread and approve</h2>${m.length?`<p>Choose the last details below: ${m.map(esc).join(', ')}.</p>`:`<p>Everything is built. Check the summary on the right, then approve. Approving locks the numbers and releases the contract.</p>`}
@@ -3841,6 +3841,7 @@ function appPick(v){
    <button type="button" data-pick="vision"><b>Empower Vision</b><span>Job photos: before photos, crew uploads, approvals</span></button></div>`;
   document.body.appendChild(d);
 }
+document.addEventListener('click',e=>{const m=e.target.closest('[data-meas]');if(m){location.href='measure.html'+(m.dataset.meas?'?job='+encodeURIComponent(m.dataset.meas):'');return}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pick],#visionBtn');if(!b)return;try{sessionStorage.setItem('ejbPicked','1')}catch(x){}
   if(b.id==='visionBtn'||b.dataset.pick==='vision'){location.href='vision.html';return}$('#appPick')?.remove()});
 function show(v){if(v!=="map"&&typeof kxOn==="function"&&kxOn())closeKX();
