@@ -401,9 +401,17 @@ mark.fix{background:#fff3a3;padding:0 2px}
 #v-map.km .kmui{display:flex}
 #kmTop{position:fixed;top:0;left:0;right:0;z-index:1100;gap:8px;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:rgba(18,18,18,.88);color:#fff}
 #kmTop .fine{color:#ddd;font-size:12.5px;text-align:center;flex:1;line-height:1.3}
-#kmBar{position:fixed;left:0;right:0;bottom:0;z-index:1100;gap:6px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);background:rgba(18,18,18,.9)}
-#kmBar button{flex:1;min-height:58px;padding:6px 4px;font-size:14px;line-height:1.15;color:#fff;border-radius:10px}
-#v-map.km #knockPanel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:1100;max-height:52vh;overflow:auto;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#kmBar{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:1100;gap:7px;padding:9px;background:rgba(22,22,24,.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.2);border-radius:22px;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+#v-map.km #kmBar{display:grid;grid-template-columns:repeat(4,1fr)}
+#kmBar button{position:relative;display:flex;align-items:center;gap:7px;min-height:52px;padding:6px 8px 6px 6px;font-size:13.5px;font-weight:700;line-height:1.1;text-align:left;color:#fff;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transition:transform .12s,background .12s}
+#kmBar button:active{transform:scale(.95);background:color-mix(in srgb,var(--kc) 45%,transparent)}
+#kmBar button i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--kc);box-shadow:0 0 0 3px color-mix(in srgb,var(--kc) 30%,transparent),0 0 14px color-mix(in srgb,var(--kc) 55%,transparent)}
+#kmBar button[data-kq=dnk] i{background:#1c1c1e;border:2px solid #ff4d4d}
+#kmBar svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#kmBar button span{min-width:0;overflow-wrap:anywhere;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#kmBar button:disabled{opacity:.6}
+@media(max-width:420px){#kmBar{gap:6px;padding:8px}#kmBar button{flex-direction:column;justify-content:center;gap:4px;padding:7px 2px;border-radius:18px;text-align:center;font-size:12.5px;min-height:70px}#kmBar button i{width:32px;height:32px}}
+#v-map.km #knockPanel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 182px);z-index:1100;max-height:52vh;overflow:auto;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #v-map.km .leaflet-top{top:56px}
 .leaflet-control-layers input{width:auto!important;min-height:0!important;height:auto!important;margin:0 6px 0 0}.leaflet-control-layers label{display:flex;align-items:center;font-size:13px;margin:2px 0}
 body.kmon{overflow:hidden}body.kmon header{visibility:hidden}
@@ -426,7 +434,7 @@ body.kx #map3d{top:calc(env(safe-area-inset-top) + 56px)}
 body.kx #knockPanel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:1100;max-height:58vh;overflow:auto;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.35);border-radius:16px}
 body.kx .mapboxgl-ctrl-bottom-right{bottom:56px}body.kx .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-geolocate{display:none}
 #map3d .mapboxgl-popup-content{font:14px/1.4 Lato,Inter,system-ui,sans-serif;color:#151515;border-radius:12px;padding:12px 14px}#map3d .mapboxgl-popup-content button{min-height:34px;padding:6px 12px}
-body.kx.kmon #kxTop,body.kx.kmon #kxSearch{display:none}body.kx.kmon #map3d{top:0}
+body.kx.kmon #kxTop,body.kx.kmon #kxSearch{display:none}body.kx.kmon #knockPanel{bottom:calc(env(safe-area-inset-bottom) + 182px);max-height:45vh}body.kmon #kxStats{display:none}body.kx.kmon #kxTools{top:auto;bottom:calc(env(safe-area-inset-bottom) + 186px);gap:8px}body.kx.kmon #kxTools>button{width:48px;height:48px;min-height:48px;padding:0}body.kx.kmon #map3d{top:0}
 </style>
 <section id="v-map" hidden>
   <h1>Map</h1><p class="sub">Your jobs, hail reports and door-knocking pins in one place.</p>
@@ -464,7 +472,7 @@ body.kx.kmon #kxTop,body.kx.kmon #kxSearch{display:none}body.kx.kmon #map3d{top:
     <div id="kxStats"></div>
   </div>
   <div class="kmui" id="kmTop"><button class="g sm" id="kmDone">Done</button><div id="kmInfo" class="fine"></div><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="o sm" id="km3d">3D</button><button class="g sm" id="kmCenter" aria-label="Center on me">◎ Me</button></span></div>
-  <div class="kmui" id="kmBar"><button data-kq="nh" style="background:#8d8d8d">Not home</button><button data-kq="ni" style="background:#c62828">No</button><button data-kq="cb" style="background:#e0a100;color:#111">Come back</button><button data-kq="int" style="background:#1e6fd9">Interested</button><button data-kq="appt" style="background:#1f7a3a">Appt set</button></div>
+  <div class="kmui" id="kmBar"><button data-kq="nh" style="--kc:#8d8d8d" aria-label="Not home"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/></svg></i><span>Not home</span></button><button data-kq="ni" style="--kc:#d93a3a" aria-label="No"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></i><span>No</span></button><button data-kq="cb" style="--kc:#f0a400" aria-label="Come back"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><span>Come back</span></button><button data-kq="int" style="--kc:#2f7cf6" aria-label="Interested"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z"/></svg></i><span>Interested</span></button><button data-kq="insp" style="--kc:#8e4bea" aria-label="Inspected"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></i><span>Inspected</span></button><button data-kq="appt" style="--kc:#22a55a" aria-label="Appt set"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></i><span>Appt set</span></button><button data-kq="sold" style="--kc:#0fb5a6" aria-label="Sold"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4 1.3-4 3 0 4 9 2 9 6.2 0 1.8-1.6 3.3-4.5 3.3-2.2 0-3.9-.8-4.8-2.3M12 3v18"/></svg></i><span>Sold</span></button><button data-kq="dnk" style="--kc:#ff4d4d" aria-label="Do not knock"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg></i><span>Do not knock</span></button></div>
   <div class="mapcols nocrew"><div class="card" id="hailList"></div><div class="card" id="knockStats"></div></div>
   <div class="card nocrew" id="hailNear"></div>
   <div class="card nocrew" id="terrCard"></div>
@@ -2670,7 +2678,8 @@ async function doCheck(j,type,btn){
 
 /* ===================== Map: jobs, hail reports, door knocking ===================== */
 let Lp=null,MAP=null,ML={},KNOCKS=[],knockSel=null,mapTimer=null;const HAIL={};
-const KST=[['nh','Not home','#8d8d8d'],['ni','Not interested','#c62828'],['cb','Come back','#e0a100'],['int','Interested','#1e6fd9'],['appt','Appointment set','#1f7a3a'],['lead','Lead created','#F26A21']];
+const KST=[['nh','Not home','#8d8d8d'],['ni','Not interested','#d93a3a'],['cb','Come back','#f0a400'],['int','Interested','#2f7cf6'],['insp','Inspected','#8e4bea'],['appt','Appointment set','#22a55a'],['sold','Sold','#0fb5a6'],['dnk','Do not knock','#1c1c1e'],['lead','Lead created','#F26A21']];
+const KWIN=['appt','lead','insp','sold'],KTALK=k=>!['nh','dnk'].includes(k.status);
 const kst=k=>KST.find(x=>x[0]===k)||KST[0];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function loadLeaflet(){return Lp||(Lp=new Promise((ok,no)=>{
@@ -2727,7 +2736,7 @@ function drawKnocks(){
 }
 function knockStats(){
   const today=todayISO(),me2=String(user?.email||'').toLowerCase(),by={};
-  KNOCKS.filter(k=>String(k.created_at||'').slice(0,10)===today||new Date(k.created_at).toDateString()===new Date().toDateString()).forEach(k=>{const o=by[k.rep||'?']||(by[k.rep||'?']={d:0,t:0,a:0});o.d++;if(k.status!=='nh')o.t++;if(['appt','lead'].includes(k.status))o.a++});
+  KNOCKS.filter(k=>String(k.created_at||'').slice(0,10)===today||new Date(k.created_at).toDateString()===new Date().toDateString()).forEach(k=>{const o=by[k.rep||'?']||(by[k.rep||'?']={d:0,t:0,a:0});o.d++;if(KTALK(k))o.t++;if(KWIN.includes(k.status))o.a++});
   const nm=e=>{const t=teamOf().find(x=>String(x.email).toLowerCase()===String(e).toLowerCase());return t?(t.name||t.email):String(e).split('@')[0]};
   const R=Object.entries(by).sort((a,b)=>b[1].d-a[1].d);
   return `<h2>Door knocking today</h2>${R.length?`<table class="l" style="font-size:14px"><tr><th>Rep</th><th class="n">Doors</th><th class="n">Talked</th><th class="n">Appointments</th></tr>${R.map(([e,o])=>`<tr${e.toLowerCase()===me2?' style="font-weight:700"':''}><td>${esc(nm(e))}</td><td class="n">${o.d}</td><td class="n">${o.t}</td><td class="n">${o.a}</td></tr>`).join('')}</table>`:'<p class="fine">No doors knocked yet today.</p>'}
@@ -2739,7 +2748,7 @@ function renderKnockPanel(){
   p.hidden=false;
   p.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(k.addr||'Door')}</h2><button class="g sm" id="knClose" aria-label="Close">✕</button></div>
    <p class="fine" style="margin:2px 0 8px">${esc(k.city||'')} · knocked ${tShort(k.created_at)}${k.rep?' by '+esc(String(k.rep).split('@')[0]):''}</p>
-   <div class="row" style="gap:6px">${KST.filter(s=>s[0]!=='lead').map(s=>`<button class="${k.status===s[0]?'o':'g'} sm" data-kst="${s[0]}" style="${k.status===s[0]?`background:${s[2]};color:#fff`:''}">${s[1]}</button>`).join('')}</div>
+   <div class="row" style="gap:6px">${KST.filter(s=>s[0]!=='lead').map(s=>`<button class="${k.status===s[0]?'o':'g'} sm" data-kst="${s[0]}" style="${k.status===s[0]?`background:${s[2]};color:#fff`:''}"><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${k.status===s[0]?'#fff':s[2]};${s[0]==='dnk'?'box-shadow:0 0 0 2px #ff4d4d':''}"></span>${s[1]}</button>`).join('')}</div>
    <div class="grid" style="margin-top:10px"><label class="fl"><span>Name</span><input id="knName" value="${esc(k.name||'')}"></label><label class="fl"><span>Phone</span><input id="knPhone" type="tel" value="${esc(k.phone||'')}"></label><label class="fl"><span>Address</span><input id="knAddr" value="${esc(k.addr||'')}"></label></div>
    <label class="fl" style="margin-top:8px"><span>Notes</span><textarea id="knNote" rows="2">${esc(k.note||'')}</textarea></label>
    ${!k.job_id&&['appt','int','cb'].includes(k.status)?`<div class="row" style="margin-top:8px;gap:6px;align-items:flex-end"><label class="fl" style="flex:1"><span>${k.status==='cb'?'Come back on':'Inspection date'}</span><input id="knDate" type="date" value="${addDays(todayISO(),1)}"></label><label class="fl" style="flex:1"><span>Time</span><input id="knTime" type="time" value="${k.status==='cb'?'17:00':'10:00'}"></label></div>`:''}
@@ -2769,10 +2778,14 @@ function kxPin(color,glyph){
     clock:()=>{x.arc(22,21,9,0,Math.PI*2);x.moveTo(22,15);x.lineTo(22,21);x.lineTo(26,24);x.stroke()},
     eye:()=>{x.moveTo(12,21);x.quadraticCurveTo(22,10,32,21);x.quadraticCurveTo(22,32,12,21);x.stroke();x.beginPath();x.arc(22,21,3.5,0,Math.PI*2);x.fill()},
     star:()=>{for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?4.5:10;x[i?'lineTo':'moveTo'](22+rr*Math.cos(a),21+rr*Math.sin(a))}x.closePath();x.fill()},
-    dot:()=>{x.arc(22,21,5,0,Math.PI*2);x.fill()}}[glyph];g();
+    dot:()=>{x.arc(22,21,5,0,Math.PI*2);x.fill()},
+    search:()=>{x.arc(20,19,6.5,0,Math.PI*2);x.moveTo(25,24);x.lineTo(31,30);x.stroke()},
+    cal:()=>{x.rect(13,14,18,15);x.moveTo(13,19);x.lineTo(31,19);x.moveTo(18,11);x.lineTo(18,15);x.moveTo(26,11);x.lineTo(26,15);x.stroke()},
+    dollar:()=>{x.font='bold 21px system-ui,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('$',22,22)},
+    ban:()=>{x.strokeStyle='#ff4d4d';x.arc(22,21,9,0,Math.PI*2);x.moveTo(15.6,14.6);x.lineTo(28.4,27.4);x.stroke()}}[glyph];g();
   return{width:w,height:h,data:new Uint8Array(x.getImageData(0,0,w,h).data.buffer)};
 }
-const KXG={nh:'house',ni:'x',cb:'clock',int:'eye',appt:'ok',lead:'star'};
+const KXG={nh:'house',ni:'x',cb:'clock',int:'eye',insp:'search',appt:'cal',sold:'dollar',dnk:'ban',lead:'star'};
 function kxImages(){
   if(!KX)return;KST.forEach(s=>{const id='kp_'+s[0];if(!KX.hasImage(id))KX.addImage(id,kxPin(s[2],KXG[s[0]]||'dot'),{pixelRatio:2})});
   [['js_open','#121212'],['js_sold','#F26A21'],['js_done','#1f7a3a']].forEach(([id,c])=>{if(!KX.hasImage(id))KX.addImage(id,kxPin(c,'house'),{pixelRatio:2})});
@@ -2809,7 +2822,7 @@ function kxLayers(){
   KX.addLayer({id:'e_team',type:'symbol',source:'e_team',...top,layout:{'text-field':['get','n'],'text-size':13,'text-font':['DIN Pro Bold','Arial Unicode MS Bold'],'text-allow-overlap':true},paint:{'text-color':'#fff','text-halo-color':'#1a73e8','text-halo-width':6}});
 }
 function kxStats(){const el=$('#kxStats');if(!el)return;const me2=myEmail(),t=new Date().toDateString(),M=KNOCKS.filter(k=>String(k.rep||'').toLowerCase()===me2&&new Date(k.created_at).toDateString()===t);
-  el.textContent=role()==='crew'?'':`${M.length} doors today · ${M.filter(k=>k.status!=='nh').length} talked · ${M.filter(k=>['appt','lead'].includes(k.status)).length} appts`}
+  el.textContent=role()==='crew'?'':`${M.length} doors today · ${M.filter(k=>KTALK(k)).length} talked · ${M.filter(k=>KWIN.includes(k.status)).length} appts`}
 async function openKX(opts={}){
   const tok=String(db.settings.mapboxToken||'').trim();if(!tok)return false;
   let gl;try{gl=await loadGL()}catch(e){setSync("The map couldn't load. Check your connection.",1);return false}
@@ -2939,7 +2952,7 @@ function briefData(){
     if(j.created===today||Date.parse(j.created+'T12:00:00')>since-12*36e5)if(j.stage==='lead')I.push({j,t:`New lead: ${j.name1||'(no name)'}${j.leadSrc?' · '+j.leadSrc:''}`});
     (j.checkins||[]).filter(c=>Date.parse(c.at)>since&&c.type==='in').forEach(c=>I.push({j,t:`Crew checked in at ${j.name1||jobNo(j)} ${tShort(c.at)}`}));
   });
-  const K=KNOCKS.filter(k=>Date.parse(k.created_at)>since);if(K.length){const pl=(x,w)=>x+' '+w+(x===1?'':'s'),tk=K.filter(k=>k.status!=='nh').length,ap=K.filter(k=>['appt','lead'].includes(k.status)).length;I.push({t:`Door knocking: ${pl(K.length,'door')}, ${tk} talked, ${pl(ap,'appointment')}`})}
+  const K=KNOCKS.filter(k=>Date.parse(k.created_at)>since);if(K.length){const pl=(x,w)=>x+' '+w+(x===1?'':'s'),tk=K.filter(k=>KTALK(k)).length,ap=K.filter(k=>KWIN.includes(k.status)).length;I.push({t:`Door knocking: ${pl(K.length,'door')}, ${tk} talked, ${pl(ap,'appointment')}`})}
   add('Last 24 hours',I);
   if(canMoney()){
     const inv=js.filter(j=>j.invoice&&j.stage!=='paid').reduce((a,j)=>a+Math.max(0,n(j.invoice.total)-paidTotal(j)),0);
@@ -3089,7 +3102,7 @@ function leaderboard(r){
   const rows=T.map(t=>{const e=String(t.email).toLowerCase().trim(),mine=j=>String(j.rep||'').toLowerCase().trim()===e;
     const K=KNOCKS.filter(k=>String(k.rep||'').toLowerCase()===e&&inRange(String(k.created_at||'').slice(0,10),r));
     const sold=db.jobs.filter(j=>!j.sample&&mine(j)&&j.stage!=='lost'&&inRange(soldDate(j),r));
-    return{n:t.name||t.email,d:K.length,a:K.filter(k=>['appt','lead'].includes(k.status)).length,l:db.jobs.filter(j=>!j.sample&&mine(j)&&inRange(j.created,r)).length,s:sold.length,rev:sold.reduce((a,j)=>a+calc(j).total,0)}});
+    return{n:t.name||t.email,d:K.length,a:K.filter(k=>KWIN.includes(k.status)).length,l:db.jobs.filter(j=>!j.sample&&mine(j)&&inRange(j.created,r)).length,s:sold.length,rev:sold.reduce((a,j)=>a+calc(j).total,0)}});
   rows.sort((a,b)=>b.rev-a.rev||b.s-a.s||b.d-a.d);
   return `<div class="card"><h2>Leaderboard</h2><div class="scroll"><table class="l rep"><thead><tr><th>Rep</th><th class="n">Doors</th><th class="n">Appointments</th><th class="n">Leads</th><th class="n">Sold</th><th class="n">Revenue</th></tr></thead><tbody>
    ${rows.map((x,i)=>`<tr><td>${i===0&&x.rev?'🏆 ':''}${esc(x.n)}</td><td class="n">${x.d}</td><td class="n">${x.a}</td><td class="n">${x.l}</td><td class="n">${x.s}</td><td class="n">${money(x.rev)}</td></tr>`).join('')}</tbody></table></div>
@@ -3246,7 +3259,7 @@ function kmInfo(){
   const mine=KNOCKS.filter(k=>String(k.rep).toLowerCase()===me2&&new Date(k.created_at).toDateString()===today);
   const team={};KNOCKS.forEach(k=>{if(String(k.rep).toLowerCase()===me2)return;const t=Date.parse(k.updated_at||k.created_at);if(Date.now()-t<45*60e3&&(!team[k.rep]||team[k.rep]<t))team[k.rep]=t});
   const T=Object.entries(team).map(([e,t])=>`${esc(repShort(e))} ${Math.max(1,Math.round((Date.now()-t)/60e3))}m ago`);
-  el.innerHTML=`<b style="color:#fff">${mine.length} door${mine.length===1?'':'s'} today · ${mine.filter(k=>k.status!=='nh').length} talked · ${mine.filter(k=>['appt','lead'].includes(k.status)).length} appts</b><br>${KPOS?`GPS ±${Math.round(KPOS.acc)} m`:'Finding your location…'}${T.length?' · Out now: '+T.join(', '):''}${KLIVE?' · live':''}<br><span style="font-size:11px;color:#bbb">Your location shows on the team map while you knock.</span>`;
+  el.innerHTML=`<b style="color:#fff">${mine.length} door${mine.length===1?'':'s'} today · ${mine.filter(k=>KTALK(k)).length} talked · ${mine.filter(k=>KWIN.includes(k.status)).length} appts</b><br>${KPOS?`GPS ±${Math.round(KPOS.acc)} m`:'Finding your location…'}${T.length?' · Out now: '+T.join(', '):''}${KLIVE?' · live':''}<br><span style="font-size:11px;color:#bbb">Your location shows on the team map while you knock.</span>`;
 }
 function knockLive(){
   if(KCH||!sb||typeof sb.channel!=='function')return;
@@ -3283,7 +3296,7 @@ document.addEventListener('click',async e=>{
     if(!KPOS){setSync('Waiting for your location. You can also tap the house on the map.',1);return}
     if(KPOS.acc>80)setSync(`GPS is rough right now (±${Math.round(KPOS.acc)} m). Drag the map or tap the house to place it exactly.`,1);
     b.disabled=true;try{await addKnock(KPOS.lat,KPOS.lng,b.dataset.kq);navigator.vibrate?.(30)}finally{b.disabled=false}
-    if(!['int','appt'].includes(b.dataset.kq)){setTimeout(()=>{if(knockSel&&!document.activeElement?.closest?.('#knockPanel')){const k=KNOCKS.find(x=>x.id===knockSel);if(k&&['nh','ni','cb'].includes(k.status)){knockSel=null;renderKnockPanel();drawKnocks()}}},4000)}
+    if(!['int','appt','insp','sold'].includes(b.dataset.kq)){setTimeout(()=>{if(knockSel&&!document.activeElement?.closest?.('#knockPanel')){const k=KNOCKS.find(x=>x.id===knockSel);if(k&&['nh','ni','cb','dnk'].includes(k.status)){knockSel=null;renderKnockPanel();drawKnocks()}}},4000)}
     return}
   if(b.id==='knUndo'){const k=KNOCKS.find(x=>x.id===knockSel);if(!k)return;KNOCKS=KNOCKS.filter(x=>x!==k);LASTNEW=null;knockSel=null;renderKnockPanel();drawKnocks();kmInfo();try{await sb.from('knocks').delete().eq('id',k.id)}catch(x){}setSync('Pin removed');return}
 },true);
@@ -3441,7 +3454,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 const TCOLORS=['#1e6fd9','#8e24aa','#00897b','#f4511e','#6d4c41','#3949ab','#c0ca33','#d81b60'];
 let TDRAW=null;
 function inPoly(p,poly){let c=false;for(let i=0,k=poly.length-1;i<poly.length;k=i++){const[a1,b1]=poly[i],[a2,b2]=poly[k];if(((b1>p.lng)!==(b2>p.lng))&&(p.lat<(a2-a1)*(p.lng-b1)/(b2-b1)+a1))c=!c}return c}
-function terrStats(t){const K=KNOCKS.filter(k=>k.lat!=null&&inPoly(k,t.pts));const last=K.map(k=>k.updated_at||k.created_at).sort().pop();const m30=K.filter(k=>Date.now()-Date.parse(k.created_at)<30*864e5);return{n:K.length,n30:m30.length,appts:K.filter(k=>['appt','lead'].includes(k.status)).length,last,jobs:db.jobs.filter(j=>j.geo&&j.geo.lat!=null&&inPoly(j.geo,t.pts)).length}}
+function terrStats(t){const K=KNOCKS.filter(k=>k.lat!=null&&inPoly(k,t.pts));const last=K.map(k=>k.updated_at||k.created_at).sort().pop();const m30=K.filter(k=>Date.now()-Date.parse(k.created_at)<30*864e5);return{n:K.length,n30:m30.length,appts:K.filter(k=>KWIN.includes(k.status)).length,last,jobs:db.jobs.filter(j=>j.geo&&j.geo.lat!=null&&inPoly(j.geo,t.pts)).length}}
 function drawTerr(){
   if(!MAP)return;const L=window.L;if(!ML.terr)ML.terr=L.layerGroup().addTo(MAP);ML.terr.clearLayers();
   (db.settings.territories||[]).forEach((t,i)=>{const mine=String(t.rep||'').toLowerCase()===myEmail();const c=t.color||TCOLORS[i%TCOLORS.length];
