@@ -305,7 +305,7 @@ const JO_URL = 'https://maps.jocogov.org/arcgis/rest/services/Imagery_Other/MapS
 function stateOf() { if (!M) return ''; const a = String(M.addr || '');
   if (/\b(Kansas|KS)\b/.test(a)) return 'KS'; if (/\b(Missouri|MO)\b/.test(a)) return 'MO';
   const { lat, lng } = M; if (lat < 36.5 || lat > 40.6 || lng < -102.05 || lng > -89.1) return '';
-  if (lng > -94.608) return 'MO'; return lat < 39.12 ? 'KS' : (lng < -94.608 - (lat - 39.12) * 0.9 ? 'KS' : ''); }
+  if (lng > -94.608) return 'MO'; return lat < 39.12 ? 'KS' : (lng < -94.608 - (lat - 39.12) * 1.3 ? 'KS' : 'MO'); }
 const inMO = () => stateOf() === 'MO';
 let WIN = (() => { try { return localStorage.getItem('emWin') !== 'off'; } catch (e) { return true; } })();
 const winOn = () => WIN && !!stateOf();
