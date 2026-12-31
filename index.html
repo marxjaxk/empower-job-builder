@@ -90,28 +90,59 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .flash{background:#fff4ec;border:1px solid var(--o);border-radius:10px;padding:10px 14px;margin-bottom:14px}
 </style>
+<style>
+/* ---- Tidy layout: menu, Home, Tools, wide pipeline, job menu ---- */
+nav .nsp{flex:1}
+#nav:not([hidden]){display:flex;align-items:center;gap:4px;flex:1;margin-left:18px}
+.umw .um{background:rgba(255,255,255,.08);color:#eee;border-radius:10px;padding:8px 12px;font-weight:600}
+.umw .pmenu{min-width:180px}
+#nav .pmenu button{color:var(--ink);background:#fff;border-radius:8px}#nav .pmenu button:hover{background:#f3f3f1}#nav .pmenu button.on{background:#fff4ec;color:var(--o2);box-shadow:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tile b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.tile span{font-size:13px;color:var(--mut);font-weight:600}.tile:hover{border-color:var(--o)}
+details.tg{border-top:1px solid #ecebe7;padding:8px 0}details.tg:first-of-type{border-top:0}
+details.tg>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:4px 0;font-size:15px}details.tg>summary::-webkit-details-marker{display:none}
+details.tg>summary::before{content:"\25B8";color:var(--mut);font-size:12px;transition:transform .15s}details.tg[open]>summary::before{transform:rotate(90deg)}
+.tgc{background:#ecebe7;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700;color:#444}details.tg[data-tg="u"] .tgc{background:var(--red);color:#fff}
+.tgh{margin-left:2px}
+.toolg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+.tcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:92px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.tcard b{font-size:17px}.tcard span{font-size:13.5px;color:var(--mut);font-weight:500}.tcard:hover{border-color:var(--o)}.tcard:disabled{opacity:.55}
+.tsec{font-size:15px;color:var(--mut);margin:6px 0 10px}
+body.wide main{max-width:1720px}html.glass body.wide main{max-width:1720px}
+#grpBar .gc{font-size:12px;color:var(--mut);margin-left:3px}
+.jmenu{min-width:250px}.jmenu .row{flex-direction:column;align-items:stretch;margin:0!important;gap:6px!important}.jmenu .row>span{display:none}.jmenu label.fl{justify-content:space-between;padding:4px 6px}.jmenu button{width:100%}
+details.bk{margin-top:8px}details.bk>summary{cursor:pointer;color:var(--o2);font-weight:700;font-size:14px;padding:4px 0;list-style:none}details.bk>summary::-webkit-details-marker{display:none}details.bk[open]>summary{margin-bottom:4px}
+html.glass .tile,html.glass .tcard{background:rgba(255,255,255,.72);border-color:rgba(255,255,255,.6)}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile b{font-size:22px}#v-home .ptools{width:100%}main .toolg{grid-template-columns:minmax(0,1fr);gap:8px}main .tcard{min-height:0;padding:12px 14px}}
+</style>
 <header><div class="hw">
   <div class="logo">EMPOWER <i>JOB BUILDER</i><small>ROOFING &amp; RESTORATION</small></div>
   <nav id="nav" hidden>
+    <button data-v="home">Home</button>
     <button data-v="jobs">Pipeline</button>
-    <button data-v="job">Job</button>
-    <button data-v="docs">Documents</button>
     <button data-v="cal">Calendar</button>
     <button data-v="map">Map</button>
-    <button data-v="reports">Reports</button>
-    <button data-v="settings">Settings</button>
-    <button id="bellBtn" type="button" class="bell" aria-label="Notifications">🔔</button>
-    <button id="visionBtn" type="button" hidden>Vision</button><button id="measBtn" type="button" data-meas="">Measure</button><button id="helpBtn" type="button" title="Open the training guide">Help</button>
+    <button data-v="tools">Tools</button>
+    <span class="nsp"></span>
     <span id="sync" class="sync"></span>
-    <button id="signOut" class="g" style="background:#2a2a2a;color:#ddd">Sign out</button>
+    <button id="bellBtn" type="button" class="bell" aria-label="Notifications">🔔</button>
+    <div class="mwrap umw"><button id="umBtn" type="button" class="um" aria-haspopup="true" aria-expanded="false"><span id="umName">Me</span> ▾</button>
+     <div class="pmenu" id="umenu" hidden>
+      <button data-v="settings">Settings</button>
+      <button data-v="reports">Reports</button>
+      <button id="helpBtn" type="button" title="Open the training guide">Help</button>
+      <button id="signOut" type="button">Sign out</button>
+     </div></div>
+    <span hidden><button id="visionBtn" type="button" hidden>Vision</button></span>
   </nav>
 </div><div id="bellPanel" class="bellp" hidden></div></header>
 <nav id="bnav" hidden aria-label="Main menu">
-  <button type="button" data-bv="jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-8 9 8M6 10v10h12V10"/></svg><span>Pipeline</span></button>
+  <button type="button" data-bv="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-8 9 8M6 10v10h12V10"/></svg><span>Home</span></button>
+  <button type="button" data-bv="jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span>Pipeline</span></button>
   <button type="button" data-bv="cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
   <button type="button" data-bv="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span>Map</span></button>
-  <button type="button" data-bv="vision"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Vision</span></button>
-  <button type="button" data-bv="more" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
+  <button type="button" data-bv="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>Tools</span></button>
 </nav>
 <div id="bmore" hidden><button type="button" data-bv="job">Current job</button><button type="button" data-bv="docs">Documents</button><button type="button" data-bv="reports">Reports</button><button type="button" data-meas="">Measure a roof</button><button type="button" data-bv="settings">Settings</button><button type="button" data-bv="bell">Notifications</button><button type="button" data-bv="help">Help</button><button type="button" data-bv="out">Sign out</button></div>
 <style>.sync{align-self:center;font-size:12px;color:#aaa;padding:0 6px}.sync.bad{color:#ff8a80;font-weight:600}
@@ -221,6 +252,32 @@ legend button.lg{background:none;color:var(--ink);padding:2px 4px;min-height:0;f
 #sumMore{display:none}
 @media(max-width:900px){#sumMore{display:block}#summary:not(.open) table,#summary:not(.open) h3,#summary:not(.open) p.fine{display:none}}
 </style>
+<section id="v-home" hidden>
+  <div class="ptop"><h1 id="homeHi">Today</h1>
+   <div class="ptools"><button class="o" id="homeNew">+ New lead</button><button class="g" id="homeKnock">Knock doors</button><button class="g" type="button" data-meas="">Measure a roof</button></div></div>
+  <div id="homeMain">
+   <div class="tiles" id="homeTiles"></div>
+   <div class="dash"><div class="card" id="briefCard" hidden></div><div class="card" id="todoCard" hidden></div></div>
+  </div>
+  <div id="crewHome" hidden></div>
+</section>
+<section id="v-tools" hidden>
+  <div class="ptop"><h1>Tools</h1></div>
+  <div class="toolg" id="toolGrid">
+   <button type="button" class="tcard" data-meas=""><b>Empower Measure</b><span>Measure a roof from the satellite photo</span></button>
+   <button type="button" class="tcard" data-bv="vision"><b>Empower Vision</b><span>Job photos, crew uploads and approvals</span></button>
+   <button type="button" class="tcard" id="toolDocs" data-v="docs"><b>Documents</b><span id="toolDocsSub">Estimate, contract, orders and invoice for the open job</span></button>
+   <button type="button" class="tcard" id="toolReports" data-v="reports"><b>Reports</b><span>Sales, margins and money owed</span></button>
+   <button type="button" class="tcard" id="toolKnock"><b>Knock doors</b><span>Door knocking and territories on the map</span></button>
+  </div>
+  <h2 class="tsec">Account</h2>
+  <div class="toolg">
+   <button type="button" class="tcard" id="toolSettings" data-v="settings"><b>Settings</b><span>Team, prices, templates and suppliers</span></button>
+   <button type="button" class="tcard" data-bv="bell"><b>Notifications</b><span>Mentions, new leads and alerts</span></button>
+   <button type="button" class="tcard" data-bv="help"><b>Help</b><span>Training guide</span></button>
+   <button type="button" class="tcard" data-bv="out"><b>Sign out</b><span id="toolWho"></span></button>
+  </div>
+</section>
 <section id="v-jobs" hidden>
   <div class="ptop"><h1>Pipeline</h1>
    <div class="ptools">
@@ -241,9 +298,7 @@ legend button.lg{background:none;color:var(--ink);padding:2px 4px;min-height:0;f
   <div class="card" id="billQ" style="margin-bottom:14px" hidden></div>
   <div class="card" id="pasteArea" style="margin-bottom:14px" hidden></div>
   <div class="card" id="impArea" style="margin-bottom:14px" hidden></div>
-  <div class="dash"><div class="card" id="briefCard" hidden></div><div class="card" id="todoCard" hidden></div></div>
-  <div id="crewHome" hidden></div>
-  <div class="row bbar"><div class="row" id="branchBar" style="gap:6px"></div><span style="flex:1"></span><div class="row seg" id="viewBar"><button class="sm" data-pview="board">Board</button><button class="sm" data-pview="list">List</button></div></div>
+  <div class="row bbar"><div class="row" id="branchBar" style="gap:6px"></div><div class="row seg" id="grpBar"></div><span style="flex:1"></span><div class="row seg" id="viewBar"><button class="sm" data-pview="board">Board</button><button class="sm" data-pview="list">List</button></div></div>
   <div class="board" id="board"></div>
   <div class="card" id="plist" hidden></div>
 </section>
@@ -623,10 +678,10 @@ async function loadAll(){
     seedPrices();
     loadViews();
     await mergeSignatures();
-    mergeLinkSigns().then(a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()){renderFlow();renderSummary()}});
+    mergeLinkSigns().then(a=>{if(!a)return;if((view==='jobs'||view==='home'))renderJobs();else if(view==='job'&&cur()){renderFlow();renderSummary()}});
     if(role()!=='crew')loadKnocks();
     fixImportedAddr();
-    const rr=a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()&&!document.activeElement?.matches?.('input,textarea,select')){renderForm();renderFlow();renderSummary()}};
+    const rr=a=>{if(!a)return;if((view==='jobs'||view==='home'))renderJobs();else if(view==='job'&&cur()&&!document.activeElement?.matches?.('input,textarea,select')){renderForm();renderFlow();renderSummary()}};
     mergePicks().then(rr);mergeWebLeads().then(rr);
     cacheLocal();if(!dirty.size)setSync('All changes saved');return true;
   }catch(e){setSync("Can't reach the server",1);return false}
@@ -1021,28 +1076,56 @@ function payRows(j,c){
 
 /* ---------- jobs list ---------- */
 function renderJobs(){
-  const crw=role()==='crew';
-  ['newJob','knockGo','pasteBtn','impBtn','backup','restoreBtn','jobSearch'].forEach(id=>{const e=$('#'+id);if(e&&crw)e.hidden=true});
-
-  $('#crewHome').hidden=!crw;$('#board').hidden=crw;$('#branchBar').hidden=crw;$('#viewBar').hidden=crw;$('#plist').hidden=true;document.querySelector('#v-jobs .ptools').hidden=crw;document.querySelector('#v-jobs .ptop h1').hidden=crw;
-  if(crw){$('#crewHome').innerHTML=crewHome();$('#todoCard').hidden=true;$('#briefCard').hidden=true;return}
-  const bc=$('#briefCard');if(bc){bc.hidden=false;bc.innerHTML=briefCard()}
+  if(view==='home')return renderHome();
+  if(role()==='crew'){if(view==='jobs')show('home');return}
   renderBell();renderPushNudge();
-  loadBriefHail().then(ch=>{if(ch&&view==='jobs'&&BHAIL&&BHAIL.length)renderJobs()});
   const q=($('#jobSearch')?.value||'').toLowerCase().trim();
-  const tc=$('#todoCard');if(tc){const T=role()==='crew'?[]:todos();tc.hidden=!T.length;tc.innerHTML=`<div class="row" style="justify-content:space-between"><h2 class="todo-h">To do <span class="fine" style="font-weight:500">${T.length}</span></h2>${T.length>6?`<button class="g sm" id="todoAll">${window.__todoAll?'Show less':'Show all '+T.length}</button>`:''}</div>${todoHtml(T).replace('<ul class="todo">',`<ul class="todo${window.__todoAll?' all':''}">`).replace(/<li class="p(\d)">/g,(m,p,o)=>m)}`;
-    tc.querySelectorAll('ul.todo>li').forEach((li,i)=>{if(i>=6)li.classList.add('more')})}
   const js0=[...visibleJobs()].filter(j=>!q||[j.name1,j.addr,j.cityLine,jobNo(j)].join(' ').toLowerCase().includes(q));
   $('#branchBar').innerHTML=branchBar(js0);
-  const js=js0.filter(j=>BRSEL==='all'||branchOf(j)===BRSEL).sort((a,b)=>b.updated-a.updated);
+  const jsB=js0.filter(j=>BRSEL==='all'||branchOf(j)===BRSEL).sort((a,b)=>b.updated-a.updated);
+  const PG=pGroup(),inG=(j,g)=>PGRP[g].includes(j.stage||'lead');
+  $('#grpBar').innerHTML=[['sales','Sales'],['prod','Production'],['all','All stages']].map(([k,l])=>`<button class="sm${PG===k?' on':''}" data-pgrp="${k}">${l} <span class="gc">${jsB.filter(j=>inG(j,k)).length}</span></button>`).join('');
+  const js=jsB.filter(j=>inG(j,PG));
   const PV=(()=>{try{return localStorage.getItem(KEY+'.pview')||'board'}catch(e){return 'board'}})();
   document.querySelectorAll('#viewBar button').forEach(x=>x.classList.toggle('on',x.dataset.pview===PV));
   $('#board').hidden=PV!=='board';$('#plist').hidden=PV!=='list';
   loadCovers();
   if(PV==='list'){$('#plist').innerHTML=pipeList(js);return}
-  $('#board').innerHTML=STAGES.map(([k,lab])=>{const L=js.filter(j=>(j.stage||'lead')===k);
+  $('#board').innerHTML=STAGES.filter(([k])=>PGRP[PG].includes(k)).map(([k,lab])=>{const L=js.filter(j=>(j.stage||'lead')===k);
     return `<div class="col"><h3>${lab}<span>${L.length}</span></h3>${L.map(j=>{const c=calc(j),m=missing(j).length;
       return `<button class="jc${k==='lost'?' lost':''}${COV.map[j.id]?' hasph':''}" data-open="${j.id}">${covImg(j)}<b>${esc(j.name1||'(no name)')}</b><small>${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</small><small>${branchOf(j)==='kc'?'KC':'SGF'} · ${esc(isTpl(j)?tplOf(j)?.name||'Trade':'Roofing')} · ${isIns(j)?'Insurance':'Retail'}${j.sample?' · Sample':''}</small>${m||!c.total?'':`<div class="amt">${money(c.total)}</div>`}</button>`}).join('')}</div>`}).join('');
+}
+
+/* ---------- Pipeline groups: sales stages or production stages, so every column fits ---------- */
+const PGRP={sales:['lead','measuring','proposal','sent','sold'],prod:['sold','production','complete','invoiced','paid'],all:['lead','measuring','proposal','sent','sold','production','complete','invoiced','paid','lost']};
+function pGroup(){try{const g=localStorage.getItem(KEY+'.pgrp');return PGRP[g]?g:'sales'}catch(e){return 'sales'}}
+function setPGroup(g){try{localStorage.setItem(KEY+'.pgrp',g)}catch(e){}}
+/* ---------- Home: today at a glance ---------- */
+const TGO={};
+function renderHome(){
+  const crw=role()==='crew';
+  $('#crewHome').hidden=!crw;$('#homeMain').hidden=crw;document.querySelector('#v-home .ptools').hidden=crw;
+  const nm=String(me().name||'').split(' ')[0],hr=new Date().getHours();
+  $('#homeHi').textContent=`Good ${hr<12?'morning':hr<17?'afternoon':'evening'}${nm?', '+nm:''}`;
+  if(crw){$('#crewHome').innerHTML=crewHome();return}
+  renderBell();renderPushNudge();
+  const bc=$('#briefCard');if(bc){bc.hidden=false;bc.innerHTML=briefCard()}
+  loadBriefHail().then(ch=>{if(ch&&view==='home'&&BHAIL&&BHAIL.length)renderHome()});
+  const js=visibleJobs(),cnt=ks=>js.filter(j=>ks.includes(j.stage||'lead')).length;
+  const owed=canMoney()?js.filter(j=>j.stage==='invoiced').reduce((t,j)=>t+Math.max(0,n(j.invoice?.total)-paidTotal(j)),0):0;
+  $('#homeTiles').innerHTML=[['New leads',cnt(['lead','measuring']),'sales'],['Proposals out',cnt(['proposal','sent']),'sales'],['Sold, not started',cnt(['sold']),'prod'],['In production',cnt(['production','complete']),'prod'],...(canMoney()?[['Invoiced, unpaid',money(owed),'prod']]:[])]
+    .map(([l,v,g])=>`<button type="button" class="tile" data-tile="${g}"><b>${v}</b><span>${l}</span></button>`).join('');
+  const T=todos(),isFU=t=>t[3]!=null||/no activity|follow up/i.test(t[2]);
+  const urgent=T.filter(t=>t[0]===0),fu=T.filter(t=>t[0]!==0&&isFU(t)),other=T.filter(t=>t[0]!==0&&!isFU(t));
+  const grp=(id,title,L,open,hint)=>L.length?`<details class="tg" data-tg="${id}"${(TGO[id]??open)?' open':''}><summary><b>${title}</b><span class="tgc">${L.length}</span>${hint?`<span class="fine tgh">${hint}</span>`:''}</summary>${todoHtml(L)}</details>`:'';
+  const tc=$('#todoCard');tc.hidden=false;
+  tc.innerHTML=`<h2 class="todo-h">To do</h2>${T.length?grp('u','Needs you now',urgent,true,'')+grp('o','Coming up',other,urgent.length<4,'')+grp('f','Follow-ups',fu,false,'quiet leads and customers to check in with'):'<p class="fine">Nothing waiting. Nice.</p>'}`;
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.tg)TGO[d.dataset.tg]=d.open},true);
+function renderTools(){
+  const c=cur();$('#toolDocs').disabled=!c;$('#toolDocsSub').textContent=c?`For ${c.name1||jobNo(c)}`:'Open a job first, then its documents are here';
+  $('#toolReports').hidden=!canMoney();$('#toolSettings').hidden=!isOwner();$('#toolWho').textContent=myEmail();
+  $('#toolKnock').hidden=role()==='crew';
 }
 
 /* ---------- documents ---------- */
@@ -1449,7 +1532,7 @@ function renderFlow(){
     case'lost':h=`<h2>Lost</h2><p>This job is closed. Move it back to any stage to reopen it.</p>`;break;
   }
   const extra=(isIns(j)&&j.stage!=='lost'?scopeBlock(j):'')+extraCards(j);
-  el.innerHTML=h+'<div id="flowX"></div>'+mv;
+  el.innerHTML=h+'<div id="flowX"></div>';window.__mvHtml=mv;
   distributeCards(j,extra);
   el.querySelectorAll('[data-mixed]').forEach(x=>x.indeterminate=true);
   renderFiles();
@@ -3314,7 +3397,7 @@ function renderJobTabs(j){
   const jp=$('#jpanel');jp.hidden=!['inspect','insurance','production','customer'].includes(JTAB);
   jp.querySelectorAll('[data-sec]').forEach(w=>w.hidden=w.dataset.sec!==JTAB);
   const ph=String(j.phone||'').replace(/[^\d+]/g,''),addr=jobAddr(j);
-  $('#jobActs').innerHTML=`${ph?`<a href="tel:${ph}">Call</a><a href="${smsLink(j.phone,'')}">Text</a>`:''}${j.addr?`<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Directions</a>`:''}<button type="button" data-go="docs">Documents</button>`;
+  $('#jobActs').innerHTML=`${ph?`<a href="tel:${ph}">Call</a><a href="${smsLink(j.phone,'')}">Text</a>`:''}${j.addr?`<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Directions</a>`:''}<button type="button" data-go="docs">Documents</button><div class="mwrap"><button type="button" class="g" id="jobMoreBtn" aria-haspopup="true" aria-expanded="false">More ▾</button><div class="pmenu jmenu" id="jobMenu" hidden>${window.__mvHtml||''}</div></div>`;
 }
 function pipeList(js){
   const L=[...js].sort((a,b)=>(SI[a.stage]??0)-(SI[b.stage]??0)||b.updated-a.updated);
@@ -3323,6 +3406,7 @@ function pipeList(js){
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
+  if(!b||!b.closest('.umw,#jobActs .mwrap')){['umenu','jobMenu'].forEach(id=>{if(!b||!b.closest('#'+id)){const m=$('#'+id);if(m)m.hidden=true}})}
   if(!b){if(!e.target.closest('#pipeMenu')){const m=$('#pipeMenu');if(m&&!m.hidden){m.hidden=true;$('#moreBtn').setAttribute('aria-expanded','false')}}return}
   if(b.dataset.jtab){JTAB=b.dataset.jtab;const j=cur();if(j)renderJobTabs(j);return}
   if(b.dataset.fs!==undefined){e.preventDefault();const fs=b.closest('fieldset'),t=b.dataset.fs,open=fs.classList.toggle('cz')===false;if(open){OPENSEC.add(t);CLOSEDSEC.delete(t)}else{OPENSEC.delete(t);CLOSEDSEC.add(t)}b.setAttribute('aria-expanded',open);b.firstChild.textContent=(open?'▾':'▸')+' '+t;return}
@@ -3403,9 +3487,9 @@ function apptCard(j){
   const reps=teamOf(['owner','manager','rep']);
   return `<div class="xc"><h3>Appointments</h3>${A.length?`<table class="l" style="font-size:14px">${A.map(a=>`<tr${a.done?' style="opacity:.55"':''}><td><b>${esc(a.type)}</b>${a.notes?`<div class="fine">${esc(a.notes)}</div>`:''}</td><td>${fmtD(a.date)}${a.time?'<br>'+t12(a.time):''}${a.date===today&&!a.done?' <span class="pill dr">Today</span>':''}</td><td>${esc(teamName(a.rep))}</td>
     <td style="text-align:right;white-space:nowrap">${a.done?'<span class="pill ok">Done</span>':`${String(j.phone||'').trim()?`<button class="g sm" data-aptx="${a.id}">Text</button> `:''}<button class="g sm" data-aptics="${a.id}">Calendar</button> <button class="g sm" data-aptdone="${a.id}">Done</button>`} <button class="g sm" data-aptdel="${a.id}" aria-label="Remove">✕</button></td></tr>`).join('')}</table>`:'<p class="fine">Book inspections, adjuster meetings and estimate appointments here. They show on the Calendar, the briefing and the rep\'s to-do list.</p>'}
-   <div class="row" style="margin-top:8px;gap:6px"><select id="aptType" style="max-width:190px" aria-label="Type">${APPTYPES.map(t=>`<option>${t}</option>`).join('')}</select><input id="aptDate" type="date" value="${addDays(today,1)}" style="max-width:165px" aria-label="Date"><input id="aptTime" type="time" value="10:00" style="max-width:120px" aria-label="Time">
+   <details class="bk"${A.length?'':' open'}><summary>+ Book an appointment</summary><div class="row" style="margin-top:8px;gap:6px"><select id="aptType" style="max-width:190px" aria-label="Type">${APPTYPES.map(t=>`<option>${t}</option>`).join('')}</select><input id="aptDate" type="date" value="${addDays(today,1)}" style="max-width:165px" aria-label="Date"><input id="aptTime" type="time" value="10:00" style="max-width:120px" aria-label="Time">
    <select id="aptRep" style="max-width:170px" aria-label="Rep">${(reps.length?reps:[{email:myEmail(),name:me().name||'Me'}]).map(t=>`<option value="${esc(t.email)}"${String(t.email).toLowerCase()===String(j.rep||myEmail()).toLowerCase()?' selected':''}>${esc(t.name||t.email)}</option>`).join('')}</select>
-   <input id="aptNotes" placeholder="Notes (optional)" style="flex:1;min-width:160px"><button class="o" id="aptAdd">Book</button></div></div>`;
+   <input id="aptNotes" placeholder="Notes (optional)" style="flex:1;min-width:160px"><button class="o" id="aptAdd">Book</button></div></details></div>`;
 }
 function addAppt(j,a){
   (j.appts=j.appts||[]).push({id:nid(),done:false,by:myEmail(),at:new Date().toISOString(),...a});
@@ -3433,7 +3517,7 @@ function notesCard(j){
   const N=(j.notes||[]).slice().reverse(),K=(j.tasks||[]),reps=teamOf();
   const tk=x=>`<li style="list-style:none;padding:6px 0;border-bottom:1px solid #eee"><label class="row" style="gap:8px;align-items:flex-start"><input type="checkbox" data-tkdone="${x.id}"${x.done?' checked':''}${String(x.to||'').toLowerCase()===myEmail()||canMoney()||!x.to?'':' disabled'}><span style="${x.done?'text-decoration:line-through;color:#888':''}"><b>${esc(x.t)}</b><br><span class="fine">${x.to?'For '+esc(teamName(x.to)):'Anyone'}${x.due?' · due '+fmtD(x.due):''}${x.done?' · done by '+esc(teamName(x.doneBy)):''}</span></span></label></li>`;
   return `<div class="xc"><h3>Tasks</h3>${K.length?`<ul style="padding:0;margin:0">${K.filter(x=>!x.done).map(tk).join('')}${K.filter(x=>x.done).slice(-3).map(tk).join('')}</ul>`:'<p class="fine">Assign follow-ups to anyone on the team. Each person checks off only their own.</p>'}
-   <div class="row" style="margin-top:8px;gap:6px"><input id="tkT" placeholder="Task, e.g. Order gutter guards" style="flex:2;min-width:180px"><select id="tkTo" style="max-width:170px" aria-label="Assign to"><option value="">Anyone</option>${reps.map(t=>`<option value="${esc(t.email)}">${esc(t.name||t.email)}</option>`).join('')}</select><input id="tkDue" type="date" style="max-width:160px" aria-label="Due"><button class="g" id="tkAdd">Add task</button></div></div>
+   <details class="bk"><summary>+ Add a task</summary><div class="row" style="margin-top:8px;gap:6px"><input id="tkT" placeholder="Task, e.g. Order gutter guards" style="flex:2;min-width:180px"><select id="tkTo" style="max-width:170px" aria-label="Assign to"><option value="">Anyone</option>${reps.map(t=>`<option value="${esc(t.email)}">${esc(t.name||t.email)}</option>`).join('')}</select><input id="tkDue" type="date" style="max-width:160px" aria-label="Due"><button class="g" id="tkAdd">Add task</button></div></details></div>
    <div class="xc"><h3>Notes</h3><textarea id="ntT" rows="2" style="width:100%" placeholder="Add a note. Type @ and a teammate's name to notify them."></textarea><div class="row" style="margin-top:6px"><button class="g" id="ntAdd">Add note</button></div>
    ${N.slice(0,12).map(n=>`<div class="co"><div>${esc(n.t).replace(/@([A-Za-z][\w.'-]*)/g,'<b style="color:var(--o2)">@$1</b>')}</div><div class="fine">${esc(teamName(n.by))} · ${tShort(n.at)}</div></div>`).join('')}</div>`;
 }
@@ -3824,7 +3908,7 @@ async function loadCovers(){
     for(let i=0;i<paths.length;i+=100){const u=await sb.storage.from('job-files').createSignedUrls(paths.slice(i,i+100),3300);(u.data||[]).forEach(x=>{if(x.signedUrl)url[x.path]=x.signedUrl})}
     const map={};for(const k in pick)if(url[pick[k].path])map[k]=url[pick[k].path];
     const changed=JSON.stringify(Object.keys(map).sort())!==JSON.stringify(Object.keys(COV.map).sort());COV={at:Date.now(),map,busy:false};
-    if(changed&&view==='jobs')renderJobs();
+    if(changed&&(view==='jobs'||view==='home'))renderJobs();
   }catch(e){COV.busy=false;COV.at=Date.now()}
 }
 const covImg=j=>COV.map[j.id]?`<span class="jph" style="background-image:url('${COV.map[j.id].replace(/'/g,'%27')}')" aria-hidden="true"></span>`:'';
@@ -3846,21 +3930,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pick],#vis
   if(b.id==='visionBtn'||b.dataset.pick==='vision'){location.href='vision.html';return}$('#appPick')?.remove()});
 function show(v){if(v!=="map"&&typeof kxOn==="function"&&kxOn())closeKX();
   if(user&&((v==='settings'&&!isOwner())||(v==='reports'&&!canMoney())))v='jobs';
-  if(v==='jobs'&&window.__wantKnock&&user&&role()!=='crew')v='map';
+  if((v==='jobs'||v==='home')&&window.__wantKnock&&user&&role()!=='crew')v='map';
+  if(v==='jobs'&&user&&role()==='crew')v='home';
   if(v!=='map'&&typeof KMODE!=='undefined'&&KMODE)stopKnock();
   view=v;
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#nav').hidden=['loading','setup','login','newpass'].includes(v);
-  $('#bnav').hidden=$('#nav').hidden;$('#bmore').hidden=true;
-  document.querySelectorAll('#bnav [data-bv]').forEach(b=>b.classList.toggle('on',b.dataset.bv===v||(b.dataset.bv==='more'&&['job','docs','reports','settings'].includes(v))));
+  $('#bnav').hidden=$('#nav').hidden;$('#bmore').hidden=true;const um=$('#umenu');if(um)um.hidden=true;
+  const navOn=x=>x===v||(x==='jobs'&&v==='job')||(x==='tools'&&['docs','reports','settings'].includes(v));
+  document.body.classList.toggle('wide',v==='jobs');
+  document.querySelectorAll('#bnav [data-bv]').forEach(b=>b.classList.toggle('on',navOn(b.dataset.bv)));
   appPick(v);
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('#nav > button').forEach(b=>b.classList.toggle('on',navOn(b.dataset.v)));
+  if(user){const un=$('#umName');if(un)un.textContent=String(me().name||myEmail()||'Me').split(/[\s@]/)[0]}
   if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney();const bs=$('#billShow');if(bs)bs.hidden=!canMoney();const bp=$('#billPipe');if(bp)bp.hidden=!canMoney()||!window.__billOpen}
   if(v==='cal'){renderCal();loadWx().then(()=>{if(view==='cal')renderCal()})}
   if(v==='reports'){renderReports();loadWx().then(()=>{if(view==='reports')renderReports()})}
   if(v==='job'){const cr=role()==='crew';$('#jobForm').hidden=cr;$('#summary').hidden=cr;$('#jobTabs').hidden=cr}
   if(v==='setup'){$('#sqlText').textContent=SQL;$('#cfgUrl').value=conf.url||'';$('#cfgKey').value=conf.key||''}
-  if(v==='jobs'){renderJobs();loadWx().then(()=>{if(view==='jobs')renderJobs()});loadAll().then(ok=>{if(ok&&view==='jobs')renderJobs()})}
+  if(v==='home'){renderHome();loadWx().then(()=>{if(view==='home')renderHome()});loadAll().then(ok=>{if(ok&&view==='home')renderHome()})}
+  if(v==='tools')renderTools();
+  if(v==='jobs'){renderJobs();loadWx().then(()=>{if((view==='jobs'||view==='home'))renderJobs()});loadAll().then(ok=>{if(ok&&(view==='jobs'||view==='home'))renderJobs()})}
   if(v==='job'){if(!cur())return show('jobs');renderForm();renderSummary();renderFlow();autoDocs(cur())}
   if(v==='docs')renderDocs();
   if(v==='map'){renderMap();if(!window.__kxSkip)openKX();window.__kxSkip=0;if(window.__wantKnock&&role()!=='crew'){window.__wantKnock=0;setTimeout(startKnock,900)}}
@@ -3872,6 +3962,13 @@ function touched(j){j.updated=Date.now();if(j.sample)delete j.sample;if(j.approv
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.id==='umBtn'){const m=$('#umenu');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));return}
+  if(b.closest('#umenu'))$('#umenu').hidden=true;
+  if(b.id==='jobMoreBtn'){const m=$('#jobMenu');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));return}
+  if(b.dataset.pgrp){setPGroup(b.dataset.pgrp);return renderJobs()}
+  if(b.dataset.tile){setPGroup(b.dataset.tile);return show('jobs')}
+  if(b.id==='homeNew')return $('#newJob').click();
+  if(b.id==='homeKnock'||b.id==='toolKnock')return $('#knockGo').click();
   if(b.dataset.v)return show(b.dataset.v);
   if(b.dataset.go){if(b.dataset.doc)curDoc=b.dataset.doc;return show(b.dataset.go)}
   if(b.id==='newJob'){const j=newJob(role()==='rep'?{rep:me().email}:{});log(j,'Lead created');db.jobs.push(j);db.cur=j.id;save(j);return show('job')}
@@ -3965,7 +4062,7 @@ document.addEventListener('click',e=>{
 $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();$('#lgMsg').textContent='';
   try{const{data,error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});
-    if(error)throw error;user=data.user;$('#lgPass').value='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
+    if(error)throw error;user=data.user;$('#lgPass').value='';show('loading');await loadAll();show('home');pushCheck().then(()=>{if((view==='jobs'||view==='home'))renderJobs()})}
   catch(err){$('#lgMsg').textContent=err.message==='Invalid login credentials'?'Wrong email or password.':("Couldn't sign in: "+(err.message||'check your connection'))}
 });
 
@@ -3983,14 +4080,14 @@ $('#codeForm').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('#cfMsg');m.style.color='';
   const{data,error}=await sb.auth.verifyOtp({email:$('#lgEmail').value.trim(),token:$('#cfCode').value.replace(/\D/g,''),type:'email'});
   if(error){m.style.color='var(--red)';m.textContent='That code did not work. Check it, or send a new one.';return}
-  user=data.user;$('#cfCode').value='';$('#cfStep1').hidden=false;$('#cfStep2').hidden=true;m.textContent='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()});
+  user=data.user;$('#cfCode').value='';$('#cfStep1').hidden=false;$('#cfStep2').hidden=true;m.textContent='';show('loading');await loadAll();show('home');pushCheck().then(()=>{if((view==='jobs'||view==='home'))renderJobs()});
 });
 
 $('#npForm').addEventListener('submit',async e=>{
   e.preventDefault();const p1=$('#npPass').value,p2=$('#npPass2').value,m=$('#npMsg');m.textContent='';
   if(p1.length<8){m.textContent='Use at least 8 characters.';return}
   if(p1!==p2){m.textContent="Those don't match. Type the same password twice.";return}
-  try{const{data,error}=await sb.auth.updateUser({password:p1});if(error)throw error;user=data.user||user;$('#npPass').value='';$('#npPass2').value='';try{if(sessionStorage.getItem('ejbAfter')==='vision'){sessionStorage.removeItem('ejbAfter');location.href='vision.html';return}}catch(x){}show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
+  try{const{data,error}=await sb.auth.updateUser({password:p1});if(error)throw error;user=data.user||user;$('#npPass').value='';$('#npPass2').value='';try{if(sessionStorage.getItem('ejbAfter')==='vision'){sessionStorage.removeItem('ejbAfter');location.href='vision.html';return}}catch(x){}show('loading');await loadAll();show('home');pushCheck().then(()=>{if((view==='jobs'||view==='home'))renderJobs()})}
   catch(err){m.textContent="Couldn't save it: "+(err.message||'try again')}
 });
 
@@ -4435,7 +4532,7 @@ end $$;`;
 
 async function boot(){
   show('loading');
-  if(!window.supabase){setSync('Offline: showing saved copy',1);$('#nav').hidden=false;return show(db.jobs.length?'jobs':'loading')}
+  if(!window.supabase){setSync('Offline: showing saved copy',1);$('#nav').hidden=false;return show(db.jobs.length?'home':'loading')}
   if(!conf.url||!conf.key)return show('setup');
   try{sb=window.supabase.createClient(conf.url,conf.key)}catch(e){$('#cfgMsg').textContent='That URL or key did not work.';return show('setup')}
   const qp=new URLSearchParams(location.search),rt=qp.get('reset')||qp.get('invite'),isInv=!!qp.get('invite'),otype=qp.get('invite')&&qp.get('k')!=='recovery'?'invite':'recovery';
@@ -4452,14 +4549,14 @@ async function boot(){
   if(!session)return show('login');
   user=session.user;
   await loadAll();
-  show('jobs');
-  pushCheck().then(()=>{if(view==='jobs')renderJobs()});
+  show('home');
+  pushCheck().then(()=>{if((view==='jobs'||view==='home'))renderJobs()});
   if(/[?&]lead=\d/.test(location.search))openFromLink(location.search);
 }
 setInterval(()=>{const j=cur();if(view==='job'&&j&&j.stage==='sent'&&j.docusign&&!dirty.size)loadAll().then(ok=>{if(ok&&view==='job'&&cur())renderFlow()})},30000);
-setInterval(()=>{if(document.visibilityState!=='visible'||!user||!sb)return;const rr=a=>{if(a&&view==='jobs')renderJobs()};mergePicks().then(rr);mergeWebLeads().then(rr)},50000);
-setInterval(()=>{if(document.visibilityState==='visible'&&user&&sb)mergeLinkSigns().then(a=>{if(!a)return;if(view==='jobs')renderJobs();else if(view==='job'&&cur()&&!document.activeElement?.matches?.('input,textarea,select'))renderFlow()})},45000);
-setInterval(()=>{if(document.visibilityState==='visible'&&user&&sb)loadViews().then(ch=>{if(!ch)return;if(view==='jobs')renderJobs();else if(view==='job'&&!document.activeElement?.matches?.('input,textarea,select'))renderFlow()})},60000);
+setInterval(()=>{if(document.visibilityState!=='visible'||!user||!sb)return;const rr=a=>{if(a&&(view==='jobs'||view==='home'))renderJobs()};mergePicks().then(rr);mergeWebLeads().then(rr)},50000);
+setInterval(()=>{if(document.visibilityState==='visible'&&user&&sb)mergeLinkSigns().then(a=>{if(!a)return;if((view==='jobs'||view==='home'))renderJobs();else if(view==='job'&&cur()&&!document.activeElement?.matches?.('input,textarea,select'))renderFlow()})},45000);
+setInterval(()=>{if(document.visibilityState==='visible'&&user&&sb)loadViews().then(ch=>{if(!ch)return;if((view==='jobs'||view==='home'))renderJobs();else if(view==='job'&&!document.activeElement?.matches?.('input,textarea,select'))renderFlow()})},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&view==='jobs')loadAll().then(ok=>{if(ok)renderJobs()})});
 addEventListener('beforeunload',e=>{if(dirty.size||setDirty){flush();e.preventDefault();e.returnValue=''}});
 boot();
