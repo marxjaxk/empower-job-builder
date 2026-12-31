@@ -138,7 +138,13 @@ header{position:relative}.bell{position:relative;font-size:18px;padding:6px 12px
     <label class="fl"><span>Password</span><input id="lgPass" type="password" autocomplete="current-password"></label><br>
     <button class="o" type="submit">Sign in</button> <span id="lgMsg" class="sub" style="color:var(--red)"></span>
   </form>
-  <p class="fine" style="color:var(--mut)">Forgot your password? Ask Marcus to send you a reset link from Settings.</p>
+  <form class="card narrow" id="codeForm" style="margin-top:12px">
+    <p class="sub" style="margin:0 0 8px"><b>No password?</b> We'll email you a 6-digit code.</p>
+    <div id="cfStep1"><button class="g" type="button" id="cfSend">Email me a code</button></div>
+    <div id="cfStep2" hidden><label class="fl"><span>Code from the email</span><input id="cfCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><br><button class="o" type="submit">Sign in with code</button> <button class="g" type="button" id="cfAgain">Send a new code</button></div>
+    <span id="cfMsg" class="sub"></span>
+  </form>
+  <p class="fine" style="color:var(--mut)">Forgot your password? Use a code above, or ask Marcus for a reset link.</p>
   <p class="fine" style="color:var(--mut)"><button class="g" type="button" id="resetConn" style="min-height:36px;padding:6px 12px;font-size:13px">Change server connection</button></p>
 </section>
 
@@ -3809,6 +3815,23 @@ $('#loginForm').addEventListener('submit',async e=>{
   try{const{data,error}=await sb.auth.signInWithPassword({email:$('#lgEmail').value.trim(),password:$('#lgPass').value});
     if(error)throw error;user=data.user;$('#lgPass').value='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()})}
   catch(err){$('#lgMsg').textContent=err.message==='Invalid login credentials'?'Wrong email or password.':("Couldn't sign in: "+(err.message||'check your connection'))}
+});
+
+// Email code sign-in: only for people who already have a login (no new accounts from here).
+async function cfSend(){
+  const em=$('#lgEmail').value.trim(),m=$('#cfMsg');m.style.color='';
+  if(!/^\S+@\S+\.\S+$/.test(em)){m.style.color='var(--red)';m.textContent='Type your email in the box above first.';$('#lgEmail').focus();return}
+  m.textContent='Sending…';
+  const{error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false}});
+  if(error&&!/signups? not allowed|not found|user/i.test(error.message)){m.style.color='var(--red)';m.textContent=/rate|seconds/i.test(error.message)?'Too many codes. Wait a minute and try again.':"Couldn't send the code: "+error.message;return}
+  $('#cfStep1').hidden=true;$('#cfStep2').hidden=false;$('#cfCode').focus();m.textContent=`If ${em} has a login, a code is on its way. Check spam too.`;
+}
+$('#cfSend').addEventListener('click',cfSend);$('#cfAgain').addEventListener('click',cfSend);
+$('#codeForm').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('#cfMsg');m.style.color='';
+  const{data,error}=await sb.auth.verifyOtp({email:$('#lgEmail').value.trim(),token:$('#cfCode').value.replace(/\D/g,''),type:'email'});
+  if(error){m.style.color='var(--red)';m.textContent='That code did not work. Check it, or send a new one.';return}
+  user=data.user;$('#cfCode').value='';$('#cfStep1').hidden=false;$('#cfStep2').hidden=true;m.textContent='';show('loading');await loadAll();show('jobs');pushCheck().then(()=>{if(view==='jobs')renderJobs()});
 });
 
 $('#npForm').addEventListener('submit',async e=>{

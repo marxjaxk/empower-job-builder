@@ -372,11 +372,30 @@ let VIEW = null;
 const vE = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 function visionLogin(msg) {
   const app = document.getElementById('app');
-  app.innerHTML = `<div class="login"><div class="lg"><img src="img/logo.png" alt="Empower Roofing & Restoration"><p class="vision">Vision</p><div class="peak" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="card"><form id="vLogin"><h2>Log in</h2><p class="mut">Use the same email and password as the Empower CRM.</p><label for="vEm">Email</label><input id="vEm" type="email" autocomplete="username" required><label for="vPw">Password</label><input id="vPw" type="password" autocomplete="current-password" required><p class="err">${vE(msg || '')}</p><button class="btn" style="margin-top:16px">Log in</button><p class="mut" style="margin-top:14px">Forgot your password? Ask Marcus to send you a reset link.</p></form></div></div>`;
+  app.innerHTML = `<div class="login"><div class="lg"><img src="img/logo.png" alt="Empower Roofing & Restoration"><p class="vision">Vision</p><div class="peak" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="card"><form id="vLogin"><h2>Log in</h2><p class="mut">Use the same email and password as the Empower CRM.</p><label for="vEm">Email</label><input id="vEm" type="email" autocomplete="username" required><label for="vPw">Password</label><input id="vPw" type="password" autocomplete="current-password" required><p class="err">${vE(msg || '')}</p><button class="btn" style="margin-top:16px">Log in</button></form>
+    <form id="vCode" style="margin-top:20px;border-top:1px solid #e5d8cb;padding-top:14px"><h3>No password?</h3><p class="mut">We'll email you a 6-digit code. Type your email above first.</p>
+      <div id="vc1"><button type="button" class="btn l" id="vcSend" style="margin-top:10px">Email me a code</button></div>
+      <div id="vc2" hidden><label for="vcCode">Code from the email</label><input id="vcCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><button class="btn" style="margin-top:12px">Log in with code</button><button type="button" class="lnk" id="vcAgain">Send a new code</button></div>
+      <p class="mut" id="vcMsg" style="margin-top:8px"></p></form></div></div>`;
   document.getElementById('vLogin').addEventListener('submit', async e => {
     e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Logging in…';
     const r = await sb.auth.signInWithPassword({ email: document.getElementById('vEm').value.trim(), password: document.getElementById('vPw').value });
     if (r.error) { visionLogin("That email and password didn't match."); return; }
+    start();
+  });
+  const send = async () => {
+    const em = document.getElementById('vEm').value.trim(), m = document.getElementById('vcMsg');
+    if (!/^\S+@\S+\.\S+$/.test(em)) { m.textContent = 'Type your email in the box above first.'; document.getElementById('vEm').focus(); return; }
+    m.textContent = 'Sending…';
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: false } });
+    if (error && !/signups? not allowed|not found|user/i.test(error.message)) { m.textContent = /rate|seconds/i.test(error.message) ? 'Too many codes. Wait a minute and try again.' : "Couldn't send the code: " + error.message; return; }
+    document.getElementById('vc1').hidden = true; document.getElementById('vc2').hidden = false; document.getElementById('vcCode').focus(); m.textContent = `If ${em} has a login, a code is on its way. Check spam too.`;
+  };
+  document.getElementById('vcSend').addEventListener('click', send); document.getElementById('vcAgain').addEventListener('click', send);
+  document.getElementById('vCode').addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = await sb.auth.verifyOtp({ email: document.getElementById('vEm').value.trim(), token: document.getElementById('vcCode').value.replace(/\D/g, ''), type: 'email' });
+    if (r.error) { document.getElementById('vcMsg').textContent = 'That code did not work. Check it, or send a new one.'; return; }
     start();
   });
 }
