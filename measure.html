@@ -280,8 +280,10 @@ async function openMap() {
     MAP = new gl.Map({ container: 'map', style: { version: 8, sources: {
         sat: { type: 'raster', tiles: ['https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}@2x?access_token=' + encodeURIComponent(tok)], tileSize: 512, maxzoom: 22, attribution: '© Mapbox © Maxar' },
         win: { type: 'raster', tiles: [WIN_URL], tileSize: 512, maxzoom: 22, attribution: 'Winter photo: MSDIS 2023-24' },
+        ks: { type: 'raster', tiles: [KS_URL], tileSize: 512, maxzoom: 22, attribution: 'Winter photo: Kansas NG911 2024 (KGS)' },
+        jo: { type: 'raster', tiles: [JO_URL], tileSize: 512, maxzoom: 22, attribution: 'Winter photo: Johnson County AIMS 2024' },
         streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' } },
-      layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'win', type: 'raster', source: 'win', layout: { visibility: winOn() ? 'visible' : 'none' } }, { id: 'bld', type: 'fill', source: 'streets', 'source-layer': 'building', paint: { 'fill-color': '#fff', 'fill-opacity': 0.01 } }] },
+      layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'win', type: 'raster', source: 'win', layout: { visibility: 'none' } }, { id: 'ks', type: 'raster', source: 'ks', layout: { visibility: 'none' } }, { id: 'jo', type: 'raster', source: 'jo', layout: { visibility: 'none' } }, { id: 'bld', type: 'fill', source: 'streets', 'source-layer': 'building', paint: { 'fill-color': '#fff', 'fill-opacity': 0.01 } }] },
       center: [M.lng, M.lat], zoom: 19.6, maxZoom: 22.5, dragRotate: true, attributionControl: true });
     MAP.on('load', () => { MAP.addSource('d', { type: 'geojson', data: fc([]) });
       MAP.addLayer({ id: 'fill', type: 'fill', source: 'd', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#F26A21', 'fill-opacity': .2 } });
@@ -293,13 +295,23 @@ async function openMap() {
   sheet(); if (!M.google && !M.id) instant();
 }
 const fc = f => ({ type: 'FeatureCollection', features: f });
-// Winter (leaf-off) photo: Missouri's free statewide 6-inch aerials, flown 2023 (north) and 2024 (south) with the leaves down,
-// so roofs under trees show. Missouri only; elsewhere the regular photo shows.
+// Winter (leaf-off) photos, so roofs under trees show:
+//  Missouri: the state's free 6-inch aerials, flown 2023 (north) and 2024 (south).
+//  Kansas: the state's free 2024 1-foot aerials, with Johnson County's sharper spring 2024 photo on top where it has one.
 const WIN_URL = 'https://stateimagery.msdis.missouri.edu/arcgis/rest/services/Missouri_6inch_Statewide_2023_2024_Dynamic/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image';
-const inMO = () => { if (!M) return false; const { lat, lng } = M; if (lat < 36.5 || lat > 40.58 || lng > -90.12) return false; return lat < 39.12 ? lng > -94.608 : lng > -94.608 - (lat - 39.12) * 0.77; }; // inside Missouri, kept a little in from the Kansas line
+const KS_URL = 'https://services.kgs.ku.edu/arcgis7/rest/services/IMAGERY_STATEWIDE/NG911_Imagery_2024/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image';
+const JO_URL = 'https://maps.jocogov.org/arcgis/rest/services/Imagery_Other/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&transparent=true&layers=show:2&f=image';
+// which state the house is in: the address says it; otherwise a rough line (State Line Rd, then the Missouri River)
+function stateOf() { if (!M) return ''; const a = String(M.addr || '');
+  if (/\b(Kansas|KS)\b/.test(a)) return 'KS'; if (/\b(Missouri|MO)\b/.test(a)) return 'MO';
+  const { lat, lng } = M; if (lat < 36.5 || lat > 40.6 || lng < -102.05 || lng > -89.1) return '';
+  if (lng > -94.608) return 'MO'; return lat < 39.12 ? 'KS' : (lng < -94.608 - (lat - 39.12) * 0.9 ? 'KS' : ''); }
+const inMO = () => stateOf() === 'MO';
 let WIN = (() => { try { return localStorage.getItem('emWin') !== 'off'; } catch (e) { return true; } })();
-const winOn = () => WIN && inMO();
-function setWin() { if (!MAP || !MAP.getLayer || !MAP.getLayer('win')) return; MAP.setLayoutProperty('win', 'visibility', winOn() ? 'visible' : 'none'); const b = $('#tWin'); if (b) { b.setAttribute('aria-pressed', String(winOn())); b.style.display = inMO() ? '' : 'none'; } }
+const winOn = () => WIN && !!stateOf();
+function setWin() { if (!MAP || !MAP.getLayer || !MAP.getLayer('win')) return; const st = stateOf(), on = winOn();
+  MAP.setLayoutProperty('win', 'visibility', on && st === 'MO' ? 'visible' : 'none'); for (const id of ['ks', 'jo']) MAP.setLayoutProperty(id, 'visibility', on && st === 'KS' ? 'visible' : 'none');
+  const b = $('#tWin'); if (b) { b.setAttribute('aria-pressed', String(on)); b.style.display = st ? '' : 'none'; } }
 // start the auto-outline once the map's building data for this spot has loaded (works for the 2nd, 3rd... house too)
 let AFT = null;
 function autoFind() { clearTimeout(AFT); if (M.closed || M.id) return; const me = M; let n = 0;
@@ -460,8 +472,47 @@ function gauge() {
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(r => r === 'granted' ? start() : ($('#gDeg').textContent = 'Motion access was turned down. On iPhone: Settings, Safari, Motion & Orientation Access.')).catch(() => start()); else start();
 }
 // Google's roof scan (its roof mask and height map). The map's building outline often leaves off porches, garages and additions.
-// Tested on 30 roofs checked against Roofr: when the scan finds 12-70% more roof than the outline, the scan was right
+// Tested on 30 roofs checked against Roofr: when the scan finds 20-70% more roof than the outline, the scan was right
 // (fixed 3 of the 10 worst misses and made none of 20 random roofs worse), so the scan's outline is used then. One Google call per new roof.
+// Straighten a traced roof outline (local feet, counter-clockwise): square it up to the house's main direction,
+// merge sides that run the same way, and rebuild clean corners. Used on Google's roof-scan outline, whose edges are pixel-jagged.
+function regularize(P, tolDeg = 14) {
+  if (!P || P.length < 4) return P;
+  const n0 = P.length, A2 = R => { let a = 0; for (let i = 0; i < R.length; i++) { const [x1, y1] = R[i], [x2, y2] = R[(i + 1) % R.length]; a += x1 * y2 - x2 * y1; } return a / 2; };
+  // main direction: length-weighted average of edge angles folded to 90 degrees
+  let sx = 0, sy = 0; for (let i = 0; i < n0; i++) { const a = P[i], b = P[(i + 1) % n0], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), t = Math.atan2(dy, dx) * 4; sx += L * Math.cos(t); sy += L * Math.sin(t); }
+  const th = Math.atan2(sy, sx) / 4, tol = tolDeg * Math.PI / 180;
+  const snap = ang => { for (const off of [0, Math.PI / 4]) { const base = th + off, k = Math.round((ang - base) / (Math.PI / 2)), s = base + k * Math.PI / 2; if (Math.abs(ang - s) < tol) return { a: s, cls: off ? 1 : 0 }; } return { a: ang, cls: 2 }; };
+  let E = [];
+  for (let i = 0; i < n0; i++) { const a = P[i], b = P[(i + 1) % n0], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.01) continue;
+    const s = snap(Math.atan2(dy, dx)), u = [Math.cos(s.a), Math.sin(s.a)], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; E.push({ u, m, L, a: s.a }); }
+  // merge neighbours that run the same direction
+  const same = (p, q) => Math.abs(Math.sin(p.a - q.a)) < 0.02 && Math.cos(p.a - q.a) > 0;
+  let changed = true; while (changed && E.length > 3) { changed = false;
+    for (let i = 0; i < E.length; i++) { const p = E[i], q = E[(i + 1) % E.length]; if (!same(p, q)) continue;
+      const L = p.L + q.L, m = [(p.m[0] * p.L + q.m[0] * q.L) / L, (p.m[1] * p.L + q.m[1] * q.L) / L]; E.splice(i, 1, { ...p, m, L }); E.splice((i + 1) % (E.length), 1); changed = true; break; } }
+  if (E.length < 3) return P;
+  // corners: where each side meets the next; a step between two parallel sides gets a short square jog
+  const V = [];
+  for (let i = 0; i < E.length; i++) { const p = E[i], q = E[(i + 1) % E.length], den = p.u[0] * q.u[1] - p.u[1] * q.u[0];
+    if (Math.abs(den) < 0.05) { const t1 = (q.m[0] - p.m[0]) * p.u[0] + (q.m[1] - p.m[1]) * p.u[0 + 1] - 0; const j = [p.m[0] + p.u[0] * (p.L / 2), p.m[1] + p.u[1] * (p.L / 2)]; const k = [q.m[0] - q.u[0] * (q.L / 2), q.m[1] - q.u[1] * (q.L / 2)];
+      const nx = -p.u[1], ny = p.u[0], d = (k[0] - j[0]) * nx + (k[1] - j[1]) * ny, mid = [(j[0] + k[0]) / 2, (j[1] + k[1]) / 2];
+      const pj = (pt, l) => { const t = (mid[0] - l.m[0]) * l.u[0] + (mid[1] - l.m[1]) * l.u[1]; return [l.m[0] + l.u[0] * t, l.m[1] + l.u[1] * t]; };
+      if (Math.abs(d) < 0.5) V.push(mid); else V.push(pj(mid, p), pj(mid, q)); continue; }
+    const t = ((q.m[0] - p.m[0]) * q.u[1] - (q.m[1] - p.m[1]) * q.u[0]) / den; V.push([p.m[0] + p.u[0] * t, p.m[1] + p.u[1] * t]); }
+  // drop doubles
+  const W = V.filter((v, i) => { const w = V[(i + 1) % V.length]; return Math.hypot(v[0] - w[0], v[1] - w[1]) > 0.3; });
+  const a0 = Math.abs(A2(P)), a1 = Math.abs(A2(W));
+  if (W.length < 3 || !(a1 > a0 * 0.92 && a1 < a0 * 1.08)) return P;
+  // no corner may land far from the original outline
+  const far = W.some(v => Math.min(...P.map((a, i) => { const b = P[(i + 1) % n0], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((v[0] - a[0]) * dx + (v[1] - a[1]) * dy) / L2)); return Math.hypot(v[0] - a[0] - t * dx, v[1] - a[1] - t * dy); })) > 6);
+  return far ? P : W;
+}
+// Drop the corners that barely change the shape (each one's triangle under minSf square feet), smallest first.
+// The scan's outline is traced from 4-inch pixels; every little jog would otherwise become a hip or valley.
+function dropCorners(P, minSf) { const R = P.slice(), tri = (a, b, c) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+  while (R.length > 4) { let mi = -1, ma = 1e9; for (let i = 0; i < R.length; i++) { const t = tri(R[(i - 1 + R.length) % R.length], R[i], R[(i + 1) % R.length]); if (t < ma) { ma = t; mi = i; } } if (ma > minSf) break; R.splice(mi, 1); }
+  return R; }
 async function maybeScan() {
   if (M.id || M.scanTried || !M.closed || !M.auto) return; const me = M; M.scanTried = true; M.scanning = true; sheet();
   try {
@@ -471,8 +522,8 @@ async function maybeScan() {
     if (!r.ok || j.error || !(j.outline?.length >= 3)) { M.scan = { error: j.error || r.status }; return; }
     M.scan = { areaSqft: j.areaSqft, planSqft: j.planSqft, pitch: j.pitch, imageryDate: j.imageryDate };
     const traced = planArea(M.outline) * pf(+M.pitch || 6), ratio = j.areaSqft / (traced || 1); M.scan.ratio = +ratio.toFixed(3);
-    if (ratio >= 1.12 && ratio <= 1.7 && M.auto) {
-      const Lc = mkLocal(j.outline[0]), ring = tidy(j.outline.map(Lc.to));
+    if (ratio >= 1.2 && ratio <= 1.7 && M.auto) {
+      const Lc = mkLocal(j.outline[0]), ring = regularize(dropCorners(tidy(j.outline.map(Lc.to)), 60));
       if (ring.length >= 3) { M.prevOutline = M.outline; M.outline = ring.map(p => Lc.back(p).map(v => +v.toFixed(7))); M.edgeT = {}; M.gables = {}; M.lines = []; M.fromScan = true; SKC.key = ''; autoGables(); changed();
         toast(`Google's roof scan found ${Math.round((ratio - 1) * 100)}% more roof than the map outline (often a porch or garage), so it's using the scan.`); }
     }
