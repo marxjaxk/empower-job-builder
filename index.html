@@ -13,8 +13,8 @@
 <meta name="description" content="Empower Roofing job builder: enter roof measurements, answer the job questions, approve the numbers, then print the estimate, material order, work order and contract.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
-<!-- New look demo: only on devices that opened ?look=glass. ?look=classic turns it off. -->
-<script>(function(){try{var q=new URLSearchParams(location.search).get('look');if(q==='glass')localStorage.setItem('ejbLook','glass');if(q==='classic')localStorage.removeItem('ejbLook');if(localStorage.getItem('ejbLook')==='glass')document.documentElement.classList.add('glass')}catch(e){}})();</script>
+<!-- Glass look: on for everyone. Settings has a switch back to Classic on that device (?look=classic). -->
+<script>(function(){var on=true;try{var q=new URLSearchParams(location.search).get('look');if(q==='classic')localStorage.setItem('ejbLook','classic');if(q==='glass')localStorage.setItem('ejbLook','glass');on=localStorage.getItem('ejbLook')!=='classic'}catch(e){}if(on)document.documentElement.classList.add('glass')})();</script>
 <style>
 html.glass body{font-family:Lato,Inter,system-ui,sans-serif;background:#1b1a1b}
 html.glass body::before{content:"";position:fixed;inset:-40px;background:url(glass-bg.jpg) center/cover;filter:blur(4px) saturate(115%);z-index:-2}
@@ -36,6 +36,21 @@ html.glass h1{letter-spacing:-.3px}
 html.glass body.kmon main,html.glass body.kx main{-webkit-backdrop-filter:none;backdrop-filter:none;background:none;border:0;box-shadow:none}
 html.glass body.kmon::before,html.glass body.kmon::after,html.glass body.kx::before,html.glass body.kx::after{display:none}
 html.glass body.kmon #lookPill,body.kx #lookPill{display:none}
+#bnav,#bmore{display:none}
+@media(max-width:700px){
+  body:has(#bnav:not([hidden])) #nav{display:none!important}
+  #bnav:not([hidden]){display:flex;position:fixed;left:0;right:0;bottom:0;z-index:800;background:rgba(37,36,37,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:4px solid var(--o);padding-bottom:env(safe-area-inset-bottom)}
+  #bnav button{flex:1;min-height:62px;display:grid;place-content:center;justify-items:center;gap:2px;background:none;color:#d9d4d0;font-size:12.5px;font-weight:700;border-radius:0;padding:4px 2px}
+  #bnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  #bnav button.on{color:#fbb454;background:rgba(0,0,0,.3)}
+  #bmore:not([hidden]){display:flex;flex-direction:column;position:fixed;right:8px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:801;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;min-width:210px}
+  #bmore button{background:#fff;color:#151515;text-align:left;border-radius:0;border-bottom:1px solid #eee;min-height:50px;font-weight:700}
+  body:has(#bnav:not([hidden])) main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  body.kx #bnav,body.kmon #bnav{display:none!important}
+}
+.jc.hasph{display:grid;grid-template-columns:86px 1fr;column-gap:10px;padding:0 10px 0 0;overflow:hidden;border-left:0;min-height:84px;align-content:center}
+.jc.hasph>*:not(.jph){grid-column:2}.jc.hasph b{padding-top:8px}.jc.hasph>:last-child{padding-bottom:8px}
+.jc .jph{grid-column:1;grid-row:1/span 6;align-self:stretch;background:#ddd center/cover;clip-path:polygon(0 0,100% 0,82% 100%,0 100%);min-height:84px}
 #appPick{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(15,14,15,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 #appPick .apw{width:min(440px,100%);display:flex;flex-direction:column;gap:14px;text-align:center;color:#fff}#appPick img{width:200px;margin:0 auto 6px}#appPick h2{margin:0 0 4px;font-size:24px}
 #appPick button{display:flex;flex-direction:column;gap:4px;text-align:left;padding:20px 22px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 30px rgba(0,0,0,.3);color:#fff;min-height:96px}
@@ -75,7 +90,6 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .flash{background:#fff4ec;border:1px solid var(--o);border-radius:10px;padding:10px 14px;margin-bottom:14px}
 </style>
-<div id="lookPill" role="status">New look (demo)<a href="?look=classic">Switch back</a></div>
 <header><div class="hw">
   <div class="logo">EMPOWER <i>JOB BUILDER</i><small>ROOFING &amp; RESTORATION</small></div>
   <nav id="nav" hidden>
@@ -92,6 +106,14 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.08;margin:0 0 6px}h2{font-size:2
     <button id="signOut" class="g" style="background:#2a2a2a;color:#ddd">Sign out</button>
   </nav>
 </div><div id="bellPanel" class="bellp" hidden></div></header>
+<nav id="bnav" hidden aria-label="Main menu">
+  <button type="button" data-bv="jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l9-8 9 8M6 10v10h12V10"/></svg><span>Pipeline</span></button>
+  <button type="button" data-bv="cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
+  <button type="button" data-bv="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span>Map</span></button>
+  <button type="button" data-bv="vision"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Vision</span></button>
+  <button type="button" data-bv="more" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
+</nav>
+<div id="bmore" hidden><button type="button" data-bv="job">Current job</button><button type="button" data-bv="docs">Documents</button><button type="button" data-bv="reports">Reports</button><button type="button" data-bv="settings">Settings</button><button type="button" data-bv="bell">Notifications</button><button type="button" data-bv="help">Help</button><button type="button" data-bv="out">Sign out</button></div>
 <style>.sync{align-self:center;font-size:12px;color:#aaa;padding:0 6px}.sync.bad{color:#ff8a80;font-weight:600}
 pre.sql{background:#111;color:#eee;padding:14px;border-radius:10px;font-size:12.5px;max-height:320px;overflow:auto;white-space:pre}
 .narrow{max-width:520px}</style>
@@ -464,6 +486,7 @@ h3.bh{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--mu
 
 <section id="v-settings" hidden>
   <h1>Settings</h1>
+  <p class="fine" id="lookSw" style="margin:0 0 6px">Look on this device: <a href="?look=glass">Glass (new)</a> · <a href="?look=classic">Classic</a></p>
   <p class="sub">Your prices, costs, and company info. Changes apply to every job from now on.</p>
   <form id="setForm" autocomplete="off"></form>
   <style>.tpl input,.tpl select{min-height:38px;padding:6px 8px;font-size:15px}.tpl td{padding:4px}.tpl .k{max-width:110px}.tpl .s{max-width:90px}</style>
@@ -988,10 +1011,11 @@ function renderJobs(){
   const PV=(()=>{try{return localStorage.getItem(KEY+'.pview')||'board'}catch(e){return 'board'}})();
   document.querySelectorAll('#viewBar button').forEach(x=>x.classList.toggle('on',x.dataset.pview===PV));
   $('#board').hidden=PV!=='board';$('#plist').hidden=PV!=='list';
+  loadCovers();
   if(PV==='list'){$('#plist').innerHTML=pipeList(js);return}
   $('#board').innerHTML=STAGES.map(([k,lab])=>{const L=js.filter(j=>(j.stage||'lead')===k);
     return `<div class="col"><h3>${lab}<span>${L.length}</span></h3>${L.map(j=>{const c=calc(j),m=missing(j).length;
-      return `<button class="jc${k==='lost'?' lost':''}" data-open="${j.id}"><b>${esc(j.name1||'(no name)')}</b><small>${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</small><small>${branchOf(j)==='kc'?'KC':'SGF'} · ${esc(isTpl(j)?tplOf(j)?.name||'Trade':'Roofing')} · ${isIns(j)?'Insurance':'Retail'}${j.sample?' · Sample':''}</small>${m||!c.total?'':`<div class="amt">${money(c.total)}</div>`}</button>`}).join('')}</div>`}).join('');
+      return `<button class="jc${k==='lost'?' lost':''}${COV.map[j.id]?' hasph':''}" data-open="${j.id}">${covImg(j)}<b>${esc(j.name1||'(no name)')}</b><small>${esc([j.addr,j.cityLine].filter(Boolean).join(', '))}</small><small>${branchOf(j)==='kc'?'KC':'SGF'} · ${esc(isTpl(j)?tplOf(j)?.name||'Trade':'Roofing')} · ${isIns(j)?'Insurance':'Retail'}${j.sample?' · Sample':''}</small>${m||!c.total?'':`<div class="amt">${money(c.total)}</div>`}</button>`}).join('')}</div>`}).join('');
 }
 
 /* ---------- documents ---------- */
@@ -3679,10 +3703,35 @@ async function textPhotos(btn){
   finally{btn.disabled=false;btn.textContent=was}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vxtext]');if(b)textPhotos(b)});
+/* ---------- Phone bottom menu (Ryan's layout) ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bv]');if(!b){if(!e.target.closest('#bmore'))$('#bmore').hidden=true;return}
+  const v=b.dataset.bv;if(v!=='more')$('#bmore').hidden=true;
+  if(v==='more'){const m=$('#bmore');m.hidden=!m.hidden;b.setAttribute('aria-expanded',String(!m.hidden));return}
+  if(v==='vision'){location.href='vision.html';return}
+  if(v==='bell')return $('#bellBtn').click();
+  if(v==='help')return $('#helpBtn').click();
+  if(v==='out')return $('#signOut').click();
+  show(v);
+});
+/* ---------- Job photos on pipeline cards (from Empower Vision) ---------- */
+let COV={at:0,map:{},busy:false};
+async function loadCovers(){
+  if(!sb||COV.busy||Date.now()-COV.at<120000)return;COV.busy=true;
+  try{const r=await sb.from('photos').select('job_id,thumb,path,side,phase,status,taken').is('deleted_at',null).in('status',['approved','pending','internal']).order('taken',{ascending:false}).limit(4000);
+    if(r.error)throw r.error;const pick={};
+    for(const p of r.data||[]){const k=p.job_id,isFront=p.side==='front'&&p.phase!=='after';if(!pick[k]||(isFront&&!pick[k].f))pick[k]={path:p.thumb||p.path,f:isFront}}
+    const paths=Object.values(pick).map(x=>x.path).slice(0,400),url={};
+    for(let i=0;i<paths.length;i+=100){const u=await sb.storage.from('job-files').createSignedUrls(paths.slice(i,i+100),3300);(u.data||[]).forEach(x=>{if(x.signedUrl)url[x.path]=x.signedUrl})}
+    const map={};for(const k in pick)if(url[pick[k].path])map[k]=url[pick[k].path];
+    const changed=JSON.stringify(Object.keys(map).sort())!==JSON.stringify(Object.keys(COV.map).sort());COV={at:Date.now(),map,busy:false};
+    if(changed&&view==='jobs')renderJobs();
+  }catch(e){COV.busy=false;COV.at=Date.now()}
+}
+const covImg=j=>COV.map[j.id]?`<span class="jph" style="background-image:url('${COV.map[j.id].replace(/'/g,'%27')}')" aria-hidden="true"></span>`:'';
 /* ---------- CRM or Empower Vision (demo devices) ---------- */
 function appPick(v){
   const demo=document.documentElement.classList.contains('glass');
-  const vb=$('#visionBtn');if(vb)vb.hidden=!demo;
+  const vb=$('#visionBtn');if(vb)vb.hidden=false;
   if(!demo||['loading','setup','login','newpass'].includes(v))return;
   let picked=false;try{picked=sessionStorage.getItem('ejbPicked')==='1'||new URLSearchParams(location.search).get('app')==='crm'}catch(e){}
   if(picked||$('#appPick'))return;
@@ -3701,6 +3750,8 @@ function show(v){if(v!=="map"&&typeof kxOn==="function"&&kxOn())closeKX();
   view=v;
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
   $('#nav').hidden=['loading','setup','login','newpass'].includes(v);
+  $('#bnav').hidden=$('#nav').hidden;$('#bmore').hidden=true;
+  document.querySelectorAll('#bnav [data-bv]').forEach(b=>b.classList.toggle('on',b.dataset.bv===v||(b.dataset.bv==='more'&&['job','docs','reports','settings'].includes(v))));
   appPick(v);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(user){const q=x=>document.querySelector(`#nav [data-v="${x}"]`);q('settings').hidden=!isOwner();q('reports').hidden=!canMoney();const ib=$('#impBtn');if(ib)ib.hidden=!canMoney();const bs=$('#billShow');if(bs)bs.hidden=!canMoney();const bp=$('#billPipe');if(bp)bp.hidden=!canMoney()||!window.__billOpen}
