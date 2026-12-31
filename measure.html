@@ -107,18 +107,79 @@ const TYPES = [['eave', 'Eave', '#3ddc84'], ['rake', 'Rake', '#d6a6ff'], ['ridge
 const TC = Object.fromEntries(TYPES.map(t => [t[0], t[2]])), TN = Object.fromEntries(TYPES.map(t => [t[0], t[1]]));
 const KINDS = [['gable', 'Simple gable'], ['hip', 'Hip roof'], ['cutup', 'Cut-up / many valleys'], ['steep', '2-story or steep']];
 const KN = Object.fromEntries(KINDS);
-const pf = p => Math.sqrt(1 + (p / 12) ** 2), hf = p => Math.sqrt(1 + (p / 12) ** 2 / 2);
+const FT = 3.28084;
+const pf = p => Math.sqrt(1 + (p / 12) ** 2);
 function proj(pts) { const lat0 = pts[0][1] * Math.PI / 180, lng0 = pts[0][0], la0 = pts[0][1]; return pts.map(([x, y]) => [(x - lng0) * Math.cos(lat0) * 111320, (y - la0) * 110540]); }
 function planArea(pts) { if (pts.length < 3) return 0; const P = proj(pts); let a = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a / 2) * 10.7639; }
-function planLen(a, b) { const P = proj([a, b]); return Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) * 3.28084; }
-function edges() { const o = M.outline || [], out = []; if (M.closed) for (let i = 0; i < o.length; i++) out.push({ t: (M.edgeT || {})[i] || 'eave', a: o[i], b: o[(i + 1) % o.length], edge: i }); return out.concat((M.lines || []).map((l, k) => ({ ...l, k }))); }
+function planLen(a, b) { const P = proj([a, b]); return Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) * FT; }
+// local feet <-> lng/lat around an origin
+const mkLocal = o => { const c = Math.cos(o[1] * Math.PI / 180); return { to: ([lng, lat]) => [(lng - o[0]) * c * 111320 * FT, (lat - o[1]) * 110540 * FT], back: ([x, y]) => [o[0] + x / (c * 111320 * FT), o[1] + y / (110540 * FT)] }; };
+// tidy a traced or downloaded outline: drop doubles, near-straight corners and wiggles
+function tidy(ring) {
+  let P = ring.filter((p, i) => i === 0 || Math.hypot(p[0] - ring[i - 1][0], p[1] - ring[i - 1][1]) > 0.8);
+  if (P.length > 2 && Math.hypot(P[0][0] - P.at(-1)[0], P[0][1] - P.at(-1)[1]) < 0.8) P.pop();
+  const dp = (pts, tol) => { if (pts.length < 3) return pts; let md = 0, mi = 0; const [a, b] = [pts[0], pts.at(-1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    for (let i = 1; i < pts.length - 1; i++) { const d = Math.abs((b[0] - a[0]) * (a[1] - pts[i][1]) - (a[0] - pts[i][0]) * (b[1] - a[1])) / L; if (d > md) { md = d; mi = i; } }
+    return md > tol ? [...dp(pts.slice(0, mi + 1), tol).slice(0, -1), ...dp(pts.slice(mi), tol)] : [a, b]; };
+  if (P.length > 6) { let fi = 0, fd = 0; P.forEach((q, i) => { const d = Math.hypot(q[0] - P[0][0], q[1] - P[0][1]); if (d > fd) { fd = d; fi = i; } }); const h1 = dp(P.slice(0, fi + 1), 1.0), h2 = dp([...P.slice(fi), P[0]], 1.0); P = [...h1.slice(0, -1), ...h2.slice(0, -1)]; }
+  let ch = true; while (ch && P.length > 3) { ch = false; for (let i = 0; i < P.length; i++) { const a = P[(i - 1 + P.length) % P.length], b = P[i], c = P[(i + 1) % P.length];
+    const u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], ang = Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])) * 180 / Math.PI;
+    if (ang < 9 || Math.hypot(...u) < 1.2) { P.splice(i, 1); ch = true; break; } } }
+  let a2 = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a2 += x1 * y2 - x2 * y1; }
+  return a2 < 0 ? P.reverse() : P;   // counter-clockwise
+}
+// The roof's lines, worked out from the outline the way a hip roof of one pitch would sit on it (a straight skeleton).
+// Ends marked as gables turn their two hips into rakes and stretch the ridge.
+let SKP = null, SKC = { key: '', v: null };
+const skReady = () => SKP || (SKP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/straight-skeleton.js'; s.onload = () => window.SkeletonBuilder.init().then(ok, no); s.onerror = no; document.head.appendChild(s); }));
+function skeleton() {
+  if (!M.closed || (M.outline || []).length < 3 || !window.SkeletonBuilder) return null;
+  const key = JSON.stringify(M.outline); if (SKC.key === key) return SKC.v;
+  const Lc = mkLocal(M.outline[0]); let ring = M.outline.map(Lc.to); let flip = false;
+  let a2 = 0; for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; a2 += x1 * y2 - x2 * y1; } if (a2 < 0) { ring = ring.reverse(); flip = true; }
+  let r = null; try { r = window.SkeletonBuilder.buildFromPolygon([[...ring, ring[0]]]); } catch (e) { r = null; }
+  if (!r) { SKC = { key, v: null }; return null; }
+  const n = ring.length, V = r.vertices, oi = i => flip ? (n - 1 - i) : i;   // map back to M.outline order
+  const faces = r.polygons.map(poly => { let e = -1; for (let k = 0; k < poly.length; k++) { const a = poly[k], b = poly[(k + 1) % poly.length]; if (a < n && b < n && (b === (a + 1) % n || a === (b + 1) % n)) { e = (b === (a + 1) % n) ? a : b; break; } } return { poly, e }; });
+  const E = new Map(); faces.forEach((f, fi) => { const P = f.poly; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; if (a < n && b < n) continue; const kk = a < b ? a + ',' + b : b + ',' + a; (E.get(kk) || E.set(kk, { a: Math.min(a, b), b: Math.max(a, b), f: [] }).get(kk)).f.push(fi); } });
+  const segs = [];
+  for (const s of E.values()) {
+    const A = V[s.a], B = V[s.b];
+    let t; if (s.a >= n && Math.abs(A[2] - B[2]) < 0.05) t = 'ridge';
+    else { const fa = faces[s.f[0]], e0 = ring[fa.e], e1 = ring[(fa.e + 1) % n], nx = -(e1[1] - e0[1]), ny = e1[0] - e0[0];
+      const cx = fa.poly.reduce((q, i) => q + V[i][0], 0) / fa.poly.length, cy = fa.poly.reduce((q, i) => q + V[i][1], 0) / fa.poly.length;
+      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy) || 1; let wx = cx - mx, wy = cy - my; const pr = (wx * dx + wy * dy) / dl / dl; wx -= pr * dx; wy -= pr * dy;
+      t = (nx * wx + ny * wy) < 0 ? 'hip' : 'valley'; }
+    segs.push({ t, a: s.a, b: s.b, f: s.f });
+  }
+  const v = { ring, V, n, faces, segs, Lc, oi, flip }; SKC = { key, v }; return v;
+}
+// gable-eligible ends: triangles whose peak sits half the end's width in, like a normal hip end
+function ends(S) { const out = []; if (!S) return out; S.faces.forEach((f, fi) => { const inner = f.poly.filter(i => i >= S.n); if (f.poly.length !== 3 || inner.length !== 1 || f.e < 0) return; const a = S.ring[f.e], b = S.ring[(f.e + 1) % S.n], w = Math.hypot(b[0] - a[0], b[1] - a[1]), ap = S.V[inner[0]]; if (Math.abs(ap[2] - w / 2) / (w / 2) < .18) out.push({ fi, e: S.oi(f.e), apex: inner[0], a, b, w }); }); return out; }
+function edgeOf(S, fe) { return S.oi(fe); }
+// every line on the roof with its true length (slope included)
+function roofLines() {
+  const p = +M.pitch || 0, k = p / 12, out = [], S = skeleton();
+  if (M.closed && S) {
+    const back = S.Lc.back, gab = new Set(ends(S).filter(x => (M.gables || {})[x.e]).map(x => x.fi)), skip = new Set();
+    const ringLL = i => back(S.ring[i]), VLL = i => i < S.n ? ringLL(i) : back([S.V[i][0], S.V[i][1]]);
+    for (const x of ends(S)) if (gab.has(x.fi)) { S.segs.forEach((s, si) => { if (s.f.includes(x.fi) && s.t !== 'ridge') skip.add(si); }); const m = [(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2], ap = S.V[x.apex], half = x.w / 2, rk = Math.hypot(half, ap[2] * k);
+      out.push({ t: 'rake', a: back(x.a), b: back(m), len: rk, gableOf: x.e }, { t: 'rake', a: back(m), b: back(x.b), len: rk, gableOf: x.e }, { t: 'ridge', a: back([ap[0], ap[1]]), b: back(m), len: Math.hypot(ap[0] - m[0], ap[1] - m[1]) }); }
+    S.segs.forEach((s, si) => { if (skip.has(si)) return; const A = S.V[s.a], B = S.V[s.b], pl = Math.hypot(B[0] - A[0], B[1] - A[1]); out.push({ t: s.t, a: VLL(s.a), b: VLL(s.b), len: s.t === 'ridge' ? pl : Math.hypot(pl, (B[2] - A[2]) * k) }); });
+    const gE = new Set(ends(S).filter(x => gab.has(x.fi)).map(x => x.e));
+    M.outline.forEach((q, i) => { if (gE.has(i)) return; const t = (M.edgeT || {})[i] || 'eave', b = M.outline[(i + 1) % M.outline.length], pl = planLen(q, b); out.push({ t, a: q, b, len: t === 'wall' ? pl * pf(p) : pl, edge: i }); });
+  } else if (M.closed) M.outline.forEach((q, i) => { const b = M.outline[(i + 1) % M.outline.length]; out.push({ t: (M.edgeT || {})[i] || 'eave', a: q, b, len: planLen(q, b), edge: i }); });
+  for (const l of M.lines || []) { const pl = planLen(l.a, l.b); out.push({ ...l, len: ['rake', 'wall'].includes(l.t) ? pl * pf(p) : ['hip', 'valley'].includes(l.t) ? pl * Math.sqrt(1 + k * k / 2) : pl, extra: 1 }); }
+  return out;
+}
 function results() {
   const p = +M.pitch || 0, R = { eave: 0, rake: 0, ridge: 0, hip: 0, valley: 0, wall: 0 };
-  for (const l of edges()) { const L = planLen(l.a, l.b); R[l.t] += ['rake', 'wall'].includes(l.t) ? L * pf(p) : ['hip', 'valley'].includes(l.t) ? L * hf(p) : L; }
+  for (const l of roofLines()) R[l.t] += l.len;
   for (const k in R) R[k] = r0(R[k]);
   const traced = M.closed ? planArea(M.outline) * pf(p) : 0, g = M.google?.areaSqft || 0;
-  const area = traced || g, src = traced ? 'traced' : g ? 'instant' : '';
-  return { ...R, pitch: p, areaSqft: r0(area), sq: r1(area / 100), traced: r0(traced), googleSqft: r0(g), src };
+  const area = traced || g, src = traced ? (M.auto ? 'auto' : 'traced') : g ? 'instant' : '';
+  const S = skeleton();
+  return { ...R, pitch: p, areaSqft: r0(area), sq: r1(area / 100), traced: r0(traced), googleSqft: r0(g), src, faces: S ? S.faces.length - ends(S).filter(x => (M.gables || {})[x.e]).length : 0 };
 }
 
 /* ---------- what it has learned (owner-approved real numbers only) ---------- */
@@ -147,14 +208,14 @@ const jobName = j => j ? (j.name1 || j.addr || 'Job') : '';
 const jobAddr = j => [j.addr, j.cityLine].filter(Boolean).join(', ');
 const hasFM = j => (j?.files || []).some(f => f.kind === 'measure') && +j.sq > 0;
 async function saveM() {
-  const res = results(), row = { job_id: M.job_id || null, addr: M.addr, lat: M.lat, lng: M.lng, method: res.src || (M.closed ? 'traced' : 'instant'), kind: M.kind, trees: !!M.trees, updated_at: new Date().toISOString(),
-    data: { outline: M.outline, closed: M.closed, edgeT: M.edgeT, lines: M.lines, pitch: M.pitch, waste: M.waste, google: M.google, res } };
+  const res = results(), row = { job_id: M.job_id || null, addr: M.addr, lat: M.lat, lng: M.lng, method: res.src || 'instant', kind: M.kind, trees: !!M.trees, updated_at: new Date().toISOString(),
+    data: { outline: M.outline, closed: M.closed, auto: !!M.auto, gables: M.gables || {}, edgeT: M.edgeT, lines: M.lines, pitch: M.pitch, waste: M.waste, google: M.google, res } };
   if (M.id) { const r = await sb.from('measurements').update(row).eq('id', M.id); if (r.error) throw r.error; }
   else { row.by_email = lc(user.email); const r = await sb.from('measurements').insert(row).select('id').single(); if (r.error) throw r.error; M.id = r.data.id; }
   const i = LIST.findIndex(x => x.id === M.id), full = { ...(LIST[i] || {}), ...row, id: M.id, by_email: LIST[i]?.by_email || lc(user.email), created_at: LIST[i]?.created_at || new Date().toISOString() };
   if (i >= 0) LIST[i] = full; else LIST.unshift(full);
 }
-function fromRow(r) { const d = r.data || {}; return { id: r.id, job_id: r.job_id, addr: r.addr, lat: r.lat, lng: r.lng, kind: r.kind || 'hip', trees: r.trees, outline: d.outline || [], closed: !!d.closed, edgeT: d.edgeT || {}, lines: d.lines || [], pitch: d.pitch ?? 6, waste: d.waste, google: d.google || null }; }
+function fromRow(r) { const d = r.data || {}; return { id: r.id, job_id: r.job_id, addr: r.addr, lat: r.lat, lng: r.lng, kind: r.kind || 'hip', trees: r.trees, outline: d.outline || [], closed: !!d.closed, auto: !!d.auto, gables: d.gables || {}, edgeT: d.edgeT || {}, lines: d.lines || [], pitch: d.pitch ?? 6, waste: d.waste, google: d.google || null }; }
 
 /* ---------- screens ---------- */
 const head = (back) => `<div class="top">${back ? `<a class="ic" href="${back}" aria-label="Back">${I.back}</a>` : ''}<img src="logo-white.png" alt="Empower Roofing and Restoration"><span style="flex:1"></span><a class="pill" href="#/track" style="color:#fff;text-decoration:none">MEASURE</a></div>`;
@@ -183,63 +244,100 @@ async function reverse(lat, lng) {
 function nearJob(lat, lng) { let best = null, bd = 80; for (const j of JOBS) { if (!j.geo || j.geo.lat == null) continue; const d = planLen([lng, lat], [j.geo.lng, j.geo.lat]) / 3.28084; if (d < bd) { bd = d; best = j; } } return best; }
 function startNew(f, job) {
   const j = job || nearJob(f.lat, f.lng);
-  M = { id: null, job_id: j?.id || null, addr: f.full || f.name, lat: f.lat, lng: f.lng, kind: 'hip', trees: false, outline: [], closed: false, edgeT: {}, lines: [], pitch: 6, waste: null, google: null };
+  M = { id: null, job_id: j?.id || null, addr: f.full || f.name, lat: f.lat, lng: f.lng, kind: 'gable', trees: false, outline: [], closed: false, auto: false, gables: {}, edgeT: {}, lines: [], pitch: 6, waste: null, google: null };
   location.hash = '#/m/new'; openMap();
 }
 
 /* ---------- the map ---------- */
-let mode = 'outline', ltype = 'ridge', pend = null;
+let mode = 'view', tapAs = 'gable', ltype = 'ridge', pend = null, selV = -1, finding = false;
 function loadGL() { return window.mapboxgl ? Promise.resolve(window.mapboxgl) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/mapbox-gl@3.9.4/dist/mapbox-gl.js'; s.onload = () => ok(window.mapboxgl); s.onerror = no; document.head.appendChild(s); }); }
 async function openMap() {
   document.body.classList.add('map'); $('#mAddr').textContent = M.addr || 'Roof'; const j = JOBS.find(x => x.id === M.job_id); $('#mSub').textContent = j ? 'Job: ' + jobName(j) : 'Not linked to a job yet';
-  mode = M.closed ? 'lines' : 'outline'; pend = null;
+  mode = M.closed ? 'view' : 'outline'; pend = null; selV = -1;
   const tok = String(SET.mapboxToken || '').trim(); if (!tok) { $('#sheet').innerHTML = '<p>Add the Mapbox map key in CRM Settings first.</p>'; return; }
+  skReady().then(() => { SKC.key = ''; draw(); sheet(); }).catch(() => toast("Couldn't load the roof-line tool. Check your signal."));
   const gl = await loadGL(); gl.accessToken = tok;
   if (!MAP) {
-    MAP = new gl.Map({ container: 'map', style: { version: 8, sources: { sat: { type: 'raster', tiles: ['https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}@2x?access_token=' + encodeURIComponent(tok)], tileSize: 512, maxzoom: 22, attribution: '© Mapbox © Maxar' } }, layers: [{ id: 'sat', type: 'raster', source: 'sat' }] }, center: [M.lng, M.lat], zoom: 19.6, maxZoom: 22.5, dragRotate: true, attributionControl: true });
+    MAP = new gl.Map({ container: 'map', style: { version: 8, sources: {
+        sat: { type: 'raster', tiles: ['https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/512/{z}/{x}/{y}@2x?access_token=' + encodeURIComponent(tok)], tileSize: 512, maxzoom: 22, attribution: '© Mapbox © Maxar' },
+        streets: { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' } },
+      layers: [{ id: 'sat', type: 'raster', source: 'sat' }, { id: 'bld', type: 'fill', source: 'streets', 'source-layer': 'building', paint: { 'fill-color': '#fff', 'fill-opacity': 0.01 } }] },
+      center: [M.lng, M.lat], zoom: 19.6, maxZoom: 22.5, dragRotate: true, attributionControl: true });
     MAP.on('load', () => { MAP.addSource('d', { type: 'geojson', data: fc([]) });
-      MAP.addLayer({ id: 'fill', type: 'fill', source: 'd', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#F26A21', 'fill-opacity': .22 } });
-      MAP.addLayer({ id: 'ln', type: 'line', source: 'd', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['get', 'c'], 'line-width': ['case', ['==', ['get', 'sel'], 1], 7, 4], 'line-dasharray': ['case', ['==', ['get', 'draft'], 1], ['literal', [1.5, 1]], ['literal', [1, 0]]] } });
-      MAP.addLayer({ id: 'pt', type: 'circle', source: 'd', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['case', ['==', ['get', 'first'], 1], 10, 6], 'circle-color': '#fff', 'circle-stroke-color': ['case', ['==', ['get', 'pend'], 1], '#59a0ff', '#F26A21'], 'circle-stroke-width': 3 } });
-      draw(); });
+      MAP.addLayer({ id: 'fill', type: 'fill', source: 'd', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': '#F26A21', 'fill-opacity': .2 } });
+      MAP.addLayer({ id: 'ln', type: 'line', source: 'd', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': ['get', 'c'], 'line-width': 4, 'line-dasharray': ['case', ['==', ['get', 'draft'], 1], ['literal', [1.5, 1]], ['literal', [1, 0]]] } });
+      MAP.addLayer({ id: 'pt', type: 'circle', source: 'd', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': ['case', ['==', ['get', 'big'], 1], 10, 6], 'circle-color': ['case', ['==', ['get', 'sel'], 1], '#59a0ff', '#fff'], 'circle-stroke-color': ['case', ['==', ['get', 'sel'], 1], '#fff', '#F26A21'], 'circle-stroke-width': 3 } });
+      draw(); if (!M.closed && !M.id) MAP.once('idle', () => findRoof()); });
     MAP.on('click', onTap);
-  } else { MAP.jumpTo({ center: [M.lng, M.lat], zoom: Math.max(19.6, MAP.getZoom()) }); setTimeout(() => MAP.resize(), 40); if (MAP.isStyleLoaded()) draw(); }
+  } else { MAP.jumpTo({ center: [M.lng, M.lat], zoom: Math.max(19.6, MAP.getZoom()) }); setTimeout(() => MAP.resize(), 40); if (MAP.isStyleLoaded()) { draw(); if (!M.closed && !M.id) MAP.once('idle', () => findRoof()); } }
   sheet(); if (!M.google && !M.id) instant();
 }
 const fc = f => ({ type: 'FeatureCollection', features: f });
+function inRing(p, R) { let c = false; for (let i = 0, k = R.length - 1; i < R.length; k = i++) { const [x1, y1] = R[i], [x2, y2] = R[k]; if (((y1 > p[1]) !== (y2 > p[1])) && (p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1)) c = !c; } return c; }
+// Outline the roof by itself: the building shape from the map's building data, at the address.
+async function findRoof() {
+  if (finding || M.closed) return; finding = true; sheet();
+  try {
+    const F = MAP.querySourceFeatures('streets', { sourceLayer: 'building' }), here = [M.lng, M.lat]; let best = null, bd = 30;
+    for (const f of F) { const g = f.geometry, rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : []; for (const R of rings) {
+      if (inRing(here, R)) { const a = planArea(R); if (!best || bd > 0 || a > best.a) { best = { R, a }; bd = 0; } continue; }
+      if (bd === 0) continue; const c = R.reduce((q, p) => [q[0] + p[0] / R.length, q[1] + p[1] / R.length], [0, 0]), d = planLen(here, c) / FT; if (d < bd) { bd = d; best = { R, a: planArea(R) }; } } }
+    if (!best || best.a < 300 || tidy(best.R.map(mkLocal(best.R[0]).to)).length < 3) { finding = false; mode = 'outline'; sheet(); toast("Couldn't find this house's outline. Tap the corners to outline it."); return; }
+    const Lc = mkLocal(best.R[0]), ring = tidy(best.R.map(Lc.to));
+    M.outline = ring.map(p => Lc.back(p).map(v => +v.toFixed(7))); M.closed = true; M.auto = true; M.edgeT = {}; M.gables = {}; SKC.key = '';
+    await skReady().catch(() => {}); autoGables(); mode = 'view'; finding = false;
+    const S = skeleton(); if (S) { const ll = M.outline; let a = [180, 90, -180, -90]; ll.forEach(([x, y]) => { a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }); MAP.fitBounds([[a[0], a[1]], [a[2], a[3]]], { padding: { top: 90, left: 40, right: 70, bottom: Math.min(innerHeight * .55, 470) }, maxZoom: 21, duration: 600 }); }
+    draw(); sheet(); toast('Roof outlined. Check the lines; tap an end to switch gable or hip.');
+  } catch (e) { finding = false; mode = 'outline'; sheet(); toast("Couldn't find the outline. Tap the corners to outline it."); }
+}
+// Which ends are gables: Google's roof faces when we have them, else the roof type the rep picked.
+function autoGables() {
+  const S = skeleton(); if (!S) return; const G = {}, E = ends(S);
+  if (M.google?.segments?.length) { for (const x of E) { const ux = x.b[0] - x.a[0], uy = x.b[1] - x.a[1], az = (Math.atan2(uy, -ux) * 180 / Math.PI + 360) % 360; // outward normal as a compass bearing
+      const hit = M.google.segments.some(s => { const d = Math.abs(((s.azimuth - az) + 540) % 360 - 180); return d < 35 && s.pitch >= 2; }); G[x.e] = !hit; } M.kind = Object.values(G).some(Boolean) ? (S.faces.length > 6 ? 'cutup' : 'gable') : (S.faces.length > 8 ? 'cutup' : 'hip'); }
+  else if (M.kind === 'gable' || M.kind === 'steep' || M.kind === 'cutup') for (const x of E) G[x.e] = true;
+  M.gables = G;
+}
 function draw() {
   if (!MAP || !MAP.getSource('d')) return; const f = [], o = M.outline || [];
   if (M.closed && o.length > 2) f.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...o, o[0]]] }, properties: {} });
   if (!M.closed && o.length > 1) f.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: o }, properties: { c: '#ffffff', draft: 1 } });
-  for (const l of edges()) f.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [l.a, l.b] }, properties: { c: TC[l.t], sel: 0 } });
-  o.forEach((p, i) => f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { first: !M.closed && i === 0 ? 1 : 0 } }));
-  for (const l of M.lines || []) { f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: l.a }, properties: {} }); f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: l.b }, properties: {} }); }
-  if (pend) f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: pend }, properties: { pend: 1 } });
+  const L = roofLines(); for (const l of L) f.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [l.a, l.b] }, properties: { c: TC[l.t] } });
+  if (mode === 'outline' || mode === 'fix') o.forEach((p, i) => f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: { big: mode === 'outline' && !M.closed && i === 0 ? 1 : 0, sel: i === selV ? 1 : 0 } }));
+  if (pend) f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: pend }, properties: { sel: 1 } });
   MAP.getSource('d').setData(fc(f));
   MARKS.forEach(m => m.remove()); MARKS = [];
-  const gl = window.mapboxgl, p = +M.pitch || 0;
-  for (const l of edges()) { const L = planLen(l.a, l.b); if (L < 4) continue; const tl = ['rake', 'wall'].includes(l.t) ? L * pf(p) : ['hip', 'valley'].includes(l.t) ? L * hf(p) : L; const el = document.createElement('div'); el.className = 'lbl'; el.textContent = `${r0(tl)}'`; MARKS.push(new gl.Marker({ element: el }).setLngLat([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2]).addTo(MAP)); }
+  const gl = window.mapboxgl;
+  for (const l of L) { if (l.len < 5 || (l.t === 'rake' && l.gableOf != null && l.a === l.b)) continue; const el = document.createElement('div'); el.className = 'lbl'; el.textContent = `${r0(l.len)}'`; MARKS.push(new gl.Marker({ element: el }).setLngLat([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2]).addTo(MAP)); }
   if (M.google?.segments && !M.closed) for (const s of M.google.segments) { const el = document.createElement('div'); el.className = 'seg'; el.textContent = `${s.pitch}/12 · ${fmt(s.areaSqft)} sf`; MARKS.push(new gl.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(MAP)); }
 }
 function snap(e) {
-  const pts = [...(M.outline || []), ...(M.lines || []).flatMap(l => [l.a, l.b])]; let best = null, bd = 18;
+  const pts = [...(M.outline || []), ...(M.lines || []).flatMap(l => [l.a, l.b]), ...roofLines().flatMap(l => [l.a, l.b])]; let best = null, bd = 18;
   for (const q of pts) { const s = MAP.project(q), d = Math.hypot(s.x - e.point.x, s.y - e.point.y); if (d < bd) { bd = d; best = q; } }
   return best ? [...best] : [+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)];
 }
-function nearEdge(e) { if (!M.closed) return -1; const o = M.outline; let bi = -1, bd = 14; for (let i = 0; i < o.length; i++) { const a = MAP.project(o[i]), b = MAP.project(o[(i + 1) % o.length]), d = segDist(e.point, a, b); if (d < bd) { bd = d; bi = i; } } return bi; }
+function nearEdge(e, tol = 16) { if (!M.closed) return -1; const o = M.outline; let bi = -1, bd = tol; for (let i = 0; i < o.length; i++) { const a = MAP.project(o[i]), b = MAP.project(o[(i + 1) % o.length]), d = segDist(e.point, a, b); if (d < bd) { bd = d; bi = i; } } return bi; }
+function nearVert(e) { let bi = -1, bd = 22; (M.outline || []).forEach((q, i) => { const s = MAP.project(q), d = Math.hypot(s.x - e.point.x, s.y - e.point.y); if (d < bd) { bd = d; bi = i; } }); return bi; }
 function segDist(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy; let t = L ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); const x = a.x + t * dx, y = a.y + t * dy; return Math.hypot(p.x - x, p.y - y); }
+function changed() { SKC.key = ''; draw(); sheet(); }
 function onTap(e) {
+  const ll = [+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)];
   if (mode === 'outline') {
     const o = M.outline;
-    if (o.length >= 3) { const f = MAP.project(o[0]); if (Math.hypot(f.x - e.point.x, f.y - e.point.y) < 22) { M.closed = true; mode = 'lines'; ltype = 'ridge'; navigator.vibrate?.(20); draw(); sheet(); toast('Outline done. All edges start as eaves: tap an edge to make it a rake or wall.'); return; } }
+    if (o.length >= 3) { const f = MAP.project(o[0]); if (Math.hypot(f.x - e.point.x, f.y - e.point.y) < 22) { M.closed = true; M.auto = false; mode = 'view'; autoGables(); navigator.vibrate?.(20); changed(); toast('Outlined. The roof lines are drawn for you: check them.'); return; } }
     o.push(snap(e)); navigator.vibrate?.(10); draw(); sheet(); return;
   }
-  if (mode === 'lines') {
-    if (['eave', 'rake', 'wall'].includes(ltype) && !pend) { const i = nearEdge(e); if (i >= 0) { M.edgeT = { ...(M.edgeT || {}), [i]: ltype }; draw(); sheet(); return; } }
-    const q = snap(e); if (!pend) { pend = q; draw(); sheet(); return; }
-    if (q[0] === pend[0] && q[1] === pend[1]) { pend = null; draw(); sheet(); return; }
-    M.lines = [...(M.lines || []), { t: ltype, a: pend, b: q }]; pend = null; navigator.vibrate?.(12); draw(); sheet();
+  if (mode === 'fix') {
+    const v = nearVert(e);
+    if (selV < 0) { if (v >= 0) { selV = v; draw(); sheet(); return; } const ed = nearEdge(e, 18); if (ed >= 0) { M.outline.splice(ed + 1, 0, ll); M.auto = false; changed(); toast('Corner added. Tap it, then tap where it goes.'); } return; }
+    if (v === selV) { selV = -1; draw(); sheet(); return; }
+    M.outline[selV] = ll; M.auto = false; selV = -1; navigator.vibrate?.(10); changed(); return;
   }
+  if (mode === 'line') { const q = snap(e); if (!pend) { pend = q; draw(); sheet(); return; } if (q[0] === pend[0] && q[1] === pend[1]) { pend = null; draw(); sheet(); return; } M.lines = [...(M.lines || []), { t: ltype, a: pend, b: q }]; pend = null; navigator.vibrate?.(12); draw(); sheet(); return; }
+  // view: tap an end to switch gable/hip, or an edge to mark it as a wall
+  const i = nearEdge(e); if (i < 0) return;
+  if (tapAs === 'gable') { const S = skeleton(), x = ends(S).find(z => z.e === i); if (!x) { toast("That side isn't a roof end. Pick Wall to mark a wall."); return; } M.gables = { ...(M.gables || {}), [i]: !(M.gables || {})[i] }; navigator.vibrate?.(12); draw(); sheet(); return; }
+  M.edgeT = { ...(M.edgeT || {}), [i]: (M.edgeT || {})[i] === 'wall' ? 'eave' : 'wall' }; draw(); sheet();
 }
 async function instant() {
   const box = () => { const b = $('#gNote'); return { set innerHTML(t) { M.gmsg = t; if (b) b.innerHTML = t; }, set textContent(t) { M.gmsg = t; if (b) b.textContent = t; } }; };
@@ -247,36 +345,45 @@ async function instant() {
     const tok = (await sb.auth.getSession()).data.session?.access_token;
     const r = await fetch(CFG.url + '/functions/v1/solar', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: CFG.key }, body: JSON.stringify({ lat: M.lat, lng: M.lng }) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.error) { M.google = null; if (box()) box().innerHTML = r.status === 503 ? 'Instant numbers need the Google roof key (one-time setup). Trace it for now.' : r.status === 404 ? "Google has no roof data for this house. Trace it." : 'Instant numbers unavailable right now. Trace it.'; return; }
-    M.google = j; if (j.mainPitch) M.pitch = j.mainPitch; if (j.segments?.length >= 6 && M.kind === 'hip') M.kind = j.segments.length >= 10 ? 'cutup' : 'hip';
-    draw(); sheet();
-  } catch (e) { if (box()) box().textContent = 'Instant numbers unavailable right now. Trace it.'; }
+    if (!r.ok || j.error) { M.google = null; box().innerHTML = r.status === 503 ? 'Pitch: pick it below. (Google roof data turns on with its key.)' : r.status === 404 ? 'Google has no roof data for this house. Pick the pitch below.' : 'Google roof data unavailable right now. Pick the pitch below.'; return; }
+    M.google = j; if (j.mainPitch) M.pitch = j.mainPitch; if (M.closed) autoGables(); draw(); sheet();
+  } catch (e) { box().textContent = 'Google roof data unavailable right now. Pick the pitch below.'; }
 }
 function sheet() {
-  const res = results(), L = learned(), f = corr(M.kind, L), w = M.waste ?? wasteFor(M.kind, L);
+  const res = results(), L = learned(), f = corr(M.kind, L), S = skeleton();
   const pitchChips = [3, 4, 5, 6, 7, 8, 9, 10, 12].map(p => `<button class="chip" data-p="${p}" aria-pressed="${+M.pitch === p}">${p}/12</button>`).join('');
   let steps = '';
-  if (mode === 'outline') steps = `<div><b>Step 1: outline the roof.</b> <span class="mut">Tap each outside corner of the roof edge. Tap the first dot to close it.</span></div><div class="row"><button class="btn l" id="uPt" ${M.outline.length ? '' : 'disabled'}>Undo point</button>${M.outline.length >= 3 ? '<button class="btn" id="close">Close outline</button>' : ''}</div>`;
-  else steps = `<div><b>Step 2: lines.</b> <span class="mut">${['eave', 'rake', 'wall'].includes(ltype) ? 'Tap an outline edge to set it, or tap two corners for a new line.' : 'Tap two corners to draw a line. It snaps to dots.'}</span></div>
-    <div class="chips" role="group" aria-label="Line type">${TYPES.map(([k, n, c]) => `<button class="chip" data-lt="${k}" aria-pressed="${ltype === k}"><i style="background:${c}"></i>${n} ${res[k] ? `<span style="font-weight:400">${res[k]}'</span>` : ''}</button>`).join('')}</div>
-    <div class="row"><button class="btn l" id="uLn" ${(M.lines || []).length || pend ? '' : 'disabled'}>Undo line</button><button class="btn l" id="reOut">Redo outline</button></div>`;
+  if (finding) steps = `<div><b>Finding the roof…</b> <span class="mut">Outlining it from the map's building data.</span></div>`;
+  else if (mode === 'outline') steps = `<div><b>Outline the roof.</b> <span class="mut">We couldn't outline this one by itself. Tap each outside corner, then the first dot to close it.</span></div><div class="row"><button class="btn l" id="uPt" ${M.outline.length ? '' : 'disabled'}>Undo point</button>${M.outline.length >= 3 ? '<button class="btn" id="close">Close outline</button>' : ''}</div>`;
+  else if (mode === 'fix') steps = `<div><b>Fix the outline.</b> <span class="mut">${selV >= 0 ? 'Now tap where that corner belongs.' : 'Tap a corner, then tap where it goes. Tap an edge to add a corner.'}</span></div><div class="row">${selV >= 0 ? '<button class="btn l" id="delV">Delete this corner</button>' : ''}<button class="btn" id="fixDone">Done fixing</button></div>`;
+  else if (mode === 'line') steps = `<div><b>Add a line</b> <span class="mut">(porch, dormer, a missed valley). Tap two points.</span></div><div class="chips">${TYPES.map(([k, n, c]) => `<button class="chip" data-lt="${k}" aria-pressed="${ltype === k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div><div class="row"><button class="btn l" id="uLn" ${(M.lines || []).length || pend ? '' : 'disabled'}>Undo line</button><button class="btn" id="lnDone">Done</button></div>`;
+  else steps = `<div><b>${M.auto ? 'Outlined for you.' : 'Roof lines drawn.'}</b> <span class="mut">Check it against the photo. Tap a roof end to switch gable or hip.</span></div>
+    <div class="chips" role="group" aria-label="Tapping an edge makes it"><span class="mut" style="align-self:center;font-size:13px">Tap an edge to set:</span><button class="chip" data-ta="gable" aria-pressed="${tapAs === 'gable'}">Gable / hip end</button><button class="chip" data-ta="wall" aria-pressed="${tapAs === 'wall'}">Wall</button></div>
+    <div class="chips">${TYPES.map(([k, n, c]) => `<span class="chip" style="cursor:default"><i style="background:${c}"></i>${n} <b>${res[k] ? res[k] + "'" : '–'}</b></span>`).join('')}</div>
+    <div class="row"><button class="btn l" id="fix">Fix outline</button><button class="btn l" id="addLn">Add a line</button></div><button class="btn l" id="reOut" style="min-height:44px;font-size:14px">Outline it by hand instead</button>`;
   $('#sheet').innerHTML = `
-    <div class="mini"><div><b>${res.sq || '–'}</b><span>squares${res.src === 'instant' ? ' (Google)' : ''}</span></div><div><b>${M.pitch}/12</b><span>pitch</span></div><div><b>${f && res.sq ? r1(res.sq * f) : '–'}</b><span>${f ? 'after learning' : 'learning…'}</span></div></div>
-    <div id="gNote" class="mut" style="font-size:13px">${M.google ? `Google: ${fmt(M.google.areaSqft)} sf, ${M.google.segments.length} faces, photo ${E(M.google.imageryDate || '')} (${E(M.google.quality || '')} quality)${M.closed && res.googleSqft ? ` · Traced: ${fmt(res.traced)} sf` : ''}` : E(M.gmsg || 'Checking Google roof data…')}</div>
+    <div class="mini"><div><b>${res.sq || '–'}</b><span>squares</span></div><div><b>${M.pitch}/12</b><span>pitch</span></div><div><b>${f && res.sq ? r1(res.sq * f) : (res.faces || '–')}</b><span>${f ? 'after learning' : 'roof faces'}</span></div></div>
+    <div id="gNote" class="mut" style="font-size:13px">${M.google ? `Google: ${fmt(M.google.areaSqft)} sf, ${M.google.segments.length} faces, main pitch ${M.google.mainPitch}/12, photo ${E(M.google.imageryDate || '')}${M.closed ? ` · Outline: ${fmt(res.traced)} sf` : ''}` : E(M.gmsg || 'Checking Google roof data…')}</div>
     ${steps}
     <div><span class="mut" style="font-size:13px">Main pitch</span><div class="chips" style="margin-top:4px">${pitchChips}</div></div>
     <div><span class="mut" style="font-size:13px">Roof type (helps it learn)</span><div class="chips" style="margin-top:4px">${KINDS.map(([k, n]) => `<button class="chip" data-k="${k}" aria-pressed="${M.kind === k}">${n}</button>`).join('')}<button class="chip" id="trees" aria-pressed="${!!M.trees}">Trees over roof</button></div></div>
     <button class="btn" id="toRep" ${res.sq ? '' : 'disabled'}>See report</button>`;
-  const S = $('#sheet');
-  S.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { M.pitch = +b.dataset.p; draw(); sheet(); });
-  S.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { M.kind = b.dataset.k; M.waste = null; sheet(); });
-  S.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { ltype = b.dataset.lt; pend = null; draw(); sheet(); });
-  $('#trees').onclick = () => { M.trees = !M.trees; sheet(); };
-  if ($('#uPt')) $('#uPt').onclick = () => { M.outline.pop(); draw(); sheet(); };
-  if ($('#close')) $('#close').onclick = () => { M.closed = true; mode = 'lines'; draw(); sheet(); };
-  if ($('#uLn')) $('#uLn').onclick = () => { if (pend) pend = null; else M.lines.pop(); draw(); sheet(); };
-  if ($('#reOut')) $('#reOut').onclick = () => { if (!confirmTwice($('#reOut'), 'Tap again to clear the outline')) return; M.outline = []; M.closed = false; M.edgeT = {}; mode = 'outline'; draw(); sheet(); };
-  $('#toRep').onclick = async () => { const b = $('#toRep'); b.disabled = true; b.textContent = 'Saving…'; try { await saveM(); location.hash = '#/r/' + M.id; } catch (x) { toast('Could not save: ' + (x.message || 'try again')); b.disabled = false; b.textContent = 'See report'; } };
+  const Q = s => $('#sheet').querySelectorAll(s), on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+  Q('[data-p]').forEach(b => b.onclick = () => { M.pitch = +b.dataset.p; draw(); sheet(); });
+  Q('[data-k]').forEach(b => b.onclick = () => { const was = M.kind; M.kind = b.dataset.k; M.waste = null; if (!M.google?.segments?.length && (was === 'hip') !== (M.kind === 'hip')) autoGables(); draw(); sheet(); });
+  Q('[data-lt]').forEach(b => b.onclick = () => { ltype = b.dataset.lt; pend = null; draw(); sheet(); });
+  Q('[data-ta]').forEach(b => b.onclick = () => { tapAs = b.dataset.ta; sheet(); });
+  on('trees', () => { M.trees = !M.trees; sheet(); });
+  on('uPt', () => { M.outline.pop(); draw(); sheet(); });
+  on('close', () => { M.closed = true; M.auto = false; mode = 'view'; autoGables(); changed(); });
+  on('fix', () => { mode = 'fix'; selV = -1; draw(); sheet(); });
+  on('fixDone', () => { mode = 'view'; selV = -1; autoGables(); changed(); });
+  on('delV', () => { if (M.outline.length <= 3) { toast('A roof needs at least 3 corners.'); return; } M.outline.splice(selV, 1); selV = -1; M.auto = false; changed(); });
+  on('addLn', () => { mode = 'line'; pend = null; draw(); sheet(); });
+  on('lnDone', () => { mode = 'view'; pend = null; draw(); sheet(); });
+  on('uLn', () => { if (pend) pend = null; else M.lines.pop(); draw(); sheet(); });
+  on('reOut', () => { const b = $('#reOut'); if (!confirmTwice(b, 'Tap again to clear it and outline by hand')) return; M.outline = []; M.closed = false; M.auto = false; M.edgeT = {}; M.gables = {}; M.lines = []; mode = 'outline'; changed(); });
+  on('toRep', async () => { const b = $('#toRep'); b.disabled = true; b.textContent = 'Saving…'; try { await saveM(); location.hash = '#/r/' + M.id; } catch (x) { toast('Could not save: ' + (x.message || 'try again')); b.disabled = false; b.textContent = 'See report'; } });
 }
 function confirmTwice(b, t) { if (b.dataset.armed) return true; b.dataset.armed = 1; b.textContent = t; setTimeout(() => { delete b.dataset.armed; }, 4000); return false; }
 
@@ -287,14 +394,15 @@ function mats(sqW, R) {
 }
 function report(id) {
   document.body.classList.remove('map');
+  if (!window.SkeletonBuilder) { app.innerHTML = '<p class="mut">Loading…</p>'; skReady().then(() => report(id), () => toast("Couldn't load the roof-line tool.")); return; }
   const row = LIST.find(x => x.id === id); if (!row) return home(); M = fromRow(row);
   const R = results(), L = learned(), f = corr(M.kind, L), w = M.waste ?? wasteFor(M.kind, L), base = f ? r1(R.sq * f) : R.sq, sqW = r1(base * (1 + w / 100)), j = JOBS.find(x => x.id === M.job_id);
   const [a1, ...a2] = String(M.addr || '').split(',');
-  app.innerHTML = head('#/') + `<div><h1 style="font-size:24px">${E(a1)}</h1><p class="mut" style="margin:2px 0 6px">${E(a2.join(',').trim())}</p><p class="mut" style="margin:0">${new Date(row.created_at).toLocaleDateString()} · ${E(KN[M.kind] || '')} · ${R.src === 'traced' ? 'Traced' : 'Google instant'} · <span class="tag tw">Ours · not for insurance</span></p></div>
+  app.innerHTML = head('#/') + `<div><h1 style="font-size:24px">${E(a1)}</h1><p class="mut" style="margin:2px 0 6px">${E(a2.join(',').trim())}</p><p class="mut" style="margin:0">${new Date(row.created_at).toLocaleDateString()} · ${E(KN[M.kind] || '')} · ${{ auto: 'Outlined automatically', traced: 'Outlined by hand', instant: 'Google instant' }[R.src] || ''} · <span class="tag tw">Ours · not for insurance</span></p></div>
   <div class="card"><h2>Squares</h2><div class="stats">${[0, 10, w].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b).map(v => `<div class="stat" style="${v === w ? 'background:var(--o);border-color:var(--o)' : ''}"><b>${r1(base * (1 + v / 100))}</b><span>${v ? '+' + v + '% waste' : 'no waste'}${v === w ? ' (pick)' : ''}</span></div>`).join('')}</div>
   <p class="mut" style="margin:8px 0 0">Pitch ${M.pitch}/12 · ${fmt(R.areaSqft)} sf on the slope${f ? ` · includes a learned ${f > 1 ? '+' : ''}${r1((f - 1) * 100)}% correction` : ''}${L.waste[M.kind]?.w != null ? ` · waste from your crews' real use` : ''}</p>
   <label class="f" for="wst">Waste %</label><input class="t" id="wst" type="number" min="0" max="40" value="${w}" style="max-width:120px"></div>
-  <div class="card"><h2>Lines</h2>${TYPES.map(([k, n]) => `<div class="kv"><span>${n}</span><b>${R[k] ? R[k] + ' ft' : '–'}</b></div>`).join('')}${!M.closed ? '<p class="note" style="margin:8px 0 0">Not traced yet. Open the map and trace the edges to get line footage.</p>' : ''}</div>
+  <div class="card"><h2>Lines</h2>${TYPES.map(([k, n]) => `<div class="kv"><span>${n}</span><b>${R[k] ? R[k] + ' ft' : '–'}</b></div>`).join('')}${!M.closed ? '<p class="note" style="margin:8px 0 0">No outline yet. Open the map to get line footage.</p>' : ''}</div>
   <div class="card"><h2>Material list (estimate)</h2>${mats(sqW, { ...R, sq: base }).map(([a, b]) => `<div class="kv"><span>${a}</span><b>${b}</b></div>`).join('')}<p class="mut" style="margin:8px 0 0;font-size:13px">Check coverage against your supplier's product before ordering.</p></div>
   <div class="card"><h2>Job</h2>${j ? `<p style="margin:0 0 10px">Linked to <b>${E(jobName(j))}</b> · ${E(jobAddr(j))}</p>` : '<p class="mut" style="margin:0 0 10px">Not linked to a job.</p>'}
     <label class="f" for="jobPick">Link to a job</label><select class="t" id="jobPick"><option value="">Choose a job…</option>${JOBS.filter(x => x.stage !== 'lost').sort((a, b) => String(b.created || '').localeCompare(String(a.created || ''))).slice(0, 300).map(x => `<option value="${E(x.id)}"${x.id === M.job_id ? ' selected' : ''}>${E(jobName(x))} · ${E(x.addr || '')}</option>`).join('')}</select>
@@ -400,7 +508,7 @@ async function boot() {
   route();
 }
 (async () => { const { data } = await sb.auth.getSession(); user = data.session?.user || null; if (!user) return login(); boot(); })();
-if (/[?&]test\b/.test(location.search)) window.MT = { map: () => MAP, results: () => results(), planArea, planLen, pf, hf, scoreOf, learned: () => learned(), setM: m => { M = m; }, getM: () => M, setList: l => { LIST = l; } };
+if (/[?&]test\b/.test(location.search)) window.MT = { map: () => MAP, results: () => results(), lines: () => roofLines(), sk: () => skeleton(), ends: () => ends(skeleton()), planArea, planLen, pf, scoreOf, learned: () => learned(), setM: m => { M = m; }, getM: () => M, setList: l => { LIST = l; } };
 </script>
 </body>
 </html>
