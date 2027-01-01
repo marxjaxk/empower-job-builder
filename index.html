@@ -104,7 +104,7 @@ details.tg{border-top:1px solid #ecebe7;padding:8px 0}details.tg:first-of-type{b
 details.tg>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:4px 0;font-size:15px}details.tg>summary::-webkit-details-marker{display:none}
 details.tg>summary::before{content:"\25B8";color:var(--mut);font-size:12px;transition:transform .15s}details.tg[open]>summary::before{transform:rotate(90deg)}
 .tgc{background:#ecebe7;border-radius:99px;padding:0 8px;font-size:12px;font-weight:700;color:#444}details.tg[data-tg="u"] .tgc{background:var(--red);color:#fff}
-.tgh{margin-left:2px}.tgall{margin-top:6px}
+.tgh{margin-left:2px}.inspOpen{align-self:center;font-weight:700;color:var(--o2);padding:0 6px}.tgall{margin-top:6px}
 .toolg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}
 .tcard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:92px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .tcard b{font-size:17px}.tcard span{font-size:13.5px;color:var(--mut);font-weight:500}.tcard:hover{border-color:var(--o)}.tcard:disabled{opacity:.55}
@@ -2642,7 +2642,7 @@ async function applyLinkSign(j,token){
   const g=(await sb.from('share_signs').select('*').eq('token',token).maybeSingle()).data;if(!g)return false;
   const sh=(await sb.from('shares').select('html,title').eq('token',token).maybeSingle()).data||{};
   const lib=await loadH2P();
-  const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.93},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','avoid-all'],before:'.pb'}})
+  const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.93},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','avoid-all'],before:'.pb'}})
     .from(`<div id="pdfStage">${sh.html||''}<div class="paper" style="margin-top:0">${esigBlock(g)}</div></div>`,'string').outputPdf('blob');
   const path=`${j.id}/signed-${g.kind}-${Date.now()}.pdf`;
   const u=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});if(u.error)return false;
@@ -3725,7 +3725,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.tgo){const t=(db.settings.territories||[]).find(x=>x.id===b.dataset.tgo);if(t&&MAP){MAP.fitBounds(t.pts);$('#mapBox').scrollIntoView({behavior:'smooth',block:'center'})}return}
   if(b.dataset.tdel){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Delete?';return}db.settings.territories=(db.settings.territories||[]).filter(x=>x.id!==b.dataset.tdel);saveSettings();drawTerr();$('#terrCard').innerHTML=terrCard();return}
   if(b.id==='stormGo'&&j){b.disabled=true;b.textContent='Checking 3 years of reports…';try{const L=await stormHistory(j,3);j.storms={at:new Date().toISOString(),list:L};j.stormYears=3;log(j,`Storm history checked: ${L.filter(x=>x.type==='Hail').length} hail and ${L.filter(x=>x.type==='Wind').length} wind reports within 5 miles`);save(j)}catch(x){setSync(x.message==='address'?"I couldn't place this address on the map. Check the street and city.":"Storm reports aren't available right now. Try again in a few minutes.",1)}renderFlow();return}
-  if(b.id==='stormPdf'&&j){b.disabled=true;b.textContent='Making the PDF…';try{const lib=await loadH2P();const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.93},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'in',format:'letter',orientation:'portrait'}}).from(`<div id="pdfStage">${stormDoc(j)}</div>`,'string').outputPdf('blob');
+  if(b.id==='stormPdf'&&j){b.disabled=true;b.textContent='Making the PDF…';try{const lib=await loadH2P();const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.93},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'in',format:'letter',orientation:'portrait'}}).from(`<div id="pdfStage">${stormDoc(j)}</div>`,'string').outputPdf('blob');
     const path=`${j.id}/storm-history-${Date.now()}.pdf`,u=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});if(u.error)throw u.error;(j.files=j.files||[]).push({kind:'insurance',name:`${jobNo(j)} Storm history report.pdf`,path,by:myEmail(),at:new Date().toISOString()});log(j,'Storm history report saved to Files');save(j);setSync('Storm history report saved to Files')}catch(x){setSync("Couldn't make the PDF. Try again.",1)}renderFlow();return}
   if(b.dataset.dol&&j){j.dol=b.dataset.dol;log(j,'Date of loss set to '+fmtD(j.dol)+' from storm history');save(j);renderForm();setSync('Date of loss set to '+fmtD(j.dol));return}
   if(b.id==='payText'&&j){const bal=Math.max(0,n(j.invoice?.total)-paidTotal(j));log(j,'Payment link texted');save(j);location.href=smsLink(j.phone,`Hi ${first(j)}, thank you for choosing Empower Roofing & Restoration! Your balance for the roof at ${j.addr} is ${money(bal)}. You can pay securely here: ${String(db.settings.payLink).trim()}`);return}
@@ -3836,9 +3836,9 @@ document.addEventListener('change',e=>{const el=e.target,j=cur();if(!j||!el.data
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const j=cur();
   if(b.id==='inspPdf'&&j){b.disabled=true;b.textContent='Gathering photos…';try{INSPIMG=await inspImages(j);b.textContent='Making the PDF…';const lib=await loadH2P();
-    const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.9},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','avoid-all']}}).from(`<div id="pdfStage">${docInspection(j)}</div>`,'string').outputPdf('blob');
+    const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.9},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','avoid-all']}}).from(`<div id="pdfStage">${docInspection(j)}</div>`,'string').outputPdf('blob');
     const path=`${j.id}/inspection-${Date.now()}.pdf`,u=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});if(u.error)throw u.error;
-    (j.files=j.files||[]).push({kind:isIns(j)?'insurance':'other',name:`${jobNo(j)} Roof inspection report.pdf`,path,by:myEmail(),at:new Date().toISOString()});log(j,'Roof inspection report saved');save(j);setSync('Inspection report saved to Files')}
+    (j.files=j.files||[]).push({kind:isIns(j)?'insurance':'other',name:`${jobNo(j)} Roof inspection report.pdf`,path,by:myEmail(),at:new Date().toISOString()});log(j,'Roof inspection report saved');save(j);setSync('Inspection report saved to Files');b.parentNode.querySelector('.inspOpen')?.remove();b.insertAdjacentHTML('afterend',`<a class="inspOpen" href="${URL.createObjectURL(blob)}" target="_blank" rel="noopener">Open the report</a>`)}
     catch(x){setSync("Couldn't make the report. Try again.",1)}finally{b.disabled=false;b.textContent='Save the inspection report (PDF)';renderFiles()}return}
   if(b.id==='inspShare'&&j){if(!String(j.phone||'').trim()&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){setSync('Add the homeowner phone first.',1);return}b.textContent='Gathering photos…';INSPIMG=await inspImages(j);b.textContent='Text the report to the homeowner';sendShare(b,'inspection');return}
   if(b.dataset.fmark!==undefined&&j){const f=(j.files||[])[+b.dataset.fmark];if(f)openMarkup(j,f);return}
