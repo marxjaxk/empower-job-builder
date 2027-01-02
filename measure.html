@@ -642,9 +642,26 @@ $('#tWin').onclick = () => { WIN = !WIN; try { localStorage.setItem('emWin', WIN
 $('#tIn').onclick = () => MAP && MAP.zoomIn(); $('#tOut').onclick = () => MAP && MAP.zoomOut();
 $('#tSat').onclick = () => MAP && M && MAP.flyTo({ center: [M.lng, M.lat], zoom: 19.8, bearing: 0 });
 addEventListener('hashchange', route);
+/* Every time Measure opens, any roof we measured whose job now has a FirstMate report gets compared automatically, so it keeps learning without anyone typing numbers. */
+async function autoCompare() {
+  if (meRole() === 'crew') return;
+  let n = 0;
+  for (const row of LIST) {
+    if (row.actual || !row.job_id || row.deleted_at) continue;
+    const j = JOBS.find(x => x.id === row.job_id), ours = row.data?.res; if (!hasFM(j) || !(+ours?.sq > 0)) continue;
+    const pushed = row.data?.pushed || {}; if (CMP.some(([k]) => k !== 'pitch' && pushed[k] && String(j[k]) === pushed[k])) continue;
+    const a = {}; for (const [k] of CMP) if (+j[k] > 0) a[k] = +j[k]; if (!(a.sq > 0)) continue;
+    const ratio = ours.sq / a.sq, sc = scoreOf(ours, a), ok = canApprove() && ratio > 1 / 1.6 && ratio < 1.6;
+    const up = { actual: a, actual_source: 'firstmate', actual_by: 'auto:' + lc(user.email), actual_at: new Date().toISOString(), score: sc, approved: ok, approved_by: ok ? 'auto:' + lc(user.email) : null };
+    const r = await sb.from('measurements').update(up).eq('id', row.id); if (!r.error) { Object.assign(row, up); n++; }
+  }
+  if (n) toast(`Compared ${n} new FirstMate report${n > 1 ? 's' : ''} with our measurements.`);
+  return n;
+}
 async function boot() {
   app.innerHTML = '<p class="mut">Loading…</p>';
   try { await loadAll(); } catch (e) { app.innerHTML = '<p>Could not load. Check your signal and refresh.</p>'; return; }
+  autoCompare().catch(() => {});
   if (meRole() === 'crew') { app.innerHTML = head() + '<h1>Measure is for sales and office</h1><p class="mut">Crews use Empower Vision for photos.</p><a class="btn" href="vision.html">Open Vision</a>'; return; }
   const q = new URLSearchParams(location.search), jid = q.get('job');
   if (jid && !location.hash.startsWith('#/m/')) { const j = JOBS.find(x => x.id === jid); history.replaceState(null, '', location.pathname);
@@ -654,7 +671,7 @@ async function boot() {
   route();
 }
 (async () => { const { data } = await sb.auth.getSession(); user = data.session?.user || null; if (!user) return login(); boot(); })();
-if (/[?&]test\b/.test(location.search)) window.MT = { map: () => MAP, results: () => results(), lines: () => roofLines(), sk: () => skeleton(), ends: () => ends(skeleton()), planArea, planLen, pf, scoreOf, learned: () => learned(), setM: m => { M = m; }, getM: () => M, setList: l => { LIST = l; } };
+if (/[?&]test\b/.test(location.search)) window.MT = { autoCompare: () => autoCompare(), map: () => MAP, results: () => results(), lines: () => roofLines(), sk: () => skeleton(), ends: () => ends(skeleton()), planArea, planLen, pf, scoreOf, learned: () => learned(), setM: m => { M = m; }, getM: () => M, setList: l => { LIST = l; } };
 </script>
 </body>
 </html>
