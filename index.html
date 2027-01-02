@@ -247,6 +247,13 @@ table.pl td,table.pl th{padding:8px 6px;font-size:14px;border-bottom:1px solid v
 .jtabs button.on{color:var(--ink);border-bottom-color:var(--o)}.jtabs .bd{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:99px;background:var(--o);color:#fff;font-size:11px;line-height:18px;text-align:center}
 #jpanel [data-sec]>.xc:first-child,#jpanel [data-sec]>.scope:first-child{border-top:0;margin-top:0;padding-top:0}
 .jtodo{margin-top:14px}
+.dbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.dseg{display:inline-flex;background:#ecebe7;border-radius:999px;padding:3px}.dseg button{background:transparent;color:var(--ink);border:0;min-height:34px;padding:4px 14px;border-radius:999px;font-size:14px;font-weight:600}.dseg button[aria-pressed=true]{background:var(--k);color:#fff}.dseg b{display:inline-block;background:var(--o);color:#fff;border-radius:999px;padding:0 7px;margin-left:4px;font-size:12px}
+#jobForm .fsum{display:block;font-size:12.5px;color:#777;padding:0 0 0 22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#jobForm fieldset:not(.cz) .fsum{display:none}
+#jobForm legend{max-width:100%}
+#jobForm .fl small{display:none}#jobForm .fl:focus-within small,#jobForm .fl.rqe small{display:block}
+#jobForm.dmiss fieldset:not(.hasmiss){display:none}#jobForm.dmiss .fl:not(.rqe){display:none}#jobForm.dmiss .fd{display:none}
+.revc{border:1.5px solid #ddd;border-radius:12px;padding:12px 14px;margin:0 0 14px;display:grid;gap:6px;background:#fff}.revc b{font-size:15px}.revc span{font-size:13.5px;color:#444}.revc.hot{border-color:var(--o);background:#fff7f1}.revc.ok{border-color:#1f7a3a;background:#f1faf3}.revc.ok b{color:#1f7a3a}
 fieldset.cz>.grid,fieldset.cz>.fd{display:none}fieldset.cz{padding-bottom:6px}
 legend button.lg{background:none;color:var(--ink);padding:2px 4px;min-height:0;font-size:17px;font-weight:700}
 #sumMore{display:none}
@@ -873,12 +880,16 @@ function fld(f,j){
   else if(f.t==='chk')c=`<input type="checkbox" id="${id}"${v?' checked':''}>`;
   else if(f.t==='area')c=`<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
   else c=`<input id="${id}" type="${f.t==='num'?'number':f.t==='date'?'date':'text'}"${f.t==='num'?' inputmode="decimal" step="any"':''} value="${esc(v)}">`;
-  return `<label class="fl${f.t==='chk'?' ck':''}${f.t==='area'?' wide':''}" data-k="${f.k}"><span>${esc(f.l)}</span>${c}${f.h?`<small>${esc(f.h)}</small>`:''}</label>`;
+  return `<label class="fl${f.t==='chk'?' ck':''}${f.t==='area'?' wide':''}${isReq(f,j)&&String(v).trim()===''?' rqe':''}" data-k="${f.k}"><span>${esc(f.l)}</span>${c}${f.h?`<small>${esc(f.h)}</small>`:''}</label>`;
 }
+const DMODE=()=>{try{return localStorage.getItem(KEY+'.dmode')||'miss'}catch(e){return 'miss'}};
 function renderForm(){
   const j=cur();if(!j)return;
   const S=secsFor(j),miss=k=>S[k].f.some(f=>isReq(f,j)&&String(j[f.k]??'').trim()==='');
-  $('#jobForm').innerHTML=`<div class="row" style="justify-content:flex-end;gap:6px;margin-bottom:8px"><button type="button" class="g sm" data-fsall="1">Open all</button><button type="button" class="g sm" data-fsall="0">Close all</button></div>`+S.map((s,i)=>{const open=TFLAT||OPENSEC.has(s.t)||(!CLOSEDSEC.has(s.t)&&(i===0||miss(i)));return `<fieldset data-s="${i}" class="${open?'':'cz'}"><legend><button type="button" class="lg" data-fs="${esc(s.t)}" aria-expanded="${open}">${open?'▾':'▸'} ${esc(s.t)}${miss(i)?' <span class="pill dr" style="font-size:11px">needs info</span>':''}</button></legend>${s.d?`<p class="fd">${esc(s.d)}</p>`:''}<div class="grid">${s.f.map(f=>fld(f,j)).join('')}</div></fieldset>`}).join('');
+  const vis=f=>(!f.w||f.w(j))&&!(MONEYK.has(f.k)&&!canMoney()),empty=f=>String(j[f.k]??'').trim()==='',nm=allF(j).filter(f=>isReq(f,j)&&empty(f)&&vis(f)).length,dm=DMODE()==='miss'&&nm>0&&!TFLAT;
+  const sum=s=>s.f.filter(f=>vis(f)&&!empty(f)&&f.t!=='area').slice(0,4).map(f=>{const v=j[f.k];if(f.t==='chk')return f.l;if(f.t==='sel'){const o=(typeof f.o==='function'?f.o():f.o).find(x=>String(x[0])===String(v));return o?o[1]:v}if(f.t==='date')return fmtD(v);if(f.t==='num')return f.l.replace(/\s*\(.*\)$/,'')+': '+v;return v}).map(x=>esc(String(x).slice(0,40))).join(' · ');
+  $('#jobForm').className=dm?'dmiss':'';
+  $('#jobForm').innerHTML=`<div class="dbar"><div class="dseg" role="group" aria-label="Show"><button type="button" data-dmode="miss" aria-pressed="${dm}">What's missing${nm?` <b>${nm}</b>`:''}</button><button type="button" data-dmode="all" aria-pressed="${!dm}">Everything</button></div><span style="flex:1"></span>${dm?'':'<button type="button" class="g sm" data-fsall="1">Open all</button><button type="button" class="g sm" data-fsall="0">Close all</button>'}</div>${dm?'<p class="fine" style="margin:-2px 0 8px">Only the boxes the estimate still needs. Tap <b>Everything</b> to see the rest.</p>':''}`+S.map((s,i)=>{const open=TFLAT||dm||OPENSEC.has(s.t)||(!CLOSEDSEC.has(s.t)&&miss(i));return `<fieldset data-s="${i}" class="${open?'':'cz'}${miss(i)?' hasmiss':''}"><legend><button type="button" class="lg" data-fs="${esc(s.t)}" aria-expanded="${open}">${open?'▾':'▸'} ${esc(s.t)}${miss(i)?' <span class="pill dr" style="font-size:11px">needs info</span>':''}</button><span class="fsum">${sum(s)}</span></legend>${s.d?`<p class="fd">${esc(s.d)}</p>`:''}<div class="grid">${s.f.map(f=>fld(f,j)).join('')}</div></fieldset>`}).join('');
   updVis();
 }
 function updVis(){
@@ -1057,7 +1068,7 @@ function calcBase(j){
 function renderSummary(){
   const j=cur(),el=$('#summary');if(!j){el.innerHTML='';return}
   const m=missing(j),c=calc(j),s=db.settings;
-  if(m.length){el.innerHTML=`<h2>Before I build anything</h2><div class="miss">Answer these first:<ul>${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;return}
+  if(m.length){const mk=allF(j).filter(f=>isReq(f,j)&&String(j[f.k]??'').trim()==='');el.innerHTML=`<h2>Before I build anything</h2><div class="miss">Answer these first (tap one to jump to it):<ul>${m.map(x=>{const f=mk.find(f=>f.l===x);return `<li>${f?`<button type="button" class="lnk" data-jump="${f.k}">${esc(x)}</button>`:esc(x)}</li>`}).join('')}</ul></div>`;return}
   const r=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   const ok=c.margin>=c.tgt-1e-9;
   setTimeout(()=>{const el2=$('#summary');if(!el2||el2.querySelector('#sumMore'))return;const t=el2.querySelector('table');if(t)t.insertAdjacentHTML('beforebegin',`<button type="button" class="g sm" id="sumMore" style="width:100%;margin:6px 0">${el2.classList.contains('open')?'Hide breakdown ▴':'Full breakdown ▾'}</button>`)},0);
@@ -1545,7 +1556,7 @@ function renderFlow(){
        ${j.stage==='production'?'<button class="o" data-stage="complete">Job complete</button>':''}</div>`;break;}
     case'invoiced':case'paid':{
       const paid=paidTotal(j),tot=n(j.invoice?.total);
-      h=`<h2>${j.stage==='paid'?'Paid in full':'Invoice '+esc(j.invoice?.no||'')}</h2>
+      h=`${j.stage==='paid'?revCard(j):''}<h2>${j.stage==='paid'?'Paid in full':'Invoice '+esc(j.invoice?.no||'')}</h2>
        <p>Invoice total ${money(tot)} · Paid ${money(paid)} · <b>Balance ${money(Math.max(0,tot-paid))}</b></p>
        <table class="l" style="font-size:14px;margin-bottom:10px">${(j.payments||[]).map((p,i)=>`<tr><td>${fmtD(p.date)}</td><td>${esc(p.method)}</td><td style="text-align:right">${money(p.amt)}</td><td><button class="g" data-payx="${i}" style="min-height:32px;padding:4px 10px" aria-label="Remove payment">✕</button></td></tr>`).join('')}</table>
        <div class="row"><input id="payAmt" type="number" inputmode="decimal" placeholder="Amount" style="max-width:130px"><input id="payDate" type="date" value="${todayISO()}" style="max-width:170px">
@@ -2152,6 +2163,16 @@ function extraCards(j){
 }
 
 /* ===================== To-do list (pipeline + reports) ===================== */
+/* Review request: shows up the moment a job is paid, then a reminder a week later if they haven't left one. */
+const revDays=j=>j.reviewAsked?Math.floor((Date.now()-new Date(j.reviewAsked+'T12:00:00').getTime())/864e5):0;
+function revBody(j,again){const L=db.settings.reviewLink;return again?`Hi ${first(j)}, hope the new roof is treating you well! If you get a minute, a quick Google review would mean a lot to our small team${L?': '+L:'.'} Thank you!`:TEXTS.find(t=>t[0]==='Ask for a review')[1](j)}
+function revCard(j){
+  if(j.reviewGot)return `<div class="revc ok"><b>★ Review left</b><span>Thanks for getting it${j.reviewGot!==true?' ('+fmtD(j.reviewGot)+')':''}.</span></div>`;
+  const ph=String(j.phone||'').trim(),em=String(j.email||'').trim(),L=db.settings.reviewLink,d=revDays(j),again=!!j.reviewAsked;
+  if(again&&(d<5||j.reviewNudged||j.reviewStop))return `<div class="revc"><b>Review asked ${fmtD(j.reviewAsked)}${j.reviewNudged?', reminder sent '+fmtD(j.reviewNudged):''}</b><span>Did they leave one?</span><div class="row"><button class="g sm" id="revGot">They left a review</button></div></div>`;
+  return `<div class="revc hot"><b>${again?`No review yet (asked ${d} days ago). Send a friendly reminder`:'Ask for a Google review now'}</b><span>${again?'One reminder is plenty. After this it stops asking.':'Happy customers are most likely to leave one the day they pay.'}${L?'':' <b>Add your Google review link in Settings</b> so it goes in the message.'}</span>
+   <div class="row">${ph?`<button class="o sm" id="revAsk" data-again="${again?1:''}">Text ${esc(first(j))}</button>`:''}${em?`<button class="${ph?'g':'o'} sm" id="revMail" data-again="${again?1:''}">Email ${esc(first(j))}</button>`:''}<button class="g sm" id="revGot">They left a review</button>${again?'<button class="g sm" id="revStop">Don\'t ask again</button>':''}</div>${!ph&&!em?'<p class="fine">Add their phone or email to send it.</p>':''}</div>`;
+}
 function todos(){
   const T=[],js=visibleJobs().filter(j=>j.stage!=='lost');
   js.forEach(j=>{
@@ -2160,7 +2181,8 @@ function todos(){
     if(isIns(j)&&st>=SI.complete){const d=depInfo(j);if(d.left>0.5){const dl=d.days!=null&&d.days<=45;T.push([dl?0:2,j,`${nm}: ${money(d.left)} depreciation still owed${d.days!=null?` · deadline ${fmtD(j.depDeadline)} (${d.days} days)`:''}`])}}
     if(isShingle(j)&&st>=SI.complete&&!j.ocReg&&!j.imported)T.push([1,j,`${nm}: register the Owens Corning warranty`]);
     (j.cos||[]).forEach((x,i)=>{if(x.status!=='signed')T.push([1,j,`${nm}: change order #${i+1} not signed (${money(x.price)})`])});
-    if(j.stage==='paid'&&!j.reviewAsked)T.push([2,j,`${nm}: ask for a review`]);
+    if(j.stage==='paid'&&!j.reviewAsked&&!j.reviewGot&&!j.imported)T.push([1,j,`${nm}: paid, ask for a review`]);
+    if(j.stage==='paid'&&j.reviewAsked&&!j.reviewGot&&!j.reviewNudged&&!j.reviewStop&&revDays(j)>=7)T.push([2,j,`${nm}: no review yet, send one reminder`]);
     if(['sold','production'].includes(j.stage)&&!j.startDate)T.push([2,j,`${nm}: sold, no start date yet`]);
     if(j.startDate&&j.stage==='sold'){const w=wxFor(j,j.startDate);if(badDay(w))T.push([0,j,`${nm}: bad weather on start day ${fmtD(j.startDate)} (${w.rain}% rain, ${Math.round(w.wind)} mph wind)`])}
   });
@@ -3432,6 +3454,8 @@ document.addEventListener('click',e=>{
   if(!b){if(!e.target.closest('#pipeMenu')){const m=$('#pipeMenu');if(m&&!m.hidden){m.hidden=true;$('#moreBtn').setAttribute('aria-expanded','false')}}return}
   if(b.dataset.jtab){JTAB=b.dataset.jtab;const j=cur();if(j)renderJobTabs(j);return}
   if(b.dataset.fs!==undefined){e.preventDefault();const fs=b.closest('fieldset'),t=b.dataset.fs,open=fs.classList.toggle('cz')===false;if(open){OPENSEC.add(t);CLOSEDSEC.delete(t)}else{OPENSEC.delete(t);CLOSEDSEC.add(t)}b.setAttribute('aria-expanded',open);b.firstChild.textContent=(open?'▾':'▸')+' '+t;return}
+  if(b.dataset.dmode){e.preventDefault();try{localStorage.setItem(KEY+'.dmode',b.dataset.dmode)}catch(x){}renderForm();return}
+  if(b.dataset.jump){e.preventDefault();try{localStorage.setItem(KEY+'.dmode','miss')}catch(x){}JTAB='details';renderForm();renderJobTabs(cur());const el=document.querySelector(`[data-k="${b.dataset.jump}"]`);if(el){el.scrollIntoView({block:'center'});el.querySelector('input,select,textarea')?.focus()}return}
   if(b.dataset.fsall!==undefined){e.preventDefault();const o=b.dataset.fsall==='1';document.querySelectorAll('#jobForm fieldset').forEach(fs=>{const t=fs.querySelector('[data-fs]')?.dataset.fs;if(!t)return;fs.classList.toggle('cz',!o);(o?OPENSEC:CLOSEDSEC).add(t);(o?CLOSEDSEC:OPENSEC).delete(t);const lb=fs.querySelector('[data-fs]');lb.setAttribute('aria-expanded',o);lb.firstChild.textContent=(o?'▾':'▸')+' '+t});return}
   if(b.id==='sumMore'){$('#summary').classList.toggle('open');b.textContent=$('#summary').classList.contains('open')?'Hide breakdown ▴':'Full breakdown ▾';return}
   if(b.dataset.pview){try{localStorage.setItem(KEY+'.pview',b.dataset.pview)}catch(x){}renderJobs();return}
@@ -3788,7 +3812,7 @@ function inspCard(j){
    <h4 style="margin:12px 0 4px;font-size:14px">Soft metal and collateral damage</h4>
    <div class="row" style="gap:6px 16px">${INSP_SOFT.map(x=>`<label class="row" style="gap:6px;font-size:14px"><input type="checkbox" data-inspc="${esc(x)}"${(I.soft||[]).includes(x)?' checked':''}> ${x}</label>`).join('')}</div>
    <div class="grid" style="margin-top:8px"><label class="fl wide"><span>Recommendation</span>${sel('rec',INSP_REC)}</label><label class="fl wide"><span>Notes for the report</span><textarea data-insp="notes" rows="2">${v('notes')}</textarea></label></div>
-   <div class="row" style="margin-top:8px"><button class="o" id="inspPdf">Save the inspection report (PDF)</button><button class="g" id="inspShare">Text the report to the homeowner</button><span class="fine">${ph?`${ph} photo${ph===1?'':'s'} on this job will go in the report (up to 24), with an aerial picture of the house and the storm history.`:'Add photos under Production → Photos and they go in the report.'}</span></div></div>`;
+   <div class="row" style="margin-top:8px"><button class="o" id="inspPdf">Save the inspection report (PDF)</button><button class="o" id="inspEst">Build the estimate from this</button><button class="g" id="inspShare">Text the report to the homeowner</button><span class="fine">${ph?`${ph} photo${ph===1?'':'s'} on this job will go in the report (up to 24), with an aerial picture of the house and the storm history.`:'Add photos under Production → Photos and they go in the report.'}</span></div></div>`;
 }
 async function inspImages(j,max=24,px=900){
   const ord=k=>{const i=['ph_slopes','ph_before','ph_decking','ph_flash','photo','ph_clean'].indexOf(k);return i<0?9:i};
@@ -3807,7 +3831,10 @@ async function inspPrep(j,share=false){
   if(!INSPLOGO){try{const r=await fetch('logo-white.png');if(r.ok)INSPLOGO=await toDataUrl(await r.blob())}catch(e){}}
   const tok=String(db.settings.mapboxToken||'').trim();let g=j.geo&&j.geo.lat!=null?j.geo:null;
   if(!g){try{g=await geocode(geoQ(j));if(g){j.geo={...g,q:geoQ(j)};save(j)}}catch(e){}}
-  if(tok&&g){try{const u=`https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/static/pin-l+e8590c(${g.lng},${g.lat})/${g.lng},${g.lat},19.2,0/760x420@2x?access_token=${encodeURIComponent(tok)}`;
+  let hp=null;
+  if(tok){try{const r=await sb.from('measurements').select('lat,lng').eq('job_id',j.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(1);const m=r.data&&r.data[0];if(m&&m.lat!=null)hp={lat:+m.lat,lng:+m.lng}}catch(e){}
+    if(!hp){try{const r=await fetch(`https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(geoQ(j))}&country=us&limit=1&types=address&access_token=${encodeURIComponent(tok)}`);const f=r.ok&&(await r.json()).features?.[0];const acc=f?.properties?.coordinates?.accuracy;if(f&&['rooftop','parcel','point'].includes(acc)){const [lng,lat]=f.geometry.coordinates;hp={lat,lng}}}catch(e){}}}
+  if(tok&&(hp||g)){try{const c=hp||g,u=`https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/static/${hp?`pin-l+e8590c(${c.lng},${c.lat})/`:''}${c.lng},${c.lat},${hp?19.2:18.6},0/760x420@2x?access_token=${encodeURIComponent(tok)}`;
     const r=await fetch(u);if(r.ok){INSPSAT=await toDataUrl(await r.blob())}}catch(e){}}
   if(!(j.storms&&j.storms.list)&&g){try{const L=await Promise.race([stormHistory(j,3),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),12000))]);j.storms={at:new Date().toISOString(),list:L};j.stormYears=3;save(j)}catch(e){}}
 }
@@ -3938,6 +3965,19 @@ document.addEventListener('click',async e=>{
     const path=`${j.id}/inspection-${Date.now()}.pdf`,u=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});if(u.error)throw u.error;
     (j.files=j.files||[]).push({kind:isIns(j)?'insurance':'other',name:`${jobNo(j)} Roof inspection report.pdf`,path,by:myEmail(),at:new Date().toISOString()});log(j,'Roof inspection report saved');save(j);setSync('Inspection report saved to Files');b.parentNode.querySelector('.inspOpen')?.remove();b.insertAdjacentHTML('afterend',`<a class="inspOpen" href="${URL.createObjectURL(blob)}" target="_blank" rel="noopener">Open the report</a>`)}
     catch(x){setSync("Couldn't make the report. Try again.",1)}finally{b.disabled=false;b.textContent='Save the inspection report (PDF)';renderFiles()}return}
+  if(b.id==='inspEst'&&j){b.disabled=true;try{const I=j.insp||{},did=[],set=(k,v,l)=>{if(String(j[k]??'').trim()===''&&v!=null&&String(v)!==''){j[k]=String(v);if(l)did.push(l)}};
+    if(!n(j.sq)){try{const r=await sb.from('measurements').select('data').eq('job_id',j.id).is('deleted_at',null).order('created_at',{ascending:false}).limit(1);const P=r.data&&r.data[0]&&r.data[0].data&&r.data[0].data.pushed;if(P){Object.entries(P).forEach(([k,v])=>set(k,v));did.push('measurements from Empower Measure')}}catch(e){}}
+    set('type',I.rec==='claim'?'insurance':'retail',I.rec==='claim'?'insurance job':'retail job');
+    if(I.layers)set('layers',I.layers,`${I.layers==='3'?'3':I.layers} layer${I.layers==='1'?'':'s'} to tear off`);
+    if(I.vent==='poor')set('vent','ridge','ridge vent (attic airflow was poor)');
+    if(I.kind!=='metal'&&I.kind!=='flat'&&String(j.system||'').trim()===''){j.system='standard';did.push('Standard shingle system');if(!isIns(j)){j.showTiers=true;did.push('Economy / Standard / Elite options on the estimate')}}
+    if(n(j.sq)&&['lead','measuring'].includes(j.stage))setStage(j,'proposal','built from the inspection');
+    log(j,'Estimate started from the inspection'+(did.length?': '+did.join(', '):''));changed(j);
+    const m=missing(j),deck=I.deck==='rot'||I.deck==='soft'?' Decking was bad: put how many boards in "Decking boards expected".':'';
+    if(!n(j.sq)){setTimeout(()=>setSync('Measure the roof first (FirstMate or Empower Measure), then tap this again.'+deck,1),1600);JTAB='overview';renderJobTabs(j);scrollTo(0,0)}
+    else if(m.length){setTimeout(()=>setSync(`Filled in ${did.length?did.join(', '):'what it could'}. Still needed: ${m.slice(0,4).join(', ')}${m.length>4?'…':''}.${deck}`),1600);JTAB='details';renderForm();renderJobTabs(j);scrollTo(0,0)}
+    else{setTimeout(()=>setSync('Estimate built from the inspection.'+deck),1600);curDoc='estimate';show('docs')}}
+    finally{b.disabled=false}return}
   if(b.id==='inspShare'&&j){if(!String(j.phone||'').trim()&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){setSync('Add the homeowner phone first.',1);return}b.textContent='Gathering photos…';await inspPrep(j,true);b.textContent='Text the report to the homeowner';sendShare(b,'inspection');return}
   if(b.dataset.fmark!==undefined&&j){const f=(j.files||[])[+b.dataset.fmark];if(f)openMarkup(j,f);return}
   if(!MK)return;
@@ -4126,7 +4166,10 @@ document.addEventListener('click',e=>{
   if(b.dataset.codel!==undefined){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Delete?';b.style.background='var(--red)';b.style.color='#fff';return}const x=j.cos.splice(+b.dataset.codel,1)[0];log(j,'Change order removed: '+(x?.desc||''));changed(j);return}
   if(b.id==='depReq'){j.depReq=j.depReq?'':todayISO();log(j,j.depReq?'Depreciation requested from the insurance company':'Depreciation request unmarked');changed(j);return}
   if(b.id==='ocRegBtn'){j.ocReg=todayISO();log(j,'Owens Corning warranty registered');changed(j);renderForm();return}
-  if(b.id==='revAsk'){const body=TEXTS[8][1](j);j.reviewAsked=todayISO();log(j,'Review request texted');save(j);renderFlow();location.href=smsLink(j.phone,body);return}
+  if(b.id==='revAsk'||b.id==='revMail'){const again=!!b.dataset.again,body=revBody(j,again);if(again)j.reviewNudged=todayISO();else j.reviewAsked=todayISO();log(j,`Review ${again?'reminder':'request'} ${b.id==='revMail'?'emailed':'texted'}`);save(j);renderFlow();
+    location.href=b.id==='revMail'?`mailto:${encodeURIComponent(j.email)}?subject=${encodeURIComponent('Thank you from '+ent(j).short)}&body=${encodeURIComponent(body+'\n\n'+sender(j)+'\n'+ent(j).name+'\n'+contact(j).phone)}`:smsLink(j.phone,body);return}
+  if(b.id==='revGot'){j.reviewGot=todayISO();if(!j.reviewAsked)j.reviewAsked=todayISO();log(j,'Customer left a review');save(j);renderFlow();setSync('Nice. Marked as reviewed.');return}
+  if(b.id==='revStop'){j.reviewStop=true;j.reviewNudged=j.reviewNudged||todayISO();log(j,'Stopped asking for a review');save(j);renderFlow();return}
   if(b.id==='txSend'){const body=$('#txBody').value;log(j,'Texted: '+TEXTS[+$('#txSel').value][0]);save(j);location.href=smsLink(j.phone,body);return}
   if(b.id==='txCopy'){navigator.clipboard?.writeText($('#txBody').value).then(()=>{b.textContent='Copied ✓';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{});return}
   if(b.id==='matOrdered'){j.matOrdered=!j.matOrdered;log(j,j.matOrdered?'Materials ordered':'Materials order unmarked');changed(j);return}
