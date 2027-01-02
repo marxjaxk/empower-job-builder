@@ -412,6 +412,7 @@ window.PIC = PIC;
 function mount(root, demo, { document, location, history, navigator, localStorage, matchMedia, addEventListener, fetch, indexedDB }) {
 // Spanish for every crew-facing screen. The key is the English text; {n} style parts are filled in.
 const ES = {
+  'Search address, client or crew': 'Buscar dirección, cliente o equipo', 'Search jobs': 'Buscar trabajos', 'Nothing matches “{q}”.': 'Nada coincide con “{q}”.',
   'Today': 'Hoy', 'Yesterday': 'Ayer', 'Completed': 'Terminados', 'Active': 'Activos', 'Starts {d}': 'Empieza el {d}', 'Job completed': 'Trabajo terminado',
   'No more photos due today': 'No faltan más fotos hoy', 'Photos due now': 'Toca tomar fotos ahora', 'Next photos at {t}': 'Próximas fotos: {t}', 'Before photos needed': 'Faltan las fotos de antes',
   'No active jobs yet.': 'Todavía no hay trabajos activos.', 'No completed jobs yet.': 'Todavía no hay trabajos terminados.', '1 photo': '1 foto', '{n} photos': '{n} fotos',
@@ -628,10 +629,10 @@ const screens = {
       if (js.length === 1) return screens.job(js[0].id);
       return bar() + `<main>${band('<h2>Your homes</h2>')}${js.map(j => jobRow(j)).join('') || '<p class="empty mut">Your project will show up here soon.</p>'}</main>${contactFoot(js[0])}`;
     }
-    const l = js.filter(j => j.done === !!seg);
+    const l = js.filter(j => j.done === !!seg), rows = js.map(j => jobRow(j, j.done ? 1 : 0)).join('');
     return bar() + `<main><div class="band"><h2>${me.role === 'pm' ? 'All jobs' : E(crewName(me.crew))}</h2>
       <div class="seg">${['Active', 'Completed'].map((x, i) => `<button data-do="seg" data-i="${i}" aria-pressed="${seg === i}">${tr(x)}</button>`).join('')}</div></div>
-      ${me.role === 'pm' ? '<div class="pad" style="padding-top:0"><a class="btn l" href="#/picks">\u2605 Best photos</a></div>' : ''}${l.map(jobRow).join('') || `<p class="empty mut">${tr(`No ${seg ? 'completed' : 'active'} jobs yet.`)}</p>`}
+      ${me.role === 'pm' ? '<div class="pad" style="padding-top:0"><a class="btn l" href="#/picks">\u2605 Best photos</a></div>' : ''}${js.length > 1 ? searchBox(tr('Search address, client or crew'), tr('Search jobs')) : ''}${rows}<p class="empty mut" id="noHit" data-none="${E(tr(`No ${seg ? 'completed' : 'active'} jobs yet.`))}" ${l.length ? 'hidden' : ''}>${tr(`No ${seg ? 'completed' : 'active'} jobs yet.`)}</p>
       <div class="pad stack">${me.role === 'pm' ? '<button class="btn l" data-do="job-form">Add a job</button>' : me.lead ? `<button class="btn l" data-do="share">${tr('Share login with your crew')}</button>` : ''}</div></main>${nav('jobs')}`;
   },
   async job(id) {
@@ -648,7 +649,7 @@ const screens = {
   async steps(id) { const j = await api('/jobs/' + id); if (me.role === 'client' || j.done || j.former) return screens.job(id); return stepScreen(j); },
   async report(id) { return reportScreen(await api('/jobs/' + id + '/report'), false); },
   async supp(id) { return reportScreen(await api('/jobs/' + id + '/report'), true); },
-  async picks() { const l = await api('/picks'); return bar('Best photos', '#/jobs') + `<main>${band('<h2>Best photos</h2><p class="mut">Starred photos for the website and social posts.</p>')}${l.length ? `<div class="grid big">${l.map(p => `<a class="tile" href="#/photo/${p.id}"><img loading="lazy" src="${pic(p.id)}" alt="${E(p.note || 'Roof photo')}"><span>${E(p.address)}</span></a>`).join('')}</div>` : '<p class="empty mut">Star a photo from its photo screen to add it here.</p>'}</main>${nav('jobs')}`; },
+  async picks() { const l = await api('/picks'); return bar('Best photos', '#/jobs') + `<main>${band('<h2>Best photos</h2><p class="mut">Starred photos for the website and social posts.</p>')}${l.length ? `${l.length > 4 ? searchBox('Search address or note', 'Search best photos') : ''}<div class="grid big">${l.map(p => `<a class="tile" href="#/photo/${p.id}" data-q="${qOf(p.address, p.note)}"><img loading="lazy" src="${pic(p.id)}" alt="${E(p.note || 'Roof photo')}"><span>${E(p.address)}</span></a>`).join('')}</div>` : '<p class="empty mut">Star a photo from its photo screen to add it here.</p>'}</main>${nav('jobs')}`; },
   async finish(id) { const j = await api('/jobs/' + id); if (me.role === 'client' || j.done || j.former) return screens.job(id); return sideScreen(j, 'after'); },
   // The project manager's Edit tab: everything about the job, the client's login, and photos taken down.
   async edit(id) {
@@ -675,12 +676,12 @@ const screens = {
   async queue() {
     const q = await api('/queue'), by = Object.groupBy ? Object.groupBy(q, p => p.job) : q.reduce((a, p) => ((a[p.job] ||= []).push(p), a), {});
     return bar() + `<main><div class="band"><h2>${q.length ? 'Needs approval' : 'All caught up'}</h2><p class="mut">${q.length ? 'Clients cannot see these yet.' : 'New crew photos show up here before the client sees them.'}</p></div>
-      ${Object.values(by).map(ps => ps.map(p => `<article class="post"><a href="#/photo/${p.id}"><img class="hero" loading="lazy" src="${pic(p.id, 'full')}" alt="${E(p.note || 'Roof photo')}"></a><div class="pad"><h3>${E(p.address)}</h3><p>${p.side ? `<b>${sideName(p)}.</b> ` : ''}${E(p.note)}</p><p class="mut">${E(p.by)}, ${when(p.taken)}</p>${decide(p)}</div></article>`).join('')
-        + (ps.length > 1 ? `<div class="pad"><button class="btn k" data-do="approve" data-ids="${ps.map(p => p.id)}">Approve all ${ps.length} for ${E(ps[0].address)}</button></div>` : '')).join('')}</main>${nav('queue')}`;
+      ${q.length > 3 ? searchBox('Search address, crew member or note', 'Search photos to approve') : ''}${Object.values(by).map(ps => ps.map(p => `<article class="post" data-q="${qOf(p.address, p.by, p.note, p.side)}"><a href="#/photo/${p.id}"><img class="hero" loading="lazy" src="${pic(p.id, 'full')}" alt="${E(p.note || 'Roof photo')}"></a><div class="pad"><h3>${E(p.address)}</h3><p>${p.side ? `<b>${sideName(p)}.</b> ` : ''}${E(p.note)}</p><p class="mut">${E(p.by)}, ${when(p.taken)}</p>${decide(p)}</div></article>`).join('')
+        + (ps.length > 1 ? `<div class="pad" data-q="${qOf(ps[0].address)}"><button class="btn k" data-do="approve" data-ids="${ps.map(p => p.id)}">Approve all ${ps.length} for ${E(ps[0].address)}</button></div>` : '')).join('')}</main>${nav('queue')}`;
   },
   async comments() {
     const l = await api('/comments');
-    return bar() + `<main>${band('<h2>Client comments</h2>')}${l.map(c => `<a class="row" href="#/photo/${c.photo}"><img src="${pic(c.photo)}" alt=""><span><b>${E(c.name)}${c.unread ? ' <span class="n">New</span>' : ''}</b><span>${E(c.body)}</span><br><span class="mut">${E(c.address)}, ${when(c.at)}</span></span></a>`).join('') || '<p class="empty mut">Comments from clients will show up here.</p>'}</main>${nav('comments')}`;
+    return bar() + `<main>${band('<h2>Client comments</h2>')}${l.length > 3 ? searchBox('Search name, address or comment', 'Search comments') : ''}${l.map(c => `<a class="row" href="#/photo/${c.photo}" data-q="${qOf(c.name, c.address, c.body)}"><img src="${pic(c.photo)}" alt=""><span><b>${E(c.name)}${c.unread ? ' <span class="n">New</span>' : ''}</b><span>${E(c.body)}</span><br><span class="mut">${E(c.address)}, ${when(c.at)}</span></span></a>`).join('') || '<p class="empty mut">Comments from clients will show up here.</p>'}</main>${nav('comments')}`;
   },
   async people() {
     const { crews, managers } = await api('/people');
@@ -780,7 +781,9 @@ function sideScreen(j, phase) {
 }
 // A house seen from above with the side to photograph marked in orange.
 const houseIcon = side => `<svg class="plan" viewBox="0 0 48 48" aria-hidden="true"><path fill="#252425" d="M12 12h24v24H12z"/><path stroke="#777" stroke-width="1.5" d="M12 12l12 12 12-12M12 36l12-12 12 12"/>${{ front: '<path d="M10 41h28"/>', back: '<path d="M10 7h28"/>', right: '<path d="M41 10v28"/>', left: '<path d="M7 10v28"/>', damage: '<path d="M20 15l6 7-5 4 6 8"/>' }[side].replace('<path', '<path fill="none" stroke="#f87036" stroke-width="5" stroke-linecap="round"')}</svg>`;
-const jobRow = j => `<a class="row" href="#/job/${j.id}">${j.cover ? `<img src="${pic(j.cover)}" alt="">` : '<span class="no"></span>'}<span><b>${E(j.address)}</b><span class="mut">${me.role === 'pm' ? E(j.crew.name) + (j.pending ? `, ${j.pending} to approve` : '') : photosN(j.photos)}</span><br>${me.role === 'client' ? '' : me.role === 'crew' && !j.done && !j.former && !j.ready ? `<span class="due now">${tr('Before photos needed')}</span>` : due(j)}</span></a>`;
+const qOf = (...a) => E(a.flat().filter(Boolean).join(' ').toLowerCase());
+const searchBox = (ph, label) => `<div class="pad" style="padding-top:0"><input id="find" type="search" enterkeyhint="search" autocomplete="off" aria-label="${label}" placeholder="${ph}" value="${E(find)}"></div>`;
+const jobRow = (j, seg1) => `<a class="row" href="#/job/${j.id}"${seg1 == null ? '' : ` data-seg="${seg1}" data-q="${qOf(j.address, j.client?.name, j.client?.phone, j.crew?.name, j.pm?.name, j.stageLabel)}"`}>${j.cover ? `<img src="${pic(j.cover)}" alt="">` : '<span class="no"></span>'}<span><b>${E(j.address)}</b><span class="mut">${me.role === 'pm' ? E(j.crew.name) + (j.pending ? `, ${j.pending} to approve` : '') : photosN(j.photos)}</span><br>${me.role === 'client' ? '' : me.role === 'crew' && !j.done && !j.former && !j.ready ? `<span class="due now">${tr('Before photos needed')}</span>` : due(j)}</span></a>`;
 const decide = p => `<div class="two"><button class="btn l" data-do="retake" data-id="${p.id}">Ask for retake</button><button class="btn" data-do="approve" data-ids="${p.id}">Approve</button></div><button class="lnk" data-do="internal" data-id="${p.id}">Keep internal, do not show the client</button>`;
 
 function loginScreen(tel) { return demo.login();
@@ -964,7 +967,13 @@ document.addEventListener('submit', async ev => {
   try { await forms[f.dataset.form](f); } catch (e) { if (err) err.textContent = tr(e.message); else toast(e.message); btn.textContent = label; } finally { btn.disabled = false; }
 });
 document.addEventListener('input', ev => { if (ev.target.id === 'say') draft[ev.target.form.dataset.id] = ev.target.value; if (ev.target.id === 'find') { find = ev.target.value; filter(); } });
-function filter() { const q = find.trim().toLowerCase(); for (const b of app.querySelectorAll('[data-q]')) b.hidden = !b.dataset.q.includes(q); }
+function filter() {
+  const q = find.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean); let any = 0, shown = 0;
+  for (const b of app.querySelectorAll('[data-q]')) { any++; const segOk = b.dataset.seg == null || words.length || +b.dataset.seg === seg; b.hidden = !segOk || !words.every(w => b.dataset.q.includes(w)); if (!b.hidden) shown++; }
+  let e = app.querySelector('#noHit');
+  if (!e && any && words.length) { const m = app.querySelector('main'); if (m) { e = document.createElement('p'); e.id = 'noHit'; e.className = 'empty mut'; m.appendChild(e); } }
+  if (e) { e.hidden = shown > 0; e.textContent = words.length ? tr('Nothing matches “{q}”.', { q: find.trim() }) : (e.dataset.none || ''); if (!words.length && !e.dataset.none) e.hidden = true; }
+}
 
 // ---------- photos on their way ----------
 const outEl = document.getElementById('out');
@@ -1004,7 +1013,7 @@ async function show(quiet) {
     if (!app.innerHTML) app.innerHTML = splash(`<h2>${tr('Could not load')}</h2><p>${E(e.message)}</p><button class="btn" style="margin-top:16px">${tr('Try again')}</button>`), app.querySelector('.btn').addEventListener('click', () => location.reload());
   }
 }
-addEventListener('hashchange', () => { if (!picks.length) closeSheet();   // an alert must not throw away chosen photos
+addEventListener('hashchange', () => { find = ''; if (!picks.length) closeSheet();   // an alert must not throw away chosen photos
   if (me) show(); });
 const busy = () => !me || document.hidden || document.querySelector('dialog') || document.activeElement?.matches('input') || !app.querySelector('main');
 setInterval(() => { if (!busy()) show(true); }, 20000);
