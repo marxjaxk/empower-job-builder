@@ -395,6 +395,28 @@ mark.fix{background:#fff3a3;padding:0 2px}
 #preview.draft .paper::after{content:"DRAFT";position:absolute;top:38%;left:0;right:0;text-align:center;font-size:120px;font-weight:800;color:rgba(242,106,33,.14);transform:rotate(-24deg);pointer-events:none}
 #pdfStage{width:8.5in;background:#fff}
 #pdfStage .paper{box-shadow:none;margin:0;width:8.5in;padding:.45in .5in}
+.ir h2{font-size:19px;margin:4px 0 10px;color:#111}.ir h2 small{font-size:12px;color:#777;font-weight:500}
+.irh{display:flex;justify-content:space-between;align-items:center;background:#111;margin:-.5in -.55in 16px;padding:14px .55in;border-bottom:5px solid var(--o)}
+.irh img{height:34px;width:auto}.irh div{text-align:right;color:#fff}.irh b{display:block;font-size:13px;letter-spacing:1px}.irh span{font-size:11px;color:#bbb}
+.irf{display:flex;justify-content:space-between;gap:10px;font-size:9.5px;color:#888;border-top:1px solid #e5e5e5;padding-top:6px;margin-top:18px}
+.irhero{margin:0 -.55in;height:5in;background:#1b1b1b;overflow:hidden}.irhero img{width:100%;height:100%;object-fit:cover;display:block}
+.irct{padding:18px 0 8px}.irct h1{font-size:30px;margin:0;line-height:1.1}.irct p{margin:4px 0 0;font-size:15px;color:#444}
+.irmeta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 14px}.irmeta div{background:#f4f4f2;border-radius:6px;padding:8px 10px}.irmeta span{display:block;font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.6px}.irmeta b{font-size:12.5px}
+.irrec{color:#fff;border-radius:8px;padding:14px 16px;font-size:17px;font-weight:700}.irrec small{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;opacity:.75;font-weight:600;margin-bottom:2px}
+.irall{display:flex;gap:12px;align-items:center;border:2px solid;border-radius:10px;padding:12px 14px;margin-bottom:12px}.irall i{width:16px;height:16px;border-radius:50%;flex:none}.irall small{display:block;font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.6px}.irall b{font-size:20px}
+.irtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.irtile{background:#f7f7f5;border-top:4px solid;border-radius:6px;padding:8px 10px;break-inside:avoid}.irtile span{font-weight:800;font-size:12.5px}.irtile p{margin:3px 0 0;font-size:11.5px;color:#333;line-height:1.35}
+.irfind li{margin:5px 0}
+.irbars{display:grid;gap:7px;margin:6px 0}.irbar{display:grid;grid-template-columns:60px 1fr 32px;align-items:center;gap:8px;font-size:12px}.irbar i{position:relative;height:16px;background:#eee;border-radius:4px;overflow:visible}.irbar i b{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.irbar i em{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed #111}.irbar strong{text-align:right}
+.irchips{display:flex;flex-wrap:wrap;gap:6px}.irchips span{background:#fdeee4;color:#8a3a06;border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:600}
+.irph{display:grid;grid-template-columns:1fr 1fr;gap:10px}.irph figure{margin:0;break-inside:avoid}.irph img{width:100%;height:2.55in;object-fit:cover;border-radius:5px;display:block;background:#eee}.irph figcaption{font-size:11px;color:#444;margin-top:3px}.irph figcaption b{display:inline-block;background:#111;color:#fff;border-radius:3px;padding:0 5px;margin-right:4px;font-size:10px}
+.irnext{list-style:none;padding:0;margin:0 0 14px;counter-reset:n}.irnext li{counter-increment:n;position:relative;padding:0 0 10px 38px;break-inside:avoid}.irnext li:before{content:counter(n);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--o);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}.irnext b{display:block;font-size:13.5px}.irnext span{font-size:12.5px;color:#333}
+.irabout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.irabout div{background:#f4f4f2;border-radius:6px;padding:10px}.irabout b{display:block;font-size:12.5px}.irabout span{font-size:11.5px;color:#444}
+.irsig{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin:30px 0 12px}.irsig i{display:block;border-bottom:1px solid #111;height:28px;font-style:normal;font-size:13px;padding-top:8px}.irsig span{font-size:11px;color:#666}
+.ircontact{background:#111;color:#fff;border-radius:8px;padding:12px 14px;font-size:13px}.ircontact b{color:var(--o)}
+#pdfStage.irpdf .paper.ir{height:10.96in;overflow:hidden;position:relative;padding:.5in .55in .6in;page-break-after:always;break-after:page}
+#pdfStage.irpdf .paper.ir:last-child{page-break-after:auto;break-after:auto}
+#pdfStage.irpdf .irf{position:absolute;left:.55in;right:.55in;bottom:.3in;margin:0}
+@media (max-width:600px){.irmeta,.irtiles{grid-template-columns:1fr 1fr}.irabout{grid-template-columns:1fr}.irhero{height:auto}.irph img{height:auto;aspect-ratio:4/3}}
 #pdfStage .dh{margin:-.45in -.5in 16px;padding:20px .5in 14px}
 #pdfStage .np{display:none}
 .fine{font-size:11px;color:#555}
@@ -3759,38 +3781,114 @@ function inspCard(j){
    <div class="grid" style="margin-top:8px">
     <label class="fl"><span>Missing / creased shingles (wind)</span><input type="number" inputmode="numeric" data-insp="wind" value="${v('wind')}" placeholder="0"></label>
     <label class="fl"><span>Granule loss</span>${sel('gran',[['','Choose…'],['none','None to light'],['mod','Moderate'],['heavy','Heavy']])}</label>
+    <label class="fl"><span>Largest hail marks</span>${sel('hail',[['','Choose…'],['0.25','Pea (¼")'],['0.5','Marble (½")'],['0.75','Penny (¾")'],['1','Quarter (1")'],['1.25','Half dollar (1¼")'],['1.5','Ping pong ball (1½")'],['1.75','Golf ball (1¾")'],['2','2" or larger']])}</label>
+    <label class="fl"><span>Date of the storm (if known)</span><input type="date" data-insp="stormDate" value="${v('stormDate')}"></label>
     <label class="fl"><span>Leaks / interior damage</span>${sel('leak',[['','Choose…'],['no','No'],['yes','Yes']])}</label>
    </div>
    <h4 style="margin:12px 0 4px;font-size:14px">Soft metal and collateral damage</h4>
    <div class="row" style="gap:6px 16px">${INSP_SOFT.map(x=>`<label class="row" style="gap:6px;font-size:14px"><input type="checkbox" data-inspc="${esc(x)}"${(I.soft||[]).includes(x)?' checked':''}> ${x}</label>`).join('')}</div>
    <div class="grid" style="margin-top:8px"><label class="fl wide"><span>Recommendation</span>${sel('rec',INSP_REC)}</label><label class="fl wide"><span>Notes for the report</span><textarea data-insp="notes" rows="2">${v('notes')}</textarea></label></div>
-   <div class="row" style="margin-top:8px"><button class="o" id="inspPdf">Save the inspection report (PDF)</button><button class="g" id="inspShare">Text the report to the homeowner</button><span class="fine">${ph?`${ph} photo${ph===1?'':'s'} on this job will go in the report (up to 9).`:'Add photos under Production → Photos and they go in the report.'}</span></div></div>`;
+   <div class="row" style="margin-top:8px"><button class="o" id="inspPdf">Save the inspection report (PDF)</button><button class="g" id="inspShare">Text the report to the homeowner</button><span class="fine">${ph?`${ph} photo${ph===1?'':'s'} on this job will go in the report (up to 24), with an aerial picture of the house and the storm history.`:'Add photos under Production → Photos and they go in the report.'}</span></div></div>`;
 }
-async function inspImages(j,max=9){
-  const F=(j.files||[]).filter(isImg).sort((a,b)=>{const o=k=>['ph_slopes','ph_decking','ph_before','ph_flash','photo','ph_clean'].indexOf(k);return o(a.kind)-o(b.kind)}).slice(0,max),out=[];
+async function inspImages(j,max=24,px=900){
+  const ord=k=>{const i=['ph_slopes','ph_before','ph_decking','ph_flash','photo','ph_clean'].indexOf(k);return i<0?9:i};
+  const F=(j.files||[]).filter(isImg).filter(f=>!['photo','ph_clean'].includes(f.kind)||!(j.files||[]).some(g=>isImg(g)&&['ph_slopes','ph_before','ph_decking'].includes(g.kind))).sort((a,b)=>ord(a.kind)-ord(b.kind)).slice(0,max),out=[];
   for(const f of F){try{const r=await sb.storage.from('job-files').download(f.path);if(r.error||!r.data)continue;
     const url=URL.createObjectURL(r.data);const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
-    const sc=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
-    out.push({src:c.toDataURL('image/jpeg',.78),cap:(FILEKINDS.find(k=>k[0]===f.kind)?.[1]||'').replace(/^Photos: /,'')})}catch(e){}}
+    const sc=Math.min(1,px/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    out.push({src:c.toDataURL('image/jpeg',.8),cap:(FILEKINDS.find(k=>k[0]===f.kind)?.[1]||'').replace(/^Photos: /,''),kind:f.kind,marked:/marked|markup/i.test(f.name||''),at:f.at})}catch(e){}}
   return out;
 }
-let INSPIMG=[];
+let INSPIMG=[],INSPSAT='',INSPLOGO='';
+const toDataUrl=bl=>new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>ok('');fr.readAsDataURL(bl)});
+/* Gets everything the report needs: photos, an aerial picture of the house, and storm history if it hasn't been checked. */
+async function inspPrep(j,share=false){
+  INSPIMG=await inspImages(j,share?12:24,share?700:900);INSPSAT='';
+  if(!INSPLOGO){try{const r=await fetch('logo-white.png');if(r.ok)INSPLOGO=await toDataUrl(await r.blob())}catch(e){}}
+  const tok=String(db.settings.mapboxToken||'').trim();let g=j.geo&&j.geo.lat!=null?j.geo:null;
+  if(!g){try{g=await geocode(geoQ(j));if(g){j.geo={...g,q:geoQ(j)};save(j)}}catch(e){}}
+  if(tok&&g){try{const u=`https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/static/pin-l+e8590c(${g.lng},${g.lat})/${g.lng},${g.lat},19.2,0/760x420@2x?access_token=${encodeURIComponent(tok)}`;
+    const r=await fetch(u);if(r.ok){INSPSAT=await toDataUrl(await r.blob())}}catch(e){}}
+  if(!(j.storms&&j.storms.list)&&g){try{const L=await Promise.race([stormHistory(j,3),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),12000))]);j.storms={at:new Date().toISOString(),list:L};j.stormYears=3;save(j)}catch(e){}}
+}
+/* Plain-English rating for each thing the inspector checked: g = good, a = watch, r = problem. */
+function inspRate(j){
+  const I=j.insp||{},has=k=>String(I[k]??'')!=='',out=[],hits=INSP_SLOPES.map(x=>n(I['hits_'+x])),anyHit=INSP_SLOPES.some(x=>has('hits_'+x)),mx=Math.max(0,...hits);
+  if(anyHit)out.push(['Hail',mx>=8?'r':mx>0?'a':'g',mx?`Up to ${mx} hits in a 10×10 test square`:'No hail hits found']);
+  if(has('wind')){const w=n(I.wind);out.push(['Wind',w>=3?'r':w>0?'a':'g',w?`${w} missing or creased shingle${w===1?'':'s'}`:'No wind damage found'])}
+  if(has('gran'))out.push(['Granules',{heavy:'r',mod:'a',none:'g'}[I.gran],{heavy:'Heavy granule loss',mod:'Moderate granule loss',none:'None to light loss'}[I.gran]]);
+  if(has('deck'))out.push(['Decking',{rot:'r',soft:'a',good:'g'}[I.deck],{rot:'Rotted or delaminated boards',soft:'Soft spots found',good:'Solid where checked'}[I.deck]]);
+  if(has('vent'))out.push(['Ventilation',I.vent==='poor'?'a':'g',I.vent==='poor'?'Not enough intake or exhaust':'Adequate']);
+  if(has('leak'))out.push(['Leaks',I.leak==='yes'?'r':'g',I.leak==='yes'?'Leak or interior damage found':'None found']);
+  if(has('age')){const a=n(I.age);out.push(['Roof age',a>=20?'r':a>=12?'a':'g',`${a} years${a>=20?', near the end of its life':a>=12?', middle age':''}`])}
+  const sm=(I.soft||[]).length;if(sm)out.push(['Soft metal',sm>=3?'r':'a',`Dents on ${sm} item${sm===1?'':'s'}`]);
+  return out;
+}
 function docInspection(j){
-  const I=j.insp||{},s=db.settings,hits=INSP_SLOPES.map(x=>[x,I['hits_'+x]]).filter(x=>String(x[1]??'')!=='');
+  const I=j.insp||{},C=contact(j),E=ent(j),hits=INSP_SLOPES.map(x=>[x,I['hits_'+x]]).filter(x=>String(x[1]??'')!=='');
   const lab=(L,k)=>(L.find(x=>x[0]===I[k])||['',''])[1];
-  const row=(a,b)=>b?`<tr><td style="width:42%">${a}</td><td><b>${b}</b></td></tr>`:'';
-  const maxHit=Math.max(0,...hits.map(x=>n(x[1])));
-  return `<div class="paper">${hdr('ROOF INSPECTION REPORT',j,I.date?'<br>Inspected '+fmtD(I.date):'')}
-   <div class="two"><div><b>Property</b><br>${esc(j.name1||'')}<br>${esc(jobAddr(j))}</div><div><b>Inspected by</b><br>${esc(me().name||contact(j).name||'')}<br>${esc(ent(j).name)}<br>${esc(contact(j).phone)}</div></div>
-   ${I.rec?`<div class="tot" style="background:${I.rec==='none'?'#1f7a3a':'#111'}"><span>${esc(lab(INSP_REC,'rec'))}</span></div>`:''}
-   <h4>Roof</h4><table>${row('Roof age',I.age?esc(I.age)+' years':'')}${row('Layers',esc(I.layers||''))}${row('Current roof',esc(lab([['3tab','3-tab shingles'],['arch','Architectural shingles'],['metal','Metal'],['flat','Flat / low slope'],['other','Other']],'kind')))}${row('Pitch',j.pitch?esc(j.pitch)+'/12':'')}${row('Decking',esc(lab([['good','Solid'],['soft','Soft spots found'],['rot','Rotted or delaminated decking found']],'deck')))}${row('Ventilation',esc(lab([['ok','Adequate'],['poor','Not enough intake or exhaust']],'vent')))}</table>
-   ${hits.length||I.wind||I.gran?`<h4>Storm damage</h4><table>${hits.map(([x,h])=>row(`Hail hits, ${x.toLowerCase()} slope (10×10 ft test square)`,esc(h))).join('')}${row('Missing or creased shingles',I.wind?esc(I.wind):'')}${row('Granule loss',esc(lab([['none','None to light'],['mod','Moderate'],['heavy','Heavy']],'gran')))}${row('Leaks or interior damage',I.leak==='yes'?'Yes':I.leak==='no'?'None found':'')}</table>
-    ${maxHit>=8?'<p style="font-size:12px">Many insurance carriers consider 8 or more hail hits in a 10×10 foot test square enough to replace that slope. Your carrier makes the final decision.</p>':''}`:''}
-   ${(I.soft||[]).length?`<h4>Soft metal and collateral damage found</h4><ul>${I.soft.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-   ${j.storms&&j.storms.list&&j.storms.list.length?`<h4>Recent storms near this address</h4><table>${j.storms.list.slice(0,5).map(x=>`<tr><td>${new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td>${x.type} ${esc(x.size)}</td><td class="n">${(x.d/1609).toFixed(1)} mi away</td></tr>`).join('')}</table><p class="fine">National Weather Service storm reports.</p>`:''}
-   ${I.notes?`<h4>Notes</h4><p>${esc(I.notes).replace(/\n/g,'<br>')}</p>`:''}
-   ${INSPIMG.length?`<h4>Photos</h4><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${INSPIMG.map(p=>`<figure style="margin:0;break-inside:avoid"><img src="${p.src}" style="width:100%;height:150px;object-fit:cover;border-radius:4px;display:block"><figcaption style="font-size:10px;color:#555;margin-top:2px">${esc(p.cap)}</figcaption></figure>`).join('')}</div>`:''}
-   <p class="fine" style="margin-top:14px">This report describes what our inspector saw on the date above. It is not an insurance determination; your insurance company decides coverage. Questions? Call or text ${esc(contact(j).name)} at ${esc(contact(j).phone)}.</p></div>`;
+  const row=(a,b)=>b?`<tr><td style="width:44%">${a}</td><td><b>${b}</b></td></tr>`:'';
+  const maxHit=Math.max(0,...hits.map(x=>n(x[1]))),R=inspRate(j),worst=R.some(x=>x[1]==='r')?'r':R.some(x=>x[1]==='a')?'a':R.length?'g':'';
+  const col={r:'#c62828',a:'#e8590c',g:'#1f7a3a'},word={r:'Needs attention',a:'Fair, keep an eye on it',g:'Good condition'};
+  const insp=esc(me().name||C.name||''),when=I.date?fmtD(I.date):fmtD(todayISO()),recTxt=I.rec?lab(INSP_REC,'rec'):'';
+  const HS=[['','Choose…'],['0.25','Pea (¼")'],['0.5','Marble (½")'],['0.75','Penny (¾")'],['1','Quarter (1")'],['1.25','Half dollar (1¼")'],['1.5','Ping pong ball (1½")'],['1.75','Golf ball (1¾")'],['2','2" or larger']];
+  const top=`<div class="irh">${INSPLOGO?`<img src="${INSPLOGO}" alt="Empower">`:'<div class="lg" style="text-align:left;color:#fff;font-weight:800;font-size:22px;line-height:1">EMPOWER<small style="display:block;font-size:9px;letter-spacing:1.5px;color:#bbb;margin-top:4px;font-weight:500">ROOFING &amp; RESTORATION</small></div>'}<div><b>ROOF INSPECTION REPORT</b><span>${esc(jobNo(j))} · ${when}</span></div></div>`;
+  const foot=p=>`<div class="irf"><span>${esc(E.name)} · ${esc(C.phone)}</span><span>${esc(jobAddr(j))}</span><span>Page ${p}</span></div>`;
+  /* Findings in plain words */
+  const F=[];
+  if(maxHit>=8)F.push(`Hail damage on the roof: ${hits.filter(x=>n(x[1])>=8).map(x=>x[0].toLowerCase()).join(', ')} slope${hits.filter(x=>n(x[1])>=8).length>1?'s':''} had ${maxHit} or more hits in a 10×10 foot test square.`);
+  else if(maxHit>0)F.push(`Some hail hits found (up to ${maxHit} in a 10×10 foot test square).`);
+  if(I.hail)F.push(`Largest hail marks were about ${esc(lab(HS,'hail').toLowerCase().replace(/ or larger/,' or larger'))} in size.`);
+  if(n(I.wind))F.push(`${n(I.wind)} missing or creased shingle${n(I.wind)===1?'':'s'} from wind.`);
+  if((I.soft||[]).length)F.push(`Dents or damage on ${I.soft.map(x=>x.toLowerCase()).join(', ')}. Soft metal dents help show the size of the hail that hit the property.`);
+  if(I.gran==='heavy'||I.gran==='mod')F.push(`${I.gran==='heavy'?'Heavy':'Moderate'} granule loss. Granules protect the shingle from the sun; once they're gone the shingle wears out faster.`);
+  if(I.deck==='rot'||I.deck==='soft')F.push(I.deck==='rot'?'Rotted or delaminated decking found. Those boards should be replaced when the roof is done.':'Soft spots in the decking. Those areas should be checked when the roof is torn off.');
+  if(I.vent==='poor')F.push('The attic doesn\'t have enough intake or exhaust airflow. Poor airflow shortens shingle life and can void the manufacturer warranty.');
+  if(I.leak==='yes')F.push('A leak or interior damage was found.');
+  if(n(I.age)>=20)F.push(`The roof is about ${n(I.age)} years old, near the end of a typical shingle roof's life.`);
+  if(I.layers&&+I.layers>=2)F.push(`${I.layers==='3'?'Three or more':'Two'} layers of shingles. All layers must come off for a new roof.`);
+  if(!F.length&&I.rec==='none')F.push('No storm damage was found on the day of the inspection.');
+  const bars=hits.length?`<h4>Hail hits by slope</h4><div class="irbars">${hits.map(([x,h])=>{const v=n(h),m=Math.max(12,maxHit+2);return `<div class="irbar"><span>${x}</span><i><b style="width:${Math.min(100,v/m*100)}%;background:${v>=8?col.r:v>0?col.a:col.g}"></b><em style="left:${8/m*100}%"></em></i><strong>${v}</strong></div>`}).join('')}</div><p class="fine">Dashed line: many insurance carriers replace a slope at 8 or more hits in a 10×10 foot test square. Your carrier makes the final decision.</p>`:'';
+  const M=[['Roof size',n(j.sq)?n(j.sq)+' squares ('+Math.round(n(j.sq)*100).toLocaleString()+' sq ft)':''],['Pitch',n(j.pitch)?n(j.pitch)+'/12':''],['Ridges',n(j.ridge)?n(j.ridge)+' ft':''],['Hips',n(j.hip)?n(j.hip)+' ft':''],['Valleys',n(j.valley)?n(j.valley)+' ft':''],['Eaves',n(j.eave)?n(j.eave)+' ft':''],['Rakes',n(j.rake)?n(j.rake)+' ft':'']].filter(x=>x[1]);
+  const st=j.storms&&j.storms.list||[],big=st.filter(x=>x.type==='Hail').sort((a,b)=>b.mag-a.mag)[0];
+  const next={claim:[['File a claim','Call your insurance company or use their app. Tell them the date of the storm'+(I.stormDate?` (${fmtD(I.stormDate)})`:'')+' and that a roofer found damage.'],['The adjuster visits','Your insurance company sends an adjuster. We\'ll meet them on the roof so nothing gets missed.'],['Review the scope','When you get the insurance paperwork, send it to us. We\'ll go over it with you and ask for anything that was left out.'],['Build day','We order materials, set a date and replace the roof, usually in one day. You pay your deductible; insurance covers the rest of the approved work.']],
+    replace:[['Review your estimate','We\'ll put together a written estimate with a few shingle options and prices.'],['Pick your shingle and color','We bring samples so you can see them against your house.'],['Build day','We set a date, protect your yard and replace the roof, usually in one day.'],['Warranty','We register your manufacturer warranty and give you our workmanship warranty in writing.']],
+    repair:[['Repair estimate','We\'ll send a written price for the repairs listed in this report.'],['Schedule','Most repairs are done within a week or two.'],['Check back','We\'ll look at the roof again after the next big storm at no charge.']],
+    none:[['Keep this report','It shows the condition of your roof today, which helps if a storm hits later.'],['Free check after storms','Call us after any hail or high wind. We\'ll come back out at no charge.']]}[I.rec]||[];
+  const P=INSPIMG,pgs=[],per=6;for(let i=0;i<P.length;i+=per)pgs.push(P.slice(i,i+per));
+  let pg=1;
+  const cover=`<div class="paper ir irc">${top}
+    <div class="irhero">${INSPSAT?`<img src="${INSPSAT}" alt="">`:P[0]?`<img src="${P[0].src}" alt="">`:''}</div>
+    <div class="irct"><h1>${esc(j.name1||'Homeowner')}</h1><p>${esc(jobAddr(j))}</p></div>
+    <div class="irmeta"><div><span>Inspected</span><b>${when}</b></div><div><span>Inspector</span><b>${insp}</b></div><div><span>Company</span><b>${esc(E.name)}</b></div><div><span>Questions</span><b>${esc(C.phone)}</b></div></div>
+    ${recTxt?`<div class="irrec" style="background:${I.rec==='none'?col.g:'#111'}"><small>Recommendation</small>${esc(recTxt)}</div>`:''}
+    ${foot(pg++)}</div>`;
+  const summary=`<div class="paper ir">${top}
+    <h2>Summary</h2>
+    ${worst?`<div class="irall" style="border-color:${col[worst]}"><i style="background:${col[worst]}"></i><div><small>Overall roof condition</small><b style="color:${col[worst]}">${word[worst]}</b></div></div>`:''}
+    ${R.length?`<div class="irtiles">${R.map(([t,c,d])=>`<div class="irtile" style="border-top-color:${col[c]}"><span style="color:${col[c]}">${c==='g'?'✓':'!'} ${t}</span><p>${esc(d)}</p></div>`).join('')}</div>`:''}
+    ${F.length?`<h4>What we found</h4><ul class="irfind">${F.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    ${bars}
+    ${I.notes?`<h4>Inspector's notes</h4><p>${esc(I.notes).replace(/\n/g,'<br>')}</p>`:''}
+    ${foot(pg++)}</div>`;
+  const details=`<div class="paper ir">${top}
+    <h2>Roof details</h2>
+    <div class="two"><div><h4>The roof today</h4><table>${row('Roof age',I.age?esc(I.age)+' years':'')}${row('Layers',esc(I.layers==='3'?'3 or more':I.layers||''))}${row('Current roof',esc(lab([['3tab','3-tab shingles'],['arch','Architectural shingles'],['metal','Metal'],['flat','Flat / low slope'],['other','Other']],'kind')))}${row('Decking',esc(lab([['good','Solid'],['soft','Soft spots found'],['rot','Rotted or delaminated']],'deck')))}${row('Ventilation',esc(lab([['ok','Adequate'],['poor','Not enough intake or exhaust']],'vent')))}${row('Granule loss',esc(lab([['none','None to light'],['mod','Moderate'],['heavy','Heavy']],'gran')))}${row('Leaks or interior damage',I.leak==='yes'?'Yes':I.leak==='no'?'None found':'')}</table></div>
+     <div>${M.length?`<h4>Measurements</h4><table>${M.map(x=>row(x[0],esc(x[1]))).join('')}</table>`:''}
+     ${hits.length||I.wind||I.hail||I.stormDate?`<h4>Storm damage</h4><table>${row('Date of storm',I.stormDate?fmtD(I.stormDate):'')}${row('Largest hail marks',I.hail?esc(lab(HS,'hail')):'')}${hits.map(([x,h])=>row(`Hail hits, ${x.toLowerCase()} slope`,esc(h))).join('')}${row('Missing or creased shingles',String(I.wind??'')!==''?esc(I.wind):'')}</table>`:''}</div></div>
+    ${(I.soft||[]).length?`<h4>Soft metal and other damage found</h4><div class="irchips">${I.soft.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+    ${st.length?`<h4>Storms reported near this address (last ${j.stormYears||3} years)</h4>${big?`<p style="margin:0 0 6px">Largest hail reported nearby: <b>${esc(big.size)}</b> on <b>${new Date(big.at).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</b>, ${(big.d/1609).toFixed(1)} miles away.</p>`:''}<table><tr><th>Date</th><th>Type</th><th>Size</th><th class="n">Distance</th></tr>${st.slice(0,8).map(x=>`<tr><td>${new Date(x.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td><td>${x.type}</td><td>${esc(x.size)}</td><td class="n">${(x.d/1609).toFixed(1)} mi</td></tr>`).join('')}</table><p class="fine">Source: National Weather Service local storm reports within 5 miles.</p>`:''}
+    ${foot(pg++)}</div>`;
+  const photos=pgs.map((L,k)=>`<div class="paper ir">${top}<h2>Photos${pgs.length>1?` <small>(${k+1} of ${pgs.length})</small>`:''}</h2><div class="irph">${L.map((p,i)=>`<figure><img src="${p.src}" alt=""><figcaption><b>${k*per+i+1}</b> ${esc((p.cap||'Photo').replace(/^./,c=>c.toUpperCase()))}${p.marked?' (marked up)':''}</figcaption></figure>`).join('')}</div>${foot(pg++)}</div>`).join('');
+  const close=`<div class="paper ir">${top}
+    ${next.length?`<h2>What happens next</h2><ol class="irnext">${next.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>`:''}
+    <h2>About ${esc(E.short)}</h2>
+    <div class="irabout"><div><b>Owens Corning Preferred Contractor</b><span>Lets us offer Owens Corning's enhanced system warranties.</span></div><div><b>CertainTeed certified</b><span>Trained and certified to install CertainTeed roofing systems.</span></div><div><b>Local</b><span>${esc(E.city.replace(/\s*\d{5}.*/,''))} based, serving ${branchOf(j)==='kc'?'the Kansas City area':'Southwest Missouri'}.</span></div></div>
+    <div class="irsig"><div><i></i><span>${insp}, Inspector</span></div><div><i>${when}</i><span>Date</span></div></div>
+    <div class="ircontact"><b>Questions about this report?</b> Call or text ${esc(C.name)} at ${esc(C.phone)}${C.email?` or email ${esc(C.email)}`:''}.</div>
+    <p class="fine" style="margin-top:12px">This report describes what our inspector saw on the date above. It is not an insurance determination; your insurance company decides coverage.${INSPSAT?' Aerial image © Mapbox © OpenStreetMap © Maxar.':''}</p>
+    ${foot(pg++)}</div>`;
+  return cover+summary+details+photos+close;
 }
 /* ---- Photo markup ---- */
 let MK=null;
@@ -3835,12 +3933,12 @@ document.addEventListener('change',e=>{const el=e.target,j=cur();if(!j||!el.data
   if(el.dataset.inspc!==undefined){const I=j.insp=j.insp||{},S=new Set(I.soft||[]);el.checked?S.add(el.dataset.inspc):S.delete(el.dataset.inspc);I.soft=[...S];save(j)}});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const j=cur();
-  if(b.id==='inspPdf'&&j){b.disabled=true;b.textContent='Gathering photos…';try{INSPIMG=await inspImages(j);b.textContent='Making the PDF…';const lib=await loadH2P();
-    const blob=await lib().set({margin:[0.3,0,0.35,0],image:{type:'jpeg',quality:0.9},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css','avoid-all']}}).from(`<div id="pdfStage">${docInspection(j)}</div>`,'string').outputPdf('blob');
+  if(b.id==='inspPdf'&&j){b.disabled=true;b.textContent='Gathering photos…';try{b.textContent='Gathering photos and storm history…';await inspPrep(j);b.textContent='Making the PDF…';const lib=await loadH2P();
+    const blob=await lib().set({margin:0,image:{type:'jpeg',quality:0.88},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0},jsPDF:{unit:'in',format:'letter',orientation:'portrait'},pagebreak:{mode:['css'],avoid:['figure','tr','.irtile','.irnext li','.irsig']}}).from(`<div id="pdfStage" class="irpdf">${docInspection(j)}</div>`,'string').outputPdf('blob');
     const path=`${j.id}/inspection-${Date.now()}.pdf`,u=await sb.storage.from('job-files').upload(path,blob,{contentType:'application/pdf'});if(u.error)throw u.error;
     (j.files=j.files||[]).push({kind:isIns(j)?'insurance':'other',name:`${jobNo(j)} Roof inspection report.pdf`,path,by:myEmail(),at:new Date().toISOString()});log(j,'Roof inspection report saved');save(j);setSync('Inspection report saved to Files');b.parentNode.querySelector('.inspOpen')?.remove();b.insertAdjacentHTML('afterend',`<a class="inspOpen" href="${URL.createObjectURL(blob)}" target="_blank" rel="noopener">Open the report</a>`)}
     catch(x){setSync("Couldn't make the report. Try again.",1)}finally{b.disabled=false;b.textContent='Save the inspection report (PDF)';renderFiles()}return}
-  if(b.id==='inspShare'&&j){if(!String(j.phone||'').trim()&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){setSync('Add the homeowner phone first.',1);return}b.textContent='Gathering photos…';INSPIMG=await inspImages(j);b.textContent='Text the report to the homeowner';sendShare(b,'inspection');return}
+  if(b.id==='inspShare'&&j){if(!String(j.phone||'').trim()&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){setSync('Add the homeowner phone first.',1);return}b.textContent='Gathering photos…';await inspPrep(j,true);b.textContent='Text the report to the homeowner';sendShare(b,'inspection');return}
   if(b.dataset.fmark!==undefined&&j){const f=(j.files||[])[+b.dataset.fmark];if(f)openMarkup(j,f);return}
   if(!MK)return;
   if(b.dataset.mkt){MK.tool=b.dataset.mkt;document.querySelectorAll('[data-mkt]').forEach(x=>x.classList.toggle('on',x===b));return}
